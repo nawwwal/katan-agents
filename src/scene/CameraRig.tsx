@@ -1,11 +1,11 @@
 import { MapControls } from '@react-three/drei'
 import { useFrame, useThree } from '@react-three/fiber'
-import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import type { MapControls as MapControlsImpl } from 'three-stdlib'
 import { onBeat, onShake, type BeatKind, type CameraBeat } from './motion/beats'
 import { motionDemoMode } from './motion/demo'
-import { clampDelta, easeInOutCubic, easeInOutSine, impulse, saturate, setSpring, spring, stepSpring, type Spring } from './motion/spring'
+import { clampDelta, easeInOutCubic, easeInOutSine, impulse, mix, saturate, setSpring, spring, stepSpring, type Spring } from './motion/spring'
 
 // The board stays readable because the rig is expressed in spherical framing
 // terms — target, distance, polar, azimuth, fov — and every one of them is
@@ -105,6 +105,32 @@ const CINEMATIC: Shot[] = [
 const CINEMATIC_LENGTH = CINEMATIC.reduce((total, shot) => total + shot.duration, 0)
 const HERO = CINEMATIC[CINEMATIC.length - 1]
 
+/**
+ * Arrival. Played once, the moment the loading screen lifts.
+ *
+ * Four channels on four curves, which is what makes a descent read as flown
+ * rather than tweened. Distance is interpolated geometrically — the eye judges
+ * approach by ratio, not by metres, so a linear fall from ninety units hangs
+ * dead for four seconds and then slams — and the lens opens on its own curve,
+ * so the last second gains speed the camera is not actually adding.
+ *
+ * It ends exactly on the hero framing, which is also where the title orbit
+ * begins, so the loop takes over without a seam. Skipped whole under reduced
+ * motion, and any tap or key fast-forwards it to its own last half second.
+ */
+const ARRIVAL = {
+  duration: 5.6,
+  /** High and far: the island as a speck of land in open sea. */
+  distance: 96,
+  polar: 0.26,
+  /** Radians short of where it lands, so the whole fall is also a turn. */
+  azimuth: -1.25,
+  /** Long lens out there, opening to the hero's 31 on the way down. */
+  fov: 18,
+  /** What a skip leaves on the clock, so it settles instead of cutting. */
+  tail: 0.45,
+}
+
 // Motion QA needs the actual easing curve, not a guess from screenshots. With
 // `?motion=…` the rig publishes its spherical framing and frame time so a
 // harness can read overshoot, settle time and fps as numbers. Off otherwise.
@@ -143,7 +169,7 @@ const springSet = () => ({
   tx: spring(), ty: spring(), tz: spring(), distance: spring(), polar: spring(), azimuth: spring(), fov: spring(),
 })
 
-export function CameraRig({ cinematic = false, reducedMotion = false, focus, focusRevision }: { cinematic?: boolean; reducedMotion?: boolean; focus?: [number, number]; focusRevision?: number }) {
+export function CameraRig({ cinematic = false, revealed = false, reducedMotion = false, focus, focusRevision }: { cinematic?: boolean; revealed?: boolean; reducedMotion?: boolean; focus?: [number, number]; focusRevision?: number }) {
   const { camera, size, invalidate } = useThree()
   const controls = useRef<MapControlsImpl>(null)
   const springs = useRef(springSet()).current
@@ -159,6 +185,9 @@ export function CameraRig({ cinematic = false, reducedMotion = false, focus, foc
   const clock = useRef(0)
   const cineTime = useRef(0)
   const ready = useRef(false)
+  const arrival = useRef<{ time: number } | undefined>(undefined)
+  const arrived = useRef(false)
+  const [descending, setDescending] = useState(false)
   const spherical = useMemo(() => new THREE.Spherical(), [])
   const offset = useMemo(() => new THREE.Vector3(), [])
   const probe = useMemo(createProbe, [])
@@ -213,6 +242,31 @@ export function CameraRig({ cinematic = false, reducedMotion = false, focus, foc
     start('place', focus, focusRevision)
   }, [focus?.[0], focus?.[1], focusRevision, start])
 
+  // The descent is worth nothing behind a loading screen, so it waits for the
+  // reveal rather than for mount. Once spent it never runs again: a player who
+  // leaves the lobby and comes back wants their board, not another flight.
+  useEffect(() => {
+    if (!revealed || arrived.current) return
+    arrived.current = true
+    if (reducedMotion) return
+    arrival.current = { time: 0 }
+    setDescending(true)
+    invalidate()
+  }, [invalidate, reducedMotion, revealed])
+
+  useEffect(() => {
+    if (!descending) return
+    const skip = () => {
+      if (arrival.current) arrival.current.time = Math.max(arrival.current.time, ARRIVAL.duration - ARRIVAL.tail)
+    }
+    window.addEventListener('pointerdown', skip)
+    window.addEventListener('keydown', skip)
+    return () => {
+      window.removeEventListener('pointerdown', skip)
+      window.removeEventListener('keydown', skip)
+    }
+  }, [descending])
+
   const onUserStart = useCallback(() => { userUntil.current = Infinity }, [])
   const onUserEnd = useCallback(() => { userUntil.current = clock.current + 0.6 }, [])
 
@@ -222,6 +276,45 @@ export function CameraRig({ cinematic = false, reducedMotion = false, focus, foc
     if (probe) telemetryScene(state.scene, state.gl)
     const delta = clampDelta(rawDelta)
     clock.current += delta
+
+    // The arrival outranks everything, including the player: it is over in five
+    // seconds and a tap ends it early. It also ignores LIMITS and never calls
+    // `rig.update()`, because ninety units out and eighteen degrees of lens are
+    // both outside what the playable rig allows. MapControls clamps the camera
+    // back inside those bounds on its own frame callback, which runs before
+    // this one; harmless, because the position below is derived from the shot
+    // rather than read back off the camera.
+    const flight = arrival.current
+    if (flight) {
+      flight.time += delta
+      const t = saturate(flight.time / ARRIVAL.duration)
+      const end = arrivalFraming(base.current, cinematic, home.current)
+      spherical.set(
+        // Geometric, not linear: the eye reads approach as a ratio.
+        Math.exp(mix(Math.log(ARRIVAL.distance), Math.log(end.distance), easeInOutSine(t))),
+        mix(ARRIVAL.polar, end.polar, easeInOutCubic(t)),
+        mix(end.azimuth + ARRIVAL.azimuth, end.azimuth, easeInOutSine(t)),
+      )
+      rig.target.set(end.tx, end.ty, end.tz)
+      camera.position.copy(rig.target).add(offset.setFromSpherical(spherical))
+      if (camera instanceof THREE.PerspectiveCamera) {
+        camera.fov = mix(ARRIVAL.fov, end.fov, easeInOutCubic(t))
+        camera.updateProjectionMatrix()
+      }
+      camera.lookAt(rig.target)
+      if (t >= 1) {
+        // Hand over on the hero framing, which is also frame zero of the title
+        // orbit, so the loop picks up without a cut.
+        applyFraming(end)
+        cineTime.current = 0
+        userUntil.current = 0
+        arrival.current = undefined
+        setDescending(false)
+      }
+      invalidate()
+      if (probe) probe(spherical, delta)
+      return
+    }
 
     // While the player is driving, the springs shadow the controls so that
     // handing control back never snaps.
@@ -370,6 +463,23 @@ export function CameraRig({ cinematic = false, reducedMotion = false, focus, foc
     zoomSpeed={0.6}
     panSpeed={0.45}
   />
+}
+
+/**
+ * Where the descent lands: the hero shot at the title, the resting framing if
+ * the player dropped straight into a match. The `ty` lift matches the one
+ * `cinematicFraming` applies, or the handover would tip a quarter of a unit.
+ */
+function arrivalFraming(rest: Framing, cinematic: boolean, home: number): Framing {
+  if (!cinematic) return rest
+  return {
+    ...rest,
+    ty: rest.ty + 0.25,
+    polar: HERO.polar,
+    azimuth: rest.azimuth - home + HERO.azimuth,
+    distance: rest.distance * HERO.distance,
+    fov: HERO.fov,
+  }
 }
 
 function cinematicFraming(rest: Framing, time: number, reducedMotion: boolean, home: number): Framing {

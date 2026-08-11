@@ -103,7 +103,7 @@ function DevSceneHandle() {
   return null
 }
 
-function SceneContent({ game, placementMode, pendingAction, presentation, cinematic, onAction, interactive, sending = false, viewerPlayerId, reducedMotion }: SceneProps & { reducedMotion: boolean }) {
+function SceneContent({ game, placementMode, pendingAction, presentation, cinematic, onAction, interactive, sending = false, viewerPlayerId, reducedMotion, revealed }: SceneProps & { reducedMotion: boolean; revealed: boolean }) {
   const { size } = useThree()
   const mobile = size.width <= 520
   const actions = interactive ? game.legalActions : []
@@ -192,7 +192,7 @@ function SceneContent({ game, placementMode, pendingAction, presentation, cinema
       {vertexActions.length ? <VertexTargets game={game} actions={vertexActions} pendingAction={pendingAction} touchTarget={mobile} onAction={onAction} /> : null}
       <ActionEffects game={game} presentation={presentation} reducedMotion={reducedMotion} />
     </group>
-    <CameraRig cinematic={cinematic} reducedMotion={reducedMotion} focus={cameraFocus} focusRevision={presentation?.revision} />
+    <CameraRig cinematic={cinematic} revealed={revealed} reducedMotion={reducedMotion} focus={cameraFocus} focusRevision={presentation?.revision} />
     <PostFX mobile={mobile} reducedMotion={reducedMotion} />
   </>
 }
@@ -258,7 +258,7 @@ export function GameScene(props: SceneProps) {
       fallback={<div className="webgl-fallback">This board needs WebGL. Your game state is safe; try a browser with hardware acceleration.</div>}
     >
       <Suspense fallback={null}>
-        <SceneContent {...props} reducedMotion={reducedMotion} />
+        <SceneContent {...props} reducedMotion={reducedMotion} revealed={ready} />
         <ScenePrecompile onReady={markCompiled} />
         <FrameStats />
         {import.meta.env.DEV ? <DevSceneHandle /> : null}
