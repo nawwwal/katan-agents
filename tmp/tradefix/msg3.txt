@@ -1,0 +1,11 @@
+feat: say why a seven costs cards
+
+The log went straight from the roll to a stack of discards, so the hand limit
+read as something the robber did. It is not. The seven is the trigger and the
+robber is what happens next.
+
+Say it once for the roll, before the discards, and only when a hand is actually
+over the limit. A Knight moves the robber without touching anyone's hand, so it
+stays quiet.
+
+Co-Authored-By: Claude Opus 5 (1M context) <noreply@anthropic.com>

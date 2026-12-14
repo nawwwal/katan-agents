@@ -1,0 +1,9 @@
+fix: keep a room stored mid-negotiation answerable
+
+A room saved while an offer was on the table carries the old one-target
+pendingTrade and no offer id. Reading it back left a trade-response phase with
+nothing to respond to, so the seat on the clock had no move and the game stopped
+there. Build the offer from what the room does carry, on both the read and the
+write path, and the reconnect resolves normally.
+
+Co-Authored-By: Claude Opus 5 (1M context) <noreply@anthropic.com>

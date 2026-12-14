@@ -1,0 +1,5 @@
+
+> katan@0.1.0 rooms
+> tsx server/dev-server.ts
+
+Katan room service listening on http://127.0.0.1:8787

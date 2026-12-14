@@ -1,0 +1,11 @@
+perf: retire a trade answer when the turn ends
+
+tradeResolution was set when an offer settled and never cleared, so from the
+first trade of a game onwards it rode in every view for the rest of the match,
+156 bytes a payload that nothing reads after the turn it belonged to.
+
+An answer only matters on the turn it was given. Clear it at end-turn. The
+interface reads it by offer id, and an id it sent is only live on that turn, so
+nothing loses a signal.
+
+Co-Authored-By: Claude Opus 5 (1M context) <noreply@anthropic.com>

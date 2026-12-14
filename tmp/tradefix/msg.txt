@@ -1,0 +1,26 @@
+fix: let a turn hold more than one trade
+
+The trade table could only resolve one player trade per turn. It read the
+outcome off the event log filtered to the current revision, and that filter
+stays true for as long as the revision does not move, so reopening the table
+replayed the last answer and closed itself again. The engine was innocent:
+phase, pendingTrade and the legal actions were all correct.
+
+Give the outcome a state of its own. An offer now carries an id that never
+repeats and only climbs, and tradeResolution reports how that exact offer ended.
+A client compares ids instead of scanning a log, so an answer it has already
+shown cannot come back.
+
+The same state carries an offer to the whole table. broadcast-trade opens one
+offer to every rival, accept-trade and decline-trade name the seat that answers,
+and withdraw-trade takes it back. Two seats reaching for the same offer resolve
+in the order the room applies them: the first wins, the second is told the offer
+is settled. When every rival has refused the same bundle the engine says so
+rather than leaving the interface to add it up. pendingTrade stays as a view of
+whoever is on the clock, so everything written before broadcast offers existed
+keeps working.
+
+Seats also carry the colour the board is already using, so the lobby can stop
+guessing it from an array index.
+
+Co-Authored-By: Claude Opus 5 (1M context) <noreply@anthropic.com>
