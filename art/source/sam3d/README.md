@@ -15,3 +15,10 @@ are not loaded by the browser or imported by the production Blender build.
 The reproducible Blender build is `art/blender/build_katan_assets.py`; runtime
 code consumes only `public/assets/3d/katan-kit.glb`. These files remain only as
 evidence for why the single-image reconstruction path was rejected.
+
+## Other runs
+
+- `architecture-sheet-source-1.glb` to `-4.glb`: four SAM 3D runs on the whole architecture and road sheet (`art/reference/imagegen-architecture-road-target.png`) instead of one crop.
+- `city-source-2.glb`: a second SAM 3D run on the city crop.
+
+Same status as above: rejected, not loaded by the browser or the Blender build.
