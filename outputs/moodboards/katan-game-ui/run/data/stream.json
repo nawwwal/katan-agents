@@ -1,0 +1,1509 @@
+{
+  "meta": {
+    "title": "Katan playable visual language",
+    "subtitle": "Direct actions, visual trading, illustrated cards, and low-text strategic clarity",
+    "brief": "Redesign the DOM interface around the existing sunlit handcrafted 3D island. Common actions stay visible, public player information remains readable, and cards communicate through objects, color, and shape before text.",
+    "audience": "Desktop and mobile strategy players who should understand the turn in under three seconds",
+    "nextOutputs": [
+      "HUD",
+      "trade composer",
+      "build dock",
+      "development cards",
+      "resource hand",
+      "mobile layout"
+    ]
+  },
+  "signals": {
+    "selectedCues": [
+      "strategic clarity",
+      "tactile confidence",
+      "visual resource hand",
+      "always-visible core actions",
+      "opponent card counts",
+      "illustrated development cards",
+      "carved tabletop instruments",
+      "sunlit parchment and enamel"
+    ],
+    "preserve": [
+      "sunlit handcrafted archipelago",
+      "warm key and cool sea fill",
+      "player-color ownership cues",
+      "clear board center",
+      "large touch targets"
+    ],
+    "avoid": [
+      "dashboard chrome",
+      "text-heavy instruction panels",
+      "nested menus for common actions",
+      "tiny labels",
+      "generic fantasy ornament",
+      "proprietary game branding or copied UI"
+    ]
+  },
+  "items": [
+    {
+      "id": "action-dock",
+      "title": "Carved action dock",
+      "caption": "Four immediate verbs expressed as distinct physical instruments, with the current verb larger than the rest.",
+      "source": "Katan UI audit",
+      "tone": "confident, direct, tactile",
+      "motif": "carved walnut, brass inlay, enamel symbols, one raised active control",
+      "palette": [
+        "#2a1710",
+        "#6d4328",
+        "#e2b95f",
+        "#f3e3b1",
+        "#2d789e"
+      ],
+      "prompt": "Use case: stylized-concept. Asset type: browser strategy game UI mood reference. One composed close three-quarter view of a compact carved walnut tabletop command dock containing four large unlabeled physical action controls, each identified only by a distinct embossed symbol: handshake, hammer, illustrated card, passing flag. The active hammer control is raised and warmly lit while the others sit lower. Brass inlay, cream enamel, worn edges, generous spacing, tactile mechanical depth. Warm sun from upper left, cool turquoise reflection from below, sophisticated stylized realism, original design. No readable text, no logos, no numbers, no screen mockup, no watermark. Single coherent frame, one composed scene or object detail, not a collage, not a grid, not a contact sheet, not a scrapbook, not a mood board layout.",
+      "remixSuggestions": {
+        "style": [
+          {
+            "label": "More instrument-like",
+            "description": "Reduce ornament and emphasize precise physical controls",
+            "promptHint": "Treat the dock like a navigator's instrument panel with restrained craft detail"
+          },
+          {
+            "label": "Material Dock",
+            "description": "A closer tactile read of surface, temperature, and finish around Carved action dock",
+            "promptHint": "Rebuild Carved action dock as a tactile material study inspired by Four immediate verbs expressed as distinct physical instruments, with the current verb larger than the rest..."
+          },
+          {
+            "label": "Dramatic Dock",
+            "description": "Richer blacks, sharper highlights, and more cinematic emphasis",
+            "promptHint": "Apply high-contrast cinematic treatment to Carved action dock; keep Four immediate verbs expressed as distinct physical instruments, with the current verb larger than the rest..."
+          }
+        ],
+        "palette": [
+          {
+            "label": "Cooler brass",
+            "description": "Shift the metal toward aged champagne brass",
+            "promptHint": "Use aged champagne brass and cooler ivory enamel"
+          },
+          {
+            "label": "Accent Dock",
+            "description": "A stronger accent color against quieter supporting surfaces",
+            "promptHint": "Add a controlled accent palette to Carved action dock without changing the main subject"
+          },
+          {
+            "label": "Unexpected Dock",
+            "description": "A more surprising secondary color relationship around Carved action dock",
+            "promptHint": "Keep the subject recognizable, but introduce one unexpected supporting color that extends Four immediate verbs expressed as distinct physical instruments, with the current verb..."
+          }
+        ],
+        "scene": [
+          {
+            "label": "Dock Detail",
+            "description": "A tighter scene focused on material, craft, or product detail",
+            "promptHint": "Create a close-detail scene for Carved action dock, keeping the most important source cue visible"
+          },
+          {
+            "label": "Dock Backstage",
+            "description": "A behind-the-scenes environment that adds process and atmosphere around Carved action dock",
+            "promptHint": "Reframe Carved action dock as a backstage or preparation moment; keep Four immediate verbs expressed as distinct physical instruments, with the current verb larger than the..."
+          },
+          {
+            "label": "Dock In Use",
+            "description": "A more believable real-world context for Carved action dock",
+            "promptHint": "Place Carved action dock into a realistic usage context; preserve the source image's core cue: Four immediate verbs expressed as distinct physical instruments, with the current..."
+          }
+        ],
+        "props": [
+          {
+            "label": "Premium Finish",
+            "description": "Sharper materials, cleaner surfaces, and more elevated detail",
+            "promptHint": "Add premium material cues around Carved action dock; preserve the source image's composition"
+          },
+          {
+            "label": "Process Cues",
+            "description": "Tools, traces, or handling details that make Carved action dock feel actively used",
+            "promptHint": "Add restrained process cues around Carved action dock; preserve the strongest visual idea from Four immediate verbs expressed as distinct physical instruments, with the current..."
+          },
+          {
+            "label": "Dock Cues",
+            "description": "Add restrained supporting objects that clarify the context of Carved action dock",
+            "promptHint": "Add a few contextual props that reinforce Four immediate verbs expressed as distinct physical instruments, with the current verb larger than the rest without distracting from..."
+          }
+        ],
+        "character": [
+          {
+            "label": "Passing Figure",
+            "description": "A partial human presence that adds scale and motion without taking over Carved action dock",
+            "promptHint": "Add a cropped passing figure or gesture around Carved action dock; keep identity nonspecific and preserve Four immediate verbs expressed as distinct physical instruments, with..."
+          },
+          {
+            "label": "Expert Hands",
+            "description": "More credible craft, authority, and purposeful interaction with Carved action dock",
+            "promptHint": "If a person appears, make them an expert operator interacting naturally with Carved action dock"
+          },
+          {
+            "label": "No Human",
+            "description": "Let the object, place, or composition carry the frame",
+            "promptHint": "Remove visible people and let Carved action dock carry the image"
+          }
+        ],
+        "format": [
+          {
+            "label": "Mobile arc",
+            "description": "Recompose the four controls into a thumb-friendly arc",
+            "promptHint": "Arrange the controls in a compact bottom-corner arc for a portrait mobile game"
+          },
+          {
+            "label": "Wide Dock",
+            "description": "Broader horizontal composition for landing-page or banner use",
+            "promptHint": "Adapt Carved action dock to a wide hero composition with room for layout"
+          },
+          {
+            "label": "Square Dock",
+            "description": "A balanced square crop for gallery or feed review",
+            "promptHint": "Recompose Carved action dock as a square frame with a changed focal balance and the core cue intact"
+          }
+        ]
+      },
+      "imageUrl": "/generated/mcp-thumbs/action-dock.jpg",
+      "sourceImageUrl": "/generated/b90530834587891f22e7034298057a4c.png"
+    },
+    {
+      "id": "trade-table",
+      "title": "Merchant trade table",
+      "caption": "Trading reads as moving physical resource tokens between two trays, not filling a form.",
+      "source": "Katan trade usability audit",
+      "tone": "social, legible, consequential",
+      "motif": "two opposing trays, resource tokens, card-count stacks, central exchange scale",
+      "palette": [
+        "#3b2115",
+        "#c99a48",
+        "#efe0af",
+        "#3f816f",
+        "#9f4935"
+      ],
+      "prompt": "Use case: stylized-concept. Asset type: visual interaction reference for a strategy game trade composer. One top-down merchant guild table with two opposing shallow wooden trays. Five oversized resource tokens sit in clear wells: brick, log, ore stone, wheat sheaf, wool bundle. A brass balance and exchange arrow occupy the center. Each side has a visible face-down card stack communicating hand size through height, without revealing card identity. One coherent scene, warm daylight, subtle cool sea bounce, tactile hand-painted realism, uncluttered and immediately understandable. No readable text, no logos, no UI labels, no numbers, no hands, no watermark. Single coherent frame, one composed scene or object detail, not a collage, not a grid, not a contact sheet, not a scrapbook, not a mood board layout.",
+      "remixSuggestions": {
+        "style": [
+          {
+            "label": "Candid Table",
+            "description": "More natural texture and believable lived-in detail for Merchant trade table",
+            "promptHint": "Shift Merchant trade table toward documentary realism while preserving Trading reads as moving physical resource tokens between two trays, not filling a form; make lighting and..."
+          },
+          {
+            "label": "Editorial Table",
+            "description": "Cleaner light and hierarchy around Merchant trade table",
+            "promptHint": "Apply a polished editorial treatment to Merchant trade table; preserve Trading reads as moving physical resource tokens between two trays, not filling a form while changing the..."
+          },
+          {
+            "label": "Minimal Table",
+            "description": "Quieter hierarchy, more negative space, and stricter restraint around Merchant trade table",
+            "promptHint": "Strip Merchant trade table down to a minimal premium frame; keep Trading reads as moving physical resource tokens between two trays, not filling a form legible but change the..."
+          }
+        ],
+        "palette": [
+          {
+            "label": "Accent Table",
+            "description": "A stronger accent color against quieter supporting surfaces",
+            "promptHint": "Add a controlled accent palette to Merchant trade table without changing the main subject"
+          },
+          {
+            "label": "Unexpected Table",
+            "description": "A more surprising secondary color relationship around Merchant trade table",
+            "promptHint": "Keep the subject recognizable, but introduce one unexpected supporting color that extends Trading reads as moving physical resource tokens between two trays, not filling a form"
+          },
+          {
+            "label": "Cool Table",
+            "description": "Crisper whites, cooler shadows, and restrained technical contrast",
+            "promptHint": "Use cooler minimal accents around Merchant trade table; keep Trading reads as moving physical resource tokens between two trays, not filling a form intact"
+          }
+        ],
+        "scene": [
+          {
+            "label": "Harbor exchange",
+            "description": "Move the exchange onto a coastal dock surface",
+            "promptHint": "Set the same trade trays on a sunlit harbor-master desk beside turquoise water"
+          },
+          {
+            "label": "Table Studio",
+            "description": "A cleaner controlled studio setting that keeps Merchant trade table dominant",
+            "promptHint": "Move Merchant trade table into a cleaner studio-hero setting while preserving Trading reads as moving physical resource tokens between two trays, not filling a form"
+          },
+          {
+            "label": "Table Detail",
+            "description": "A tighter scene focused on material, craft, or product detail",
+            "promptHint": "Create a close-detail scene for Merchant trade table, keeping the most important source cue visible"
+          }
+        ],
+        "props": [
+          {
+            "label": "Offer seals",
+            "description": "Add approve and decline wax seals as visual actions",
+            "promptHint": "Add one green accept seal and one muted red decline seal beside the trays"
+          },
+          {
+            "label": "Minimal Support",
+            "description": "Reduce surrounding objects so Merchant trade table carries more weight",
+            "promptHint": "Remove nonessential props and keep Merchant trade table as the dominant read"
+          },
+          {
+            "label": "Premium Finish",
+            "description": "Sharper materials, cleaner surfaces, and more elevated detail",
+            "promptHint": "Add premium material cues around Merchant trade table; preserve the source image's composition"
+          }
+        ],
+        "character": [
+          {
+            "label": "Expert Hands",
+            "description": "More credible craft, authority, and purposeful interaction with Merchant trade table",
+            "promptHint": "If a person appears, make them an expert operator interacting naturally with Merchant trade table"
+          },
+          {
+            "label": "No Human",
+            "description": "Let the object, place, or composition carry the frame",
+            "promptHint": "Remove visible people and let Merchant trade table carry the image"
+          },
+          {
+            "label": "Collector Persona",
+            "description": "A more intentional, taste-driven persona interacting with Merchant trade table",
+            "promptHint": "Introduce a collector or tastemaker presence around Merchant trade table while changing wardrobe, gesture, or posture"
+          }
+        ],
+        "format": [
+          {
+            "label": "Wide modal",
+            "description": "Favor a horizontal desktop trade composition",
+            "promptHint": "Use a wide 16:9 composition with opposing trays and a clean center exchange lane"
+          },
+          {
+            "label": "Portrait Table",
+            "description": "Tighter vertical crop for social or story placement",
+            "promptHint": "Adapt Merchant trade table to a portrait social crop while preserving the key visual read"
+          },
+          {
+            "label": "Table Crop",
+            "description": "Closer inspection of the material, surface, or focal subject",
+            "promptHint": "Create a closer detail crop of Merchant trade table; keep Trading reads as moving physical resource tokens between two trays, not filling a form legible"
+          }
+        ]
+      },
+      "imageUrl": "/generated/mcp-thumbs/trade-table.jpg",
+      "sourceImageUrl": "/generated/c95897fa41510377210e865e96a20327.png"
+    },
+    {
+      "id": "resource-hand",
+      "title": "Readable resource hand",
+      "caption": "Every resource has a recognizable object silhouette, color family, and count medallion.",
+      "source": "Katan resource wallet",
+      "tone": "abundant, organized, glanceable",
+      "motif": "five fanned illustrated cards, object-first art, circular brass count sockets",
+      "palette": [
+        "#b85234",
+        "#456b3f",
+        "#67717b",
+        "#d9a63d",
+        "#e8dfc8"
+      ],
+      "prompt": "Use case: stylized-concept. Asset type: game resource-card art direction. One close view of five fanned premium tabletop cards, each dominated by one large unmistakable object silhouette: stacked clay bricks, cut timber logs, angular ore stones, bound golden wheat, soft cream wool. Consistent carved border, small empty circular brass socket near the lower corner for a deterministic count overlay, rich painted material detail, strong value separation, no tiny ornament. Warm studio sunlight with cool edge fill, original strategy game style. No readable text, no logos, no letters, no numbers, no watermark, not a reference sheet. Single coherent frame, one composed scene or object detail, not a collage, not a grid, not a contact sheet, not a scrapbook, not a mood board layout.",
+      "remixSuggestions": {
+        "style": [
+          {
+            "label": "More emblematic",
+            "description": "Simplify each resource to a stronger heraldic object",
+            "promptHint": "Use broader shapes and fewer internal details, like enamel tabletop emblems"
+          },
+          {
+            "label": "Editorial Hand",
+            "description": "Cleaner light and hierarchy around Readable resource hand",
+            "promptHint": "Apply a polished editorial treatment to Readable resource hand; preserve Every resource has a recognizable object silhouette, color family, and count medallion while changing..."
+          },
+          {
+            "label": "Minimal Hand",
+            "description": "Quieter hierarchy, more negative space, and stricter restraint around Readable resource hand",
+            "promptHint": "Strip Readable resource hand down to a minimal premium frame; keep Every resource has a recognizable object silhouette, color family, and count medallion legible but change the..."
+          }
+        ],
+        "palette": [
+          {
+            "label": "Earth and sea",
+            "description": "Unify the five colors with teal shadow tones",
+            "promptHint": "Keep resource hues distinct but use a shared cool teal shadow and warm cream highlight"
+          },
+          {
+            "label": "Unexpected Hand",
+            "description": "A more surprising secondary color relationship around Readable resource hand",
+            "promptHint": "Keep the subject recognizable, but introduce one unexpected supporting color that extends Every resource has a recognizable object silhouette, color family, and count medallion"
+          },
+          {
+            "label": "Cool Hand",
+            "description": "Crisper whites, cooler shadows, and restrained technical contrast",
+            "promptHint": "Use cooler minimal accents around Readable resource hand; keep Every resource has a recognizable object silhouette, color family, and count medallion intact"
+          }
+        ],
+        "scene": [
+          {
+            "label": "Hand In Use",
+            "description": "A more believable real-world context for Readable resource hand",
+            "promptHint": "Place Readable resource hand into a realistic usage context; preserve the source image's core cue: Every resource has a recognizable object silhouette, color family, and count..."
+          },
+          {
+            "label": "Hand Exterior",
+            "description": "Move Readable resource hand into an outdoor or threshold environment with a fresh spatial read",
+            "promptHint": "Relocate Readable resource hand into an exterior or entryway scene while preserving the core cue: Every resource has a recognizable object silhouette, color family, and count..."
+          },
+          {
+            "label": "Hand Studio",
+            "description": "A cleaner controlled studio setting that keeps Readable resource hand dominant",
+            "promptHint": "Move Readable resource hand into a cleaner studio-hero setting while preserving Every resource has a recognizable object silhouette, color family, and count medallion"
+          }
+        ],
+        "props": [
+          {
+            "label": "Hand Cues",
+            "description": "Add restrained supporting objects that clarify the context of Readable resource hand",
+            "promptHint": "Add a few contextual props that reinforce Every resource has a recognizable object silhouette, color family, and count medallion without distracting from Readable resource hand"
+          },
+          {
+            "label": "Unexpected Hand Prop",
+            "description": "One surprising but believable object that opens a new story around Readable resource hand",
+            "promptHint": "Add one unexpected supporting prop that extends Every resource has a recognizable object silhouette, color family, and count medallion without stealing focus from Readable..."
+          },
+          {
+            "label": "Minimal Support",
+            "description": "Reduce surrounding objects so Readable resource hand carries more weight",
+            "promptHint": "Remove nonessential props and keep Readable resource hand as the dominant read"
+          }
+        ],
+        "character": [
+          {
+            "label": "Passing Figure",
+            "description": "A partial human presence that adds scale and motion without taking over Readable resource hand",
+            "promptHint": "Add a cropped passing figure or gesture around Readable resource hand; keep identity nonspecific and preserve Every resource has a recognizable object silhouette, color family..."
+          },
+          {
+            "label": "Expert Hands",
+            "description": "More credible craft, authority, and purposeful interaction with Readable resource hand",
+            "promptHint": "If a person appears, make them an expert operator interacting naturally with Readable resource hand"
+          },
+          {
+            "label": "No Human",
+            "description": "Let the object, place, or composition carry the frame",
+            "promptHint": "Remove visible people and let Readable resource hand carry the image"
+          }
+        ],
+        "format": [
+          {
+            "label": "Compact hand",
+            "description": "Stack the cards for a narrow mobile bottom rail",
+            "promptHint": "Show a tightly overlapped portrait-mobile card fan with visible silhouettes and count sockets"
+          },
+          {
+            "label": "Split-Depth Hand",
+            "description": "Foreground detail and background atmosphere in one composed frame",
+            "promptHint": "Create a single-frame split-depth composition for Readable resource hand; do not make a collage or panel layout"
+          },
+          {
+            "label": "Wide Hand",
+            "description": "Broader horizontal composition for landing-page or banner use",
+            "promptHint": "Adapt Readable resource hand to a wide hero composition with room for layout"
+          }
+        ]
+      },
+      "imageUrl": "/generated/mcp-thumbs/resource-hand.jpg",
+      "sourceImageUrl": "/generated/096ec28044900da59b0e6724f3e779a6.png"
+    },
+    {
+      "id": "knight-card",
+      "title": "Knight development card",
+      "caption": "A helmet, robber pawn, and curved motion path explain the effect before copy.",
+      "source": "Katan development-card flow",
+      "tone": "decisive, protective, disruptive",
+      "motif": "bronze helmet, black robber pawn, curved route, shield crest",
+      "palette": [
+        "#3c2a22",
+        "#a76f39",
+        "#d8c696",
+        "#151719",
+        "#557991"
+      ],
+      "prompt": "Use case: stylized-concept. Asset type: illustrated development-card artwork. One dramatic still-life composition inside an original carved parchment card frame: a broad bronze island-warden helmet beside a matte black robber pawn, with a pale curved inlaid path showing the pawn moving to another hex and a single face-down resource card lifting away. Iconic silhouette, very little background detail, warm key light and cool rim, painterly stylized realism. Leave a clean lower strip for deterministic UI controls. No readable text, no logo, no number, no watermark. Single coherent frame, one composed scene or object detail, not a collage, not a grid, not a contact sheet, not a scrapbook, not a mood board layout.",
+      "remixSuggestions": {
+        "style": [
+          {
+            "label": "Enamel emblem",
+            "description": "Flatten the scene into a bold enamel insignia",
+            "promptHint": "Translate the helmet, pawn, and curved path into a chunky enamel badge with shallow depth"
+          },
+          {
+            "label": "Minimal Card",
+            "description": "Quieter hierarchy, more negative space, and stricter restraint around Knight development card",
+            "promptHint": "Strip Knight development card down to a minimal premium frame; keep A helmet, robber pawn, and curved motion path explain the effect before copy legible but change the..."
+          },
+          {
+            "label": "Motion Card",
+            "description": "More kinetic gesture, blur, or environmental energy around Knight development card",
+            "promptHint": "Introduce controlled motion to Knight development card while preserving the campaign cue: A helmet, robber pawn, and curved motion path explain the effect before copy"
+          }
+        ],
+        "palette": [
+          {
+            "label": "Warm Card",
+            "description": "Warmer neutrals and tactile highlights around Knight development card",
+            "promptHint": "Shift the palette warmer while preserving the subject and composition of Knight development card"
+          },
+          {
+            "label": "Accent Card",
+            "description": "A stronger accent color against quieter supporting surfaces",
+            "promptHint": "Add a controlled accent palette to Knight development card without changing the main subject"
+          },
+          {
+            "label": "Unexpected Card",
+            "description": "A more surprising secondary color relationship around Knight development card",
+            "promptHint": "Keep the subject recognizable, but introduce one unexpected supporting color that extends A helmet, robber pawn, and curved motion path explain the effect before copy"
+          }
+        ],
+        "scene": [
+          {
+            "label": "Card Exterior",
+            "description": "Move Knight development card into an outdoor or threshold environment with a fresh spatial read",
+            "promptHint": "Relocate Knight development card into an exterior or entryway scene while preserving the core cue: A helmet, robber pawn, and curved motion path explain the effect before copy"
+          },
+          {
+            "label": "Card Studio",
+            "description": "A cleaner controlled studio setting that keeps Knight development card dominant",
+            "promptHint": "Move Knight development card into a cleaner studio-hero setting while preserving A helmet, robber pawn, and curved motion path explain the effect before copy"
+          },
+          {
+            "label": "Card Detail",
+            "description": "A tighter scene focused on material, craft, or product detail",
+            "promptHint": "Create a close-detail scene for Knight development card, keeping the most important source cue visible"
+          }
+        ],
+        "props": [
+          {
+            "label": "Stronger steal cue",
+            "description": "Make the lifted mystery card more obvious",
+            "promptHint": "Enlarge the single face-down card being pulled toward the helmet"
+          },
+          {
+            "label": "Unexpected Card Prop",
+            "description": "One surprising but believable object that opens a new story around Knight development card",
+            "promptHint": "Add one unexpected supporting prop that extends A helmet, robber pawn, and curved motion path explain the effect before copy without stealing focus from Knight development card"
+          },
+          {
+            "label": "Minimal Support",
+            "description": "Reduce surrounding objects so Knight development card carries more weight",
+            "promptHint": "Remove nonessential props and keep Knight development card as the dominant read"
+          }
+        ],
+        "character": [
+          {
+            "label": "Passing Figure",
+            "description": "A partial human presence that adds scale and motion without taking over Knight development card",
+            "promptHint": "Add a cropped passing figure or gesture around Knight development card; keep identity nonspecific and preserve A helmet, robber pawn, and curved motion path explain the effect..."
+          },
+          {
+            "label": "Expert Hands",
+            "description": "More credible craft, authority, and purposeful interaction with Knight development card",
+            "promptHint": "If a person appears, make them an expert operator interacting naturally with Knight development card"
+          },
+          {
+            "label": "No Human",
+            "description": "Let the object, place, or composition carry the frame",
+            "promptHint": "Remove visible people and let Knight development card carry the image"
+          }
+        ],
+        "format": [
+          {
+            "label": "Tall card",
+            "description": "Emphasize a portrait development-card crop",
+            "promptHint": "Use a 2:3 portrait card composition with a clean footer band"
+          },
+          {
+            "label": "Square Card",
+            "description": "A balanced square crop for gallery or feed review",
+            "promptHint": "Recompose Knight development card as a square frame with a changed focal balance and the core cue intact"
+          },
+          {
+            "label": "Portrait Card",
+            "description": "Tighter vertical crop for social or story placement",
+            "promptHint": "Adapt Knight development card to a portrait social crop while preserving the key visual read"
+          }
+        ]
+      },
+      "imageUrl": "/generated/mcp-thumbs/knight-card.jpg",
+      "sourceImageUrl": "/generated/43c7f8ab7bcf76224490aff3c105713e.png"
+    },
+    {
+      "id": "road-building-card",
+      "title": "Road Building card",
+      "caption": "Two free roads are communicated by paired stone-and-gravel paths growing from one junction.",
+      "source": "Katan development-card flow",
+      "tone": "expansive, energetic, constructive",
+      "motif": "two roads, brass route pins, sunrise horizon",
+      "palette": [
+        "#6f5032",
+        "#d7b56b",
+        "#ede0b4",
+        "#4b7c78",
+        "#ad5d3d"
+      ],
+      "prompt": "Use case: stylized-concept. Asset type: illustrated development-card artwork. One original portrait card scene of a stone-and-gravel road splitting into exactly two fresh routes across a small sunlit terrain model, with two brass route pins and a compact builder's mallet resting at the junction. Chunky readable forms, clear paired-road silhouette, painted tabletop realism, warm sunrise key and cool coastal fill. Leave a clean lower strip for deterministic controls. No readable text, no logos, no numbers, no watermark. Single coherent frame, one composed scene or object detail, not a collage, not a grid, not a contact sheet, not a scrapbook, not a mood board layout.",
+      "remixSuggestions": {
+        "style": [
+          {
+            "label": "Dramatic Card",
+            "description": "Richer blacks, sharper highlights, and more cinematic emphasis",
+            "promptHint": "Apply high-contrast cinematic treatment to Road Building card; keep Two free roads are communicated by paired stone-and-gravel paths growing from one junction recognizable but..."
+          },
+          {
+            "label": "Candid Card",
+            "description": "More natural texture and believable lived-in detail for Road Building card",
+            "promptHint": "Shift Road Building card toward documentary realism while preserving Two free roads are communicated by paired stone-and-gravel paths growing from one junction; make lighting..."
+          },
+          {
+            "label": "Editorial Card",
+            "description": "Cleaner light and hierarchy around Road Building card",
+            "promptHint": "Apply a polished editorial treatment to Road Building card; preserve Two free roads are communicated by paired stone-and-gravel paths growing from one junction while changing..."
+          }
+        ],
+        "palette": [
+          {
+            "label": "Golden construction",
+            "description": "Increase ochre highlights without looking metallic",
+            "promptHint": "Use warm ochre gravel highlights with neutral stone curbs and cool teal shadows"
+          },
+          {
+            "label": "Cool Card",
+            "description": "Crisper whites, cooler shadows, and restrained technical contrast",
+            "promptHint": "Use cooler minimal accents around Road Building card; keep Two free roads are communicated by paired stone-and-gravel paths growing from one junction intact"
+          },
+          {
+            "label": "Monochrome Card",
+            "description": "A narrower near-monochrome treatment that lets one cue around Road Building card stand out",
+            "promptHint": "Reduce the palette around Road Building card to tonal restraint plus one preserved cue from Two free roads are communicated by paired stone-and-gravel paths growing from one..."
+          }
+        ],
+        "scene": [
+          {
+            "label": "Clifftop route",
+            "description": "Set the paired roads against a stronger island edge",
+            "promptHint": "Place the road junction on a compact clifftop with turquoise water below"
+          },
+          {
+            "label": "Card Studio",
+            "description": "A cleaner controlled studio setting that keeps Road Building card dominant",
+            "promptHint": "Move Road Building card into a cleaner studio-hero setting while preserving Two free roads are communicated by paired stone-and-gravel paths growing from one junction"
+          },
+          {
+            "label": "Card Detail",
+            "description": "A tighter scene focused on material, craft, or product detail",
+            "promptHint": "Create a close-detail scene for Road Building card, keeping the most important source cue visible"
+          }
+        ],
+        "props": [
+          {
+            "label": "Route pins",
+            "description": "Make the two free placements unmistakable",
+            "promptHint": "Enlarge the pair of brass route pins and reduce secondary props"
+          },
+          {
+            "label": "Minimal Support",
+            "description": "Reduce surrounding objects so Road Building card carries more weight",
+            "promptHint": "Remove nonessential props and keep Road Building card as the dominant read"
+          },
+          {
+            "label": "Premium Finish",
+            "description": "Sharper materials, cleaner surfaces, and more elevated detail",
+            "promptHint": "Add premium material cues around Road Building card; preserve the source image's composition"
+          }
+        ],
+        "character": [
+          {
+            "label": "Passing Figure",
+            "description": "A partial human presence that adds scale and motion without taking over Road Building card",
+            "promptHint": "Add a cropped passing figure or gesture around Road Building card; keep identity nonspecific and preserve Two free roads are communicated by paired stone-and-gravel paths..."
+          },
+          {
+            "label": "Expert Hands",
+            "description": "More credible craft, authority, and purposeful interaction with Road Building card",
+            "promptHint": "If a person appears, make them an expert operator interacting naturally with Road Building card"
+          },
+          {
+            "label": "No Human",
+            "description": "Let the object, place, or composition carry the frame",
+            "promptHint": "Remove visible people and let Road Building card carry the image"
+          }
+        ],
+        "format": [
+          {
+            "label": "Card Crop",
+            "description": "Closer inspection of the material, surface, or focal subject",
+            "promptHint": "Create a closer detail crop of Road Building card; keep Two free roads are communicated by paired stone-and-gravel paths growing from one junction legible"
+          },
+          {
+            "label": "Split-Depth Card",
+            "description": "Foreground detail and background atmosphere in one composed frame",
+            "promptHint": "Create a single-frame split-depth composition for Road Building card; do not make a collage or panel layout"
+          },
+          {
+            "label": "Wide Card",
+            "description": "Broader horizontal composition for landing-page or banner use",
+            "promptHint": "Adapt Road Building card to a wide hero composition with room for layout"
+          }
+        ]
+      },
+      "imageUrl": "/generated/mcp-thumbs/road-building-card.jpg",
+      "sourceImageUrl": "/generated/9e333ea3019002538857ebc9feeac025.png"
+    },
+    {
+      "id": "plenty-card",
+      "title": "Year of Plenty card",
+      "caption": "Two chosen resources rise from an abundant island storehouse.",
+      "source": "Katan development-card flow",
+      "tone": "generous, bright, rewarding",
+      "motif": "open storehouse, five resource bins, two lifted tokens",
+      "palette": [
+        "#d6a64c",
+        "#72904e",
+        "#efe0aa",
+        "#9e5739",
+        "#3f7781"
+      ],
+      "prompt": "Use case: stylized-concept. Asset type: illustrated development-card artwork. One original portrait card scene of a small open island storehouse with five broad resource bins, while exactly two large resource tokens rise into warm sunlight above the counter. The tokens are distinct but generic, communicating choose any two. Chunky forms, clear hierarchy, painterly tactile realism, cool turquoise fill in the shadows. Leave a clean lower strip. No readable text, no logos, no letters, no numbers, no watermark. Single coherent frame, one composed scene or object detail, not a collage, not a grid, not a contact sheet, not a scrapbook, not a mood board layout.",
+      "remixSuggestions": {
+        "style": [
+          {
+            "label": "Abundance emblem",
+            "description": "Condense the storehouse into a cleaner emblematic composition",
+            "promptHint": "Use one open chest, five colored resource shapes, and two glowing selected tokens"
+          },
+          {
+            "label": "Minimal Card",
+            "description": "Quieter hierarchy, more negative space, and stricter restraint around Year of Plenty card",
+            "promptHint": "Strip Year of Plenty card down to a minimal premium frame; keep Two chosen resources rise from an abundant island storehouse legible but change the surrounding space"
+          },
+          {
+            "label": "Motion Card",
+            "description": "More kinetic gesture, blur, or environmental energy around Year of Plenty card",
+            "promptHint": "Introduce controlled motion to Year of Plenty card while preserving the campaign cue: Two chosen resources rise from an abundant island storehouse"
+          }
+        ],
+        "palette": [
+          {
+            "label": "Warm Card",
+            "description": "Warmer neutrals and tactile highlights around Year of Plenty card",
+            "promptHint": "Shift the palette warmer while preserving the subject and composition of Year of Plenty card"
+          },
+          {
+            "label": "Accent Card",
+            "description": "A stronger accent color against quieter supporting surfaces",
+            "promptHint": "Add a controlled accent palette to Year of Plenty card without changing the main subject"
+          },
+          {
+            "label": "Unexpected Card",
+            "description": "A more surprising secondary color relationship around Year of Plenty card",
+            "promptHint": "Keep the subject recognizable, but introduce one unexpected supporting color that extends Two chosen resources rise from an abundant island storehouse"
+          }
+        ],
+        "scene": [
+          {
+            "label": "Card Studio",
+            "description": "A cleaner controlled studio setting that keeps Year of Plenty card dominant",
+            "promptHint": "Move Year of Plenty card into a cleaner studio-hero setting while preserving Two chosen resources rise from an abundant island storehouse"
+          },
+          {
+            "label": "Card Detail",
+            "description": "A tighter scene focused on material, craft, or product detail",
+            "promptHint": "Create a close-detail scene for Year of Plenty card, keeping the most important source cue visible"
+          },
+          {
+            "label": "Card Backstage",
+            "description": "A behind-the-scenes environment that adds process and atmosphere around Year of Plenty card",
+            "promptHint": "Reframe Year of Plenty card as a backstage or preparation moment; keep Two chosen resources rise from an abundant island storehouse recognizable"
+          }
+        ],
+        "props": [
+          {
+            "label": "Selection rings",
+            "description": "Add two unmistakable selection sockets",
+            "promptHint": "Place two empty brass selection rings above the resource bins"
+          },
+          {
+            "label": "Minimal Support",
+            "description": "Reduce surrounding objects so Year of Plenty card carries more weight",
+            "promptHint": "Remove nonessential props and keep Year of Plenty card as the dominant read"
+          },
+          {
+            "label": "Premium Finish",
+            "description": "Sharper materials, cleaner surfaces, and more elevated detail",
+            "promptHint": "Add premium material cues around Year of Plenty card; preserve the source image's composition"
+          }
+        ],
+        "character": [
+          {
+            "label": "Everyday Use",
+            "description": "More approachable human presence while preserving the mood",
+            "promptHint": "Show Year of Plenty card in an everyday user context without losing Two chosen resources rise from an abundant island storehouse"
+          },
+          {
+            "label": "Passing Figure",
+            "description": "A partial human presence that adds scale and motion without taking over Year of Plenty card",
+            "promptHint": "Add a cropped passing figure or gesture around Year of Plenty card; keep identity nonspecific and preserve Two chosen resources rise from an abundant island storehouse"
+          },
+          {
+            "label": "Expert Hands",
+            "description": "More credible craft, authority, and purposeful interaction with Year of Plenty card",
+            "promptHint": "If a person appears, make them an expert operator interacting naturally with Year of Plenty card"
+          }
+        ],
+        "format": [
+          {
+            "label": "Card thumbnail",
+            "description": "Optimize the silhouette for a small card in the HUD",
+            "promptHint": "Use fewer props and one strong central storehouse silhouette readable at thumbnail size"
+          },
+          {
+            "label": "Split-Depth Card",
+            "description": "Foreground detail and background atmosphere in one composed frame",
+            "promptHint": "Create a single-frame split-depth composition for Year of Plenty card; do not make a collage or panel layout"
+          },
+          {
+            "label": "Wide Card",
+            "description": "Broader horizontal composition for landing-page or banner use",
+            "promptHint": "Adapt Year of Plenty card to a wide hero composition with room for layout"
+          }
+        ]
+      },
+      "imageUrl": "/generated/mcp-thumbs/plenty-card.jpg",
+      "sourceImageUrl": "/generated/54f9e263b245fe6a9ec2b73e44909043.png"
+    },
+    {
+      "id": "monopoly-card",
+      "title": "Monopoly card",
+      "caption": "One chosen resource draws matching tokens from every rival tray.",
+      "source": "Katan development-card flow",
+      "tone": "commanding, dramatic, strategic",
+      "motif": "central seal, radial pull, matching tokens from three trays",
+      "palette": [
+        "#4b211d",
+        "#c8933e",
+        "#e9dab2",
+        "#20272a",
+        "#315f70"
+      ],
+      "prompt": "Use case: stylized-concept. Asset type: illustrated development-card artwork. One original portrait card scene with a strong central brass guild seal pulling one matching resource token inward from each of three surrounding rival trays. Use restrained curved motion ribbons and one repeated object type so the all-rivals effect reads instantly. Dark walnut, warm brass, cool slate shadows, dramatic but uncluttered stylized realism. Leave a clean lower strip. No readable text, no logo, no letters, no numbers, no watermark. Single coherent frame, one composed scene or object detail, not a collage, not a grid, not a contact sheet, not a scrapbook, not a mood board layout.",
+      "remixSuggestions": {
+        "style": [
+          {
+            "label": "More strategic",
+            "description": "Remove theatrical effects and emphasize the radial transfer mechanic",
+            "promptHint": "Use a top-down tabletop composition with three source trays and one destination seal"
+          },
+          {
+            "label": "Candid Card",
+            "description": "More natural texture and believable lived-in detail for Monopoly card",
+            "promptHint": "Shift Monopoly card toward documentary realism while preserving One chosen resource draws matching tokens from every rival tray; make lighting and staging feel newly observed"
+          },
+          {
+            "label": "Editorial Card",
+            "description": "Cleaner light and hierarchy around Monopoly card",
+            "promptHint": "Apply a polished editorial treatment to Monopoly card; preserve One chosen resource draws matching tokens from every rival tray while changing the composition enough to read as..."
+          }
+        ],
+        "palette": [
+          {
+            "label": "Cool authority",
+            "description": "Shift shadows toward navy slate and keep brass restrained",
+            "promptHint": "Use navy slate shadows, dark walnut, and muted antique brass"
+          },
+          {
+            "label": "Monochrome Card",
+            "description": "A narrower near-monochrome treatment that lets one cue around Monopoly card stand out",
+            "promptHint": "Reduce the palette around Monopoly card to tonal restraint plus one preserved cue from One chosen resource draws matching tokens from every rival tray"
+          },
+          {
+            "label": "Warm Card",
+            "description": "Warmer neutrals and tactile highlights around Monopoly card",
+            "promptHint": "Shift the palette warmer while preserving the subject and composition of Monopoly card"
+          }
+        ],
+        "scene": [
+          {
+            "label": "Card Backstage",
+            "description": "A behind-the-scenes environment that adds process and atmosphere around Monopoly card",
+            "promptHint": "Reframe Monopoly card as a backstage or preparation moment; keep One chosen resource draws matching tokens from every rival tray recognizable"
+          },
+          {
+            "label": "Card In Use",
+            "description": "A more believable real-world context for Monopoly card",
+            "promptHint": "Place Monopoly card into a realistic usage context; preserve the source image's core cue: One chosen resource draws matching tokens from every rival tray"
+          },
+          {
+            "label": "Card Exterior",
+            "description": "Move Monopoly card into an outdoor or threshold environment with a fresh spatial read",
+            "promptHint": "Relocate Monopoly card into an exterior or entryway scene while preserving the core cue: One chosen resource draws matching tokens from every rival tray"
+          }
+        ],
+        "props": [
+          {
+            "label": "Resource focus",
+            "description": "Make the repeated selected token larger",
+            "promptHint": "Enlarge the three matching incoming tokens and simplify the seal"
+          },
+          {
+            "label": "Process Cues",
+            "description": "Tools, traces, or handling details that make Monopoly card feel actively used",
+            "promptHint": "Add restrained process cues around Monopoly card; preserve the strongest visual idea from One chosen resource draws matching tokens from every rival tray"
+          },
+          {
+            "label": "Card Cues",
+            "description": "Add restrained supporting objects that clarify the context of Monopoly card",
+            "promptHint": "Add a few contextual props that reinforce One chosen resource draws matching tokens from every rival tray without distracting from Monopoly card"
+          }
+        ],
+        "character": [
+          {
+            "label": "Passing Figure",
+            "description": "A partial human presence that adds scale and motion without taking over Monopoly card",
+            "promptHint": "Add a cropped passing figure or gesture around Monopoly card; keep identity nonspecific and preserve One chosen resource draws matching tokens from every rival tray"
+          },
+          {
+            "label": "Expert Hands",
+            "description": "More credible craft, authority, and purposeful interaction with Monopoly card",
+            "promptHint": "If a person appears, make them an expert operator interacting naturally with Monopoly card"
+          },
+          {
+            "label": "No Human",
+            "description": "Let the object, place, or composition carry the frame",
+            "promptHint": "Remove visible people and let Monopoly card carry the image"
+          }
+        ],
+        "format": [
+          {
+            "label": "Portrait Card",
+            "description": "Tighter vertical crop for social or story placement",
+            "promptHint": "Adapt Monopoly card to a portrait social crop while preserving the key visual read"
+          },
+          {
+            "label": "Card Crop",
+            "description": "Closer inspection of the material, surface, or focal subject",
+            "promptHint": "Create a closer detail crop of Monopoly card; keep One chosen resource draws matching tokens from every rival tray legible"
+          },
+          {
+            "label": "Split-Depth Card",
+            "description": "Foreground detail and background atmosphere in one composed frame",
+            "promptHint": "Create a single-frame split-depth composition for Monopoly card; do not make a collage or panel layout"
+          }
+        ]
+      },
+      "imageUrl": "/generated/mcp-thumbs/monopoly-card.jpg",
+      "sourceImageUrl": "/generated/147b778014bb9a3440992a184e5b7e5d.png"
+    },
+    {
+      "id": "victory-card",
+      "title": "Hidden victory card",
+      "caption": "A private sealed charter communicates hidden points without revealing copy.",
+      "source": "Katan development-card flow",
+      "tone": "secretive, prestigious, calm",
+      "motif": "sealed island charter, star medallion, folded corner",
+      "palette": [
+        "#efe2bb",
+        "#a97737",
+        "#4c2d1e",
+        "#d3b55f",
+        "#2f6672"
+      ],
+      "prompt": "Use case: stylized-concept. Asset type: illustrated development-card artwork. One original portrait card still life of a folded private island charter sealed shut with a raised star medallion, resting in a carved walnut recess. The seal is prestigious but not royal, the contents remain hidden, and a soft warm beam catches the folded edge while cool sea light fills the recess. Tactile parchment, antique brass, minimal composition, readable at thumbnail size. No readable text, no logos, no letters, no numbers, no watermark. Single coherent frame, one composed scene or object detail, not a collage, not a grid, not a contact sheet, not a scrapbook, not a mood board layout.",
+      "remixSuggestions": {
+        "style": [
+          {
+            "label": "More mysterious",
+            "description": "Reduce ornament and deepen the sealed recess",
+            "promptHint": "Use one sealed folded charter in a dark carved slot with a narrow warm highlight"
+          },
+          {
+            "label": "Dramatic Card",
+            "description": "Richer blacks, sharper highlights, and more cinematic emphasis",
+            "promptHint": "Apply high-contrast cinematic treatment to Hidden victory card; keep A private sealed charter communicates hidden points without revealing copy recognizable but alter camera..."
+          },
+          {
+            "label": "Candid Card",
+            "description": "More natural texture and believable lived-in detail for Hidden victory card",
+            "promptHint": "Shift Hidden victory card toward documentary realism while preserving A private sealed charter communicates hidden points without revealing copy; make lighting and staging feel..."
+          }
+        ],
+        "palette": [
+          {
+            "label": "Accent Card",
+            "description": "A stronger accent color against quieter supporting surfaces",
+            "promptHint": "Add a controlled accent palette to Hidden victory card without changing the main subject"
+          },
+          {
+            "label": "Unexpected Card",
+            "description": "A more surprising secondary color relationship around Hidden victory card",
+            "promptHint": "Keep the subject recognizable, but introduce one unexpected supporting color that extends A private sealed charter communicates hidden points without revealing copy"
+          },
+          {
+            "label": "Cool Card",
+            "description": "Crisper whites, cooler shadows, and restrained technical contrast",
+            "promptHint": "Use cooler minimal accents around Hidden victory card; keep A private sealed charter communicates hidden points without revealing copy intact"
+          }
+        ],
+        "scene": [
+          {
+            "label": "Card In Use",
+            "description": "A more believable real-world context for Hidden victory card",
+            "promptHint": "Place Hidden victory card into a realistic usage context; preserve the source image's core cue: A private sealed charter communicates hidden points without revealing copy"
+          },
+          {
+            "label": "Card Exterior",
+            "description": "Move Hidden victory card into an outdoor or threshold environment with a fresh spatial read",
+            "promptHint": "Relocate Hidden victory card into an exterior or entryway scene while preserving the core cue: A private sealed charter communicates hidden points without revealing copy"
+          },
+          {
+            "label": "Card Studio",
+            "description": "A cleaner controlled studio setting that keeps Hidden victory card dominant",
+            "promptHint": "Move Hidden victory card into a cleaner studio-hero setting while preserving A private sealed charter communicates hidden points without revealing copy"
+          }
+        ],
+        "props": [
+          {
+            "label": "Star seal",
+            "description": "Make the victory cue clearer at small sizes",
+            "promptHint": "Enlarge the raised star medallion and simplify the folded parchment"
+          },
+          {
+            "label": "Card Cues",
+            "description": "Add restrained supporting objects that clarify the context of Hidden victory card",
+            "promptHint": "Add a few contextual props that reinforce A private sealed charter communicates hidden points without revealing copy without distracting from Hidden victory card"
+          },
+          {
+            "label": "Unexpected Card Prop",
+            "description": "One surprising but believable object that opens a new story around Hidden victory card",
+            "promptHint": "Add one unexpected supporting prop that extends A private sealed charter communicates hidden points without revealing copy without stealing focus from Hidden victory card"
+          }
+        ],
+        "character": [
+          {
+            "label": "Collector Persona",
+            "description": "A more intentional, taste-driven persona interacting with Hidden victory card",
+            "promptHint": "Introduce a collector or tastemaker presence around Hidden victory card while changing wardrobe, gesture, or posture"
+          },
+          {
+            "label": "Everyday Use",
+            "description": "More approachable human presence while preserving the mood",
+            "promptHint": "Show Hidden victory card in an everyday user context without losing A private sealed charter communicates hidden points without revealing copy"
+          },
+          {
+            "label": "Passing Figure",
+            "description": "A partial human presence that adds scale and motion without taking over Hidden victory card",
+            "promptHint": "Add a cropped passing figure or gesture around Hidden victory card; keep identity nonspecific and preserve A private sealed charter communicates hidden points without revealing..."
+          }
+        ],
+        "format": [
+          {
+            "label": "Compact card",
+            "description": "Favor a bold central seal for HUD use",
+            "promptHint": "Crop tighter around the charter and star seal with clean footer space"
+          },
+          {
+            "label": "Square Card",
+            "description": "A balanced square crop for gallery or feed review",
+            "promptHint": "Recompose Hidden victory card as a square frame with a changed focal balance and the core cue intact"
+          },
+          {
+            "label": "Portrait Card",
+            "description": "Tighter vertical crop for social or story placement",
+            "promptHint": "Adapt Hidden victory card to a portrait social crop while preserving the key visual read"
+          }
+        ]
+      },
+      "imageUrl": "/generated/mcp-thumbs/victory-card.jpg",
+      "sourceImageUrl": "/generated/0e377350658211eeed096181ca891720.png"
+    },
+    {
+      "id": "build-cost-tray",
+      "title": "Build cost tray",
+      "caption": "Costs become physical resource slots under the matching road, settlement, city, or card model.",
+      "source": "Katan build dialog audit",
+      "tone": "practical, collectible, immediate",
+      "motif": "miniature piece, ingredient sockets, availability lamp",
+      "palette": [
+        "#352116",
+        "#8a5b31",
+        "#e0bd68",
+        "#e9ddba",
+        "#39816e"
+      ],
+      "prompt": "Use case: stylized-concept. Asset type: strategy game build-menu reference. One close view of a single carved construction tray holding a small settlement model above four large ingredient sockets containing a brick, log, wool bundle, and wheat sheaf. A small green enamel lamp indicates the build is available. The model and four costs read before any copy. Walnut, brass, parchment inset, warm sunlight and cool edge fill, original tactile realism. No readable text, no logos, no numbers, no grid, no watermark. Single coherent frame, one composed scene or object detail, not a collage, not a grid, not a contact sheet, not a scrapbook, not a mood board layout.",
+      "remixSuggestions": {
+        "style": [
+          {
+            "label": "Cleaner sockets",
+            "description": "Reduce border detail and increase ingredient legibility",
+            "promptHint": "Use broad simple resource wells, minimal ornament, and strong silhouettes"
+          },
+          {
+            "label": "Minimal Tray",
+            "description": "Quieter hierarchy, more negative space, and stricter restraint around Build cost tray",
+            "promptHint": "Strip Build cost tray down to a minimal premium frame; keep Costs become physical resource slots under the matching road, settlement, city, or card model legible but change the..."
+          },
+          {
+            "label": "Motion Tray",
+            "description": "More kinetic gesture, blur, or environmental energy around Build cost tray",
+            "promptHint": "Introduce controlled motion to Build cost tray while preserving the campaign cue: Costs become physical resource slots under the matching road, settlement, city, or card model"
+          }
+        ],
+        "palette": [
+          {
+            "label": "Monochrome Tray",
+            "description": "A narrower near-monochrome treatment that lets one cue around Build cost tray stand out",
+            "promptHint": "Reduce the palette around Build cost tray to tonal restraint plus one preserved cue from Costs become physical resource slots under the matching road, settlement, city, or card..."
+          },
+          {
+            "label": "Warm Tray",
+            "description": "Warmer neutrals and tactile highlights around Build cost tray",
+            "promptHint": "Shift the palette warmer while preserving the subject and composition of Build cost tray"
+          },
+          {
+            "label": "Accent Tray",
+            "description": "A stronger accent color against quieter supporting surfaces",
+            "promptHint": "Add a controlled accent palette to Build cost tray without changing the main subject"
+          }
+        ],
+        "scene": [
+          {
+            "label": "Tray Exterior",
+            "description": "Move Build cost tray into an outdoor or threshold environment with a fresh spatial read",
+            "promptHint": "Relocate Build cost tray into an exterior or entryway scene while preserving the core cue: Costs become physical resource slots under the matching road, settlement, city, or..."
+          },
+          {
+            "label": "Tray Studio",
+            "description": "A cleaner controlled studio setting that keeps Build cost tray dominant",
+            "promptHint": "Move Build cost tray into a cleaner studio-hero setting while preserving Costs become physical resource slots under the matching road, settlement, city, or card model"
+          },
+          {
+            "label": "Tray Detail",
+            "description": "A tighter scene focused on material, craft, or product detail",
+            "promptHint": "Create a close-detail scene for Build cost tray, keeping the most important source cue visible"
+          }
+        ],
+        "props": [
+          {
+            "label": "City tray",
+            "description": "Explore the upgrade version with ore and grain slots",
+            "promptHint": "Replace the settlement with a city model and show three ore sockets plus two grain sockets"
+          },
+          {
+            "label": "Unexpected Tray Prop",
+            "description": "One surprising but believable object that opens a new story around Build cost tray",
+            "promptHint": "Add one unexpected supporting prop that extends Costs become physical resource slots under the matching road, settlement, city, or card model without stealing focus from Build..."
+          },
+          {
+            "label": "Minimal Support",
+            "description": "Reduce surrounding objects so Build cost tray carries more weight",
+            "promptHint": "Remove nonessential props and keep Build cost tray as the dominant read"
+          }
+        ],
+        "character": [
+          {
+            "label": "Collector Persona",
+            "description": "A more intentional, taste-driven persona interacting with Build cost tray",
+            "promptHint": "Introduce a collector or tastemaker presence around Build cost tray while changing wardrobe, gesture, or posture"
+          },
+          {
+            "label": "Everyday Use",
+            "description": "More approachable human presence while preserving the mood",
+            "promptHint": "Show Build cost tray in an everyday user context without losing Costs become physical resource slots under the matching road, settlement, city, or card model"
+          },
+          {
+            "label": "Passing Figure",
+            "description": "A partial human presence that adds scale and motion without taking over Build cost tray",
+            "promptHint": "Add a cropped passing figure or gesture around Build cost tray; keep identity nonspecific and preserve Costs become physical resource slots under the matching road, settlement..."
+          }
+        ],
+        "format": [
+          {
+            "label": "Horizontal dock",
+            "description": "Make the tray work as one option in a bottom build dock",
+            "promptHint": "Use a wide shallow composition with the model left and cost sockets right"
+          },
+          {
+            "label": "Tray Crop",
+            "description": "Closer inspection of the material, surface, or focal subject",
+            "promptHint": "Create a closer detail crop of Build cost tray; keep Costs become physical resource slots under the matching road, settlement, city, or card model legible"
+          },
+          {
+            "label": "Split-Depth Tray",
+            "description": "Foreground detail and background atmosphere in one composed frame",
+            "promptHint": "Create a single-frame split-depth composition for Build cost tray; do not make a collage or panel layout"
+          }
+        ]
+      },
+      "imageUrl": "/generated/mcp-thumbs/build-cost-tray.jpg",
+      "sourceImageUrl": "/generated/203278de707c24dc708418f30d3a7cb1.png"
+    },
+    {
+      "id": "player-medallion",
+      "title": "Public player medallion",
+      "caption": "Score, hand size, card count, and turn ownership become four visual marks around one crest.",
+      "source": "Katan player rail audit",
+      "tone": "competitive, compact, fair",
+      "motif": "colored crest, star pips, stacked card silhouette, knight badge, active sun ring",
+      "palette": [
+        "#c9543b",
+        "#2d79b8",
+        "#d29b2c",
+        "#e8dfc7",
+        "#302117"
+      ],
+      "prompt": "Use case: stylized-concept. Asset type: compact strategy game player-status reference. One large tabletop player crest medallion viewed straight on, surrounded by four distinct unlabeled visual indicators: star pips for score, a small face-down card stack for hand size, a narrow development-card stack, and a helmet badge for knights. A warm sun-ring around the crest indicates the active turn. Saturated enamel player color, dark walnut backing, antique brass edge, strong contrast, no tiny detail. No readable text, no logos, no letters, no numbers, no watermark. Single coherent frame, one composed scene or object detail, not a collage, not a grid, not a contact sheet, not a scrapbook, not a mood board layout.",
+      "remixSuggestions": {
+        "style": [
+          {
+            "label": "More minimal",
+            "description": "Use fewer rings and bolder public-information symbols",
+            "promptHint": "Use one crest and four large flat enamel indicators with restrained brass separators"
+          },
+          {
+            "label": "Editorial Medallion",
+            "description": "Cleaner light and hierarchy around Public player medallion",
+            "promptHint": "Apply a polished editorial treatment to Public player medallion; preserve Score, hand size, card count, and turn ownership become four visual marks around one crest while..."
+          },
+          {
+            "label": "Minimal Medallion",
+            "description": "Quieter hierarchy, more negative space, and stricter restraint around Public player medallion",
+            "promptHint": "Strip Public player medallion down to a minimal premium frame; keep Score, hand size, card count, and turn ownership become four visual marks around one crest legible but..."
+          }
+        ],
+        "palette": [
+          {
+            "label": "Ivory player",
+            "description": "Test contrast for the lightest player color",
+            "promptHint": "Use an ivory enamel crest with dark brown symbols and a warm gold active ring"
+          },
+          {
+            "label": "Monochrome Medallion",
+            "description": "A narrower near-monochrome treatment that lets one cue around Public player medallion stand out",
+            "promptHint": "Reduce the palette around Public player medallion to tonal restraint plus one preserved cue from Score, hand size, card count, and turn ownership become four visual marks..."
+          },
+          {
+            "label": "Warm Medallion",
+            "description": "Warmer neutrals and tactile highlights around Public player medallion",
+            "promptHint": "Shift the palette warmer while preserving the subject and composition of Public player medallion"
+          }
+        ],
+        "scene": [
+          {
+            "label": "Medallion Studio",
+            "description": "A cleaner controlled studio setting that keeps Public player medallion dominant",
+            "promptHint": "Move Public player medallion into a cleaner studio-hero setting while preserving Score, hand size, card count, and turn ownership become four visual marks around one crest"
+          },
+          {
+            "label": "Medallion Detail",
+            "description": "A tighter scene focused on material, craft, or product detail",
+            "promptHint": "Create a close-detail scene for Public player medallion, keeping the most important source cue visible"
+          },
+          {
+            "label": "Medallion Backstage",
+            "description": "A behind-the-scenes environment that adds process and atmosphere around Public player medallion",
+            "promptHint": "Reframe Public player medallion as a backstage or preparation moment; keep Score, hand size, card count, and turn ownership become four visual marks around one crest recognizable"
+          }
+        ],
+        "props": [
+          {
+            "label": "Minimal Support",
+            "description": "Reduce surrounding objects so Public player medallion carries more weight",
+            "promptHint": "Remove nonessential props and keep Public player medallion as the dominant read"
+          },
+          {
+            "label": "Premium Finish",
+            "description": "Sharper materials, cleaner surfaces, and more elevated detail",
+            "promptHint": "Add premium material cues around Public player medallion; preserve the source image's composition"
+          },
+          {
+            "label": "Process Cues",
+            "description": "Tools, traces, or handling details that make Public player medallion feel actively used",
+            "promptHint": "Add restrained process cues around Public player medallion; preserve the strongest visual idea from Score, hand size, card count, and turn ownership become four visual marks..."
+          }
+        ],
+        "character": [
+          {
+            "label": "No Human",
+            "description": "Let the object, place, or composition carry the frame",
+            "promptHint": "Remove visible people and let Public player medallion carry the image"
+          },
+          {
+            "label": "Collector Persona",
+            "description": "A more intentional, taste-driven persona interacting with Public player medallion",
+            "promptHint": "Introduce a collector or tastemaker presence around Public player medallion while changing wardrobe, gesture, or posture"
+          },
+          {
+            "label": "Everyday Use",
+            "description": "More approachable human presence while preserving the mood",
+            "promptHint": "Show Public player medallion in an everyday user context without losing Score, hand size, card count, and turn ownership become four visual marks around one crest"
+          }
+        ],
+        "format": [
+          {
+            "label": "Horizontal player strip",
+            "description": "Translate the medallion into a compact desktop row",
+            "promptHint": "Arrange the crest and four indicators along one shallow horizontal walnut strip"
+          },
+          {
+            "label": "Square Medallion",
+            "description": "A balanced square crop for gallery or feed review",
+            "promptHint": "Recompose Public player medallion as a square frame with a changed focal balance and the core cue intact"
+          },
+          {
+            "label": "Portrait Medallion",
+            "description": "Tighter vertical crop for social or story placement",
+            "promptHint": "Adapt Public player medallion to a portrait social crop while preserving the key visual read"
+          }
+        ]
+      },
+      "imageUrl": "/generated/mcp-thumbs/player-medallion.jpg",
+      "sourceImageUrl": "/generated/fc62a8b463212a3fb849fd3abf1a4d52.png"
+    },
+    {
+      "id": "dice-feedback",
+      "title": "Dice and production burst",
+      "caption": "The roll result and produced resources appear as one short visual event, then disappear.",
+      "source": "Katan turn feedback audit",
+      "tone": "rewarding, brief, readable",
+      "motif": "two ivory dice, circular total socket, resource tokens rising from terrain",
+      "palette": [
+        "#f1e4bf",
+        "#3b281c",
+        "#d4a34b",
+        "#2e7683",
+        "#759058"
+      ],
+      "prompt": "Use case: stylized-concept. Asset type: game feedback animation keyframe. One clean three-quarter composition of two chunky ivory dice landing on a small carved brass-rimmed platform while a few produced resource tokens rise briefly from a miniature island edge behind them. The dice are the largest element, production tokens form a secondary arc, and the center remains uncluttered. Warm impact light, cool sea fill, tactile stylized realism, designed to disappear after a short moment. No readable text, no logos, no numbers on overlays, standard dice pips are allowed, no watermark. Single coherent frame, one composed scene or object detail, not a collage, not a grid, not a contact sheet, not a scrapbook, not a mood board layout.",
+      "remixSuggestions": {
+        "style": [
+          {
+            "label": "Candid Burst",
+            "description": "More natural texture and believable lived-in detail for Dice and production burst",
+            "promptHint": "Shift Dice and production burst toward documentary realism while preserving The roll result and produced resources appear as one short visual event, then disappear; make..."
+          },
+          {
+            "label": "Editorial Burst",
+            "description": "Cleaner light and hierarchy around Dice and production burst",
+            "promptHint": "Apply a polished editorial treatment to Dice and production burst; preserve The roll result and produced resources appear as one short visual event, then disappear while..."
+          },
+          {
+            "label": "Minimal Burst",
+            "description": "Quieter hierarchy, more negative space, and stricter restraint around Dice and production burst",
+            "promptHint": "Strip Dice and production burst down to a minimal premium frame; keep The roll result and produced resources appear as one short visual event, then disappear legible but change..."
+          }
+        ],
+        "palette": [
+          {
+            "label": "Accent Burst",
+            "description": "A stronger accent color against quieter supporting surfaces",
+            "promptHint": "Add a controlled accent palette to Dice and production burst without changing the main subject"
+          },
+          {
+            "label": "Unexpected Burst",
+            "description": "A more surprising secondary color relationship around Dice and production burst",
+            "promptHint": "Keep the subject recognizable, but introduce one unexpected supporting color that extends The roll result and produced resources appear as one short visual event, then disappear"
+          },
+          {
+            "label": "Cool Burst",
+            "description": "Crisper whites, cooler shadows, and restrained technical contrast",
+            "promptHint": "Use cooler minimal accents around Dice and production burst; keep The roll result and produced resources appear as one short visual event, then disappear intact"
+          }
+        ],
+        "scene": [
+          {
+            "label": "Board-adjacent",
+            "description": "Tie the burst more closely to the island without obscuring it",
+            "promptHint": "Place the compact dice platform near the lower edge of a visible terrain tile"
+          },
+          {
+            "label": "Burst Exterior",
+            "description": "Move Dice and production burst into an outdoor or threshold environment with a fresh spatial read",
+            "promptHint": "Relocate Dice and production burst into an exterior or entryway scene while preserving the core cue: The roll result and produced resources appear as one short visual event..."
+          },
+          {
+            "label": "Burst Studio",
+            "description": "A cleaner controlled studio setting that keeps Dice and production burst dominant",
+            "promptHint": "Move Dice and production burst into a cleaner studio-hero setting while preserving The roll result and produced resources appear as one short visual event, then disappear"
+          }
+        ],
+        "props": [
+          {
+            "label": "Production tokens",
+            "description": "Clarify who gained what with fewer, larger objects",
+            "promptHint": "Show three large resource tokens rising in one clean arc behind the dice"
+          },
+          {
+            "label": "Unexpected Burst Prop",
+            "description": "One surprising but believable object that opens a new story around Dice and production burst",
+            "promptHint": "Add one unexpected supporting prop that extends The roll result and produced resources appear as one short visual event, then disappear without stealing focus from Dice and..."
+          },
+          {
+            "label": "Minimal Support",
+            "description": "Reduce surrounding objects so Dice and production burst carries more weight",
+            "promptHint": "Remove nonessential props and keep Dice and production burst as the dominant read"
+          }
+        ],
+        "character": [
+          {
+            "label": "No Human",
+            "description": "Let the object, place, or composition carry the frame",
+            "promptHint": "Remove visible people and let Dice and production burst carry the image"
+          },
+          {
+            "label": "Collector Persona",
+            "description": "A more intentional, taste-driven persona interacting with Dice and production burst",
+            "promptHint": "Introduce a collector or tastemaker presence around Dice and production burst while changing wardrobe, gesture, or posture"
+          },
+          {
+            "label": "Everyday Use",
+            "description": "More approachable human presence while preserving the mood",
+            "promptHint": "Show Dice and production burst in an everyday user context without losing The roll result and produced resources appear as one short visual event, then disappear"
+          }
+        ],
+        "format": [
+          {
+            "label": "Compact toast",
+            "description": "Optimize for a small transient overlay",
+            "promptHint": "Use a shallow horizontal composition with dice left and resource arc right"
+          },
+          {
+            "label": "Split-Depth Burst",
+            "description": "Foreground detail and background atmosphere in one composed frame",
+            "promptHint": "Create a single-frame split-depth composition for Dice and production burst; do not make a collage or panel layout"
+          },
+          {
+            "label": "Wide Burst",
+            "description": "Broader horizontal composition for landing-page or banner use",
+            "promptHint": "Adapt Dice and production burst to a wide hero composition with room for layout"
+          }
+        ]
+      },
+      "imageUrl": "/generated/mcp-thumbs/dice-feedback.jpg",
+      "sourceImageUrl": "/generated/c61fd9544f6b689af3b4d1ff6f2e81d4.png"
+    },
+    {
+      "id": "mobile-command-corner",
+      "title": "Mobile command corner",
+      "caption": "The hand stays visible while three contextual actions sit within thumb reach and the island remains clear.",
+      "source": "Katan mobile layout audit",
+      "tone": "focused, comfortable, immediate",
+      "motif": "portrait island view, compact resource fan, three large thumb controls, top status medallions",
+      "palette": [
+        "#0d5263",
+        "#2e2018",
+        "#d8ae54",
+        "#eee0b8",
+        "#357c70"
+      ],
+      "prompt": "Use case: ui-mockup. Asset type: exploratory portrait mobile strategy-game HUD composition. One cohesive portrait game screen with a sunlit handcrafted island occupying most of the canvas. At the bottom, a compact fanned resource hand remains visible. Three large unlabeled contextual action controls sit in the lower-right thumb zone. Across the top, three very compact player crest medallions show public status through symbols and card-stack silhouettes. Keep the center and lower-middle island unobstructed, use carved walnut, parchment, brass, and enamel materials, sophisticated original game UI. No readable text, no logos, no fake brand marks, no watermark, no collage or split panels. Single coherent frame, one composed scene or object detail, not a collage, not a grid, not a contact sheet, not a scrapbook, not a mood board layout.",
+      "remixSuggestions": {
+        "style": [
+          {
+            "label": "Lower chrome",
+            "description": "Reduce framing and let the island carry more of the screen",
+            "promptHint": "Use thinner walnut rails, larger icons, and more transparent edge framing"
+          },
+          {
+            "label": "Motion Corner",
+            "description": "More kinetic gesture, blur, or environmental energy around Mobile command corner",
+            "promptHint": "Introduce controlled motion to Mobile command corner while preserving the campaign cue: The hand stays visible while three contextual actions sit within thumb reach and the..."
+          },
+          {
+            "label": "Material Corner",
+            "description": "A closer tactile read of surface, temperature, and finish around Mobile command corner",
+            "promptHint": "Rebuild Mobile command corner as a tactile material study inspired by The hand stays visible while three contextual actions sit within thumb reach and the island remains clear..."
+          }
+        ],
+        "palette": [
+          {
+            "label": "Accent Corner",
+            "description": "A stronger accent color against quieter supporting surfaces",
+            "promptHint": "Add a controlled accent palette to Mobile command corner without changing the main subject"
+          },
+          {
+            "label": "Unexpected Corner",
+            "description": "A more surprising secondary color relationship around Mobile command corner",
+            "promptHint": "Keep the subject recognizable, but introduce one unexpected supporting color that extends The hand stays visible while three contextual actions sit within thumb reach and the..."
+          },
+          {
+            "label": "Cool Corner",
+            "description": "Crisper whites, cooler shadows, and restrained technical contrast",
+            "promptHint": "Use cooler minimal accents around Mobile command corner; keep The hand stays visible while three contextual actions sit within thumb reach and the island remains clear intact"
+          }
+        ],
+        "scene": [
+          {
+            "label": "Active trade",
+            "description": "Show a small trade composer rising from the bottom without covering the board",
+            "promptHint": "Open a shallow bottom trade sheet above the resource hand, with player medallions still visible"
+          },
+          {
+            "label": "Corner In Use",
+            "description": "A more believable real-world context for Mobile command corner",
+            "promptHint": "Place Mobile command corner into a realistic usage context; preserve the source image's core cue: The hand stays visible while three contextual actions sit within thumb reach..."
+          },
+          {
+            "label": "Corner Exterior",
+            "description": "Move Mobile command corner into an outdoor or threshold environment with a fresh spatial read",
+            "promptHint": "Relocate Mobile command corner into an exterior or entryway scene while preserving the core cue: The hand stays visible while three contextual actions sit within thumb reach..."
+          }
+        ],
+        "props": [
+          {
+            "label": "Corner Cues",
+            "description": "Add restrained supporting objects that clarify the context of Mobile command corner",
+            "promptHint": "Add a few contextual props that reinforce The hand stays visible while three contextual actions sit within thumb reach and the island remains clear without distracting from..."
+          },
+          {
+            "label": "Unexpected Corner Prop",
+            "description": "One surprising but believable object that opens a new story around Mobile command corner",
+            "promptHint": "Add one unexpected supporting prop that extends The hand stays visible while three contextual actions sit within thumb reach and the island remains clear without stealing focus..."
+          },
+          {
+            "label": "Minimal Support",
+            "description": "Reduce surrounding objects so Mobile command corner carries more weight",
+            "promptHint": "Remove nonessential props and keep Mobile command corner as the dominant read"
+          }
+        ],
+        "character": [
+          {
+            "label": "Collector Persona",
+            "description": "A more intentional, taste-driven persona interacting with Mobile command corner",
+            "promptHint": "Introduce a collector or tastemaker presence around Mobile command corner while changing wardrobe, gesture, or posture"
+          },
+          {
+            "label": "Everyday Use",
+            "description": "More approachable human presence while preserving the mood",
+            "promptHint": "Show Mobile command corner in an everyday user context without losing The hand stays visible while three contextual actions sit within thumb reach and the island remains clear"
+          },
+          {
+            "label": "Passing Figure",
+            "description": "A partial human presence that adds scale and motion without taking over Mobile command corner",
+            "promptHint": "Add a cropped passing figure or gesture around Mobile command corner; keep identity nonspecific and preserve The hand stays visible while three contextual actions sit within..."
+          }
+        ],
+        "format": [
+          {
+            "label": "Narrow phone",
+            "description": "Test the composition at a 390 by 720 proportion",
+            "promptHint": "Use a narrow 390:720 portrait composition with strict thumb reach and clear island center"
+          },
+          {
+            "label": "Square Corner",
+            "description": "A balanced square crop for gallery or feed review",
+            "promptHint": "Recompose Mobile command corner as a square frame with a changed focal balance and the core cue intact"
+          },
+          {
+            "label": "Portrait Corner",
+            "description": "Tighter vertical crop for social or story placement",
+            "promptHint": "Adapt Mobile command corner to a portrait social crop while preserving the key visual read"
+          }
+        ]
+      },
+      "imageUrl": "/generated/mcp-thumbs/mobile-command-corner.jpg",
+      "sourceImageUrl": "/generated/9068b9435ff58b559039aebea4e8a95d.png"
+    }
+  ]
+}

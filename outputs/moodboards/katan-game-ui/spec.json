@@ -1,0 +1,218 @@
+{
+  "meta": {
+    "title": "Katan playable visual language",
+    "subtitle": "Direct actions, visual trading, illustrated cards, and low-text strategic clarity",
+    "brief": "Redesign the DOM interface around the existing sunlit handcrafted 3D island. Common actions stay visible, public player information remains readable, and cards communicate through objects, color, and shape before text.",
+    "audience": "Desktop and mobile strategy players who should understand the turn in under three seconds",
+    "nextOutputs": ["HUD", "trade composer", "build dock", "development cards", "resource hand", "mobile layout"]
+  },
+  "signals": {
+    "selectedCues": [
+      "strategic clarity",
+      "tactile confidence",
+      "visual resource hand",
+      "always-visible core actions",
+      "opponent card counts",
+      "illustrated development cards",
+      "carved tabletop instruments",
+      "sunlit parchment and enamel"
+    ],
+    "preserve": [
+      "sunlit handcrafted archipelago",
+      "warm key and cool sea fill",
+      "player-color ownership cues",
+      "clear board center",
+      "large touch targets"
+    ],
+    "avoid": [
+      "dashboard chrome",
+      "text-heavy instruction panels",
+      "nested menus for common actions",
+      "tiny labels",
+      "generic fantasy ornament",
+      "proprietary game branding or copied UI"
+    ]
+  },
+  "items": [
+    {
+      "id": "action-dock",
+      "title": "Carved action dock",
+      "caption": "Four immediate verbs expressed as distinct physical instruments, with the current verb larger than the rest.",
+      "source": "Katan UI audit",
+      "tone": "confident, direct, tactile",
+      "motif": "carved walnut, brass inlay, enamel symbols, one raised active control",
+      "palette": ["#2a1710", "#6d4328", "#e2b95f", "#f3e3b1", "#2d789e"],
+      "prompt": "Use case: stylized-concept. Asset type: browser strategy game UI mood reference. One composed close three-quarter view of a compact carved walnut tabletop command dock containing four large unlabeled physical action controls, each identified only by a distinct embossed symbol: handshake, hammer, illustrated card, passing flag. The active hammer control is raised and warmly lit while the others sit lower. Brass inlay, cream enamel, worn edges, generous spacing, tactile mechanical depth. Warm sun from upper left, cool turquoise reflection from below, sophisticated stylized realism, original design. No readable text, no logos, no numbers, no screen mockup, no watermark.",
+      "remixSuggestions": {
+        "style": [{"label": "More instrument-like", "description": "Reduce ornament and emphasize precise physical controls.", "promptHint": "Treat the dock like a navigator's instrument panel with restrained craft detail."}],
+        "palette": [{"label": "Cooler brass", "description": "Shift the metal toward aged champagne brass.", "promptHint": "Use aged champagne brass and cooler ivory enamel."}],
+        "format": [{"label": "Mobile arc", "description": "Recompose the four controls into a thumb-friendly arc.", "promptHint": "Arrange the controls in a compact bottom-corner arc for a portrait mobile game."}]
+      }
+    },
+    {
+      "id": "trade-table",
+      "title": "Merchant trade table",
+      "caption": "Trading reads as moving physical resource tokens between two trays, not filling a form.",
+      "source": "Katan trade usability audit",
+      "tone": "social, legible, consequential",
+      "motif": "two opposing trays, resource tokens, card-count stacks, central exchange scale",
+      "palette": ["#3b2115", "#c99a48", "#efe0af", "#3f816f", "#9f4935"],
+      "prompt": "Use case: stylized-concept. Asset type: visual interaction reference for a strategy game trade composer. One top-down merchant guild table with two opposing shallow wooden trays. Five oversized resource tokens sit in clear wells: brick, log, ore stone, wheat sheaf, wool bundle. A brass balance and exchange arrow occupy the center. Each side has a visible face-down card stack communicating hand size through height, without revealing card identity. One coherent scene, warm daylight, subtle cool sea bounce, tactile hand-painted realism, uncluttered and immediately understandable. No readable text, no logos, no UI labels, no numbers, no hands, no watermark.",
+      "remixSuggestions": {
+        "scene": [{"label": "Harbor exchange", "description": "Move the exchange onto a coastal dock surface.", "promptHint": "Set the same trade trays on a sunlit harbor-master desk beside turquoise water."}],
+        "props": [{"label": "Offer seals", "description": "Add approve and decline wax seals as visual actions.", "promptHint": "Add one green accept seal and one muted red decline seal beside the trays."}],
+        "format": [{"label": "Wide modal", "description": "Favor a horizontal desktop trade composition.", "promptHint": "Use a wide 16:9 composition with opposing trays and a clean center exchange lane."}]
+      }
+    },
+    {
+      "id": "resource-hand",
+      "title": "Readable resource hand",
+      "caption": "Every resource has a recognizable object silhouette, color family, and count medallion.",
+      "source": "Katan resource wallet",
+      "tone": "abundant, organized, glanceable",
+      "motif": "five fanned illustrated cards, object-first art, circular brass count sockets",
+      "palette": ["#b85234", "#456b3f", "#67717b", "#d9a63d", "#e8dfc8"],
+      "prompt": "Use case: stylized-concept. Asset type: game resource-card art direction. One close view of five fanned premium tabletop cards, each dominated by one large unmistakable object silhouette: stacked clay bricks, cut timber logs, angular ore stones, bound golden wheat, soft cream wool. Consistent carved border, small empty circular brass socket near the lower corner for a deterministic count overlay, rich painted material detail, strong value separation, no tiny ornament. Warm studio sunlight with cool edge fill, original strategy game style. No readable text, no logos, no letters, no numbers, no watermark, not a reference sheet.",
+      "remixSuggestions": {
+        "style": [{"label": "More emblematic", "description": "Simplify each resource to a stronger heraldic object.", "promptHint": "Use broader shapes and fewer internal details, like enamel tabletop emblems."}],
+        "palette": [{"label": "Earth and sea", "description": "Unify the five colors with teal shadow tones.", "promptHint": "Keep resource hues distinct but use a shared cool teal shadow and warm cream highlight."}],
+        "format": [{"label": "Compact hand", "description": "Stack the cards for a narrow mobile bottom rail.", "promptHint": "Show a tightly overlapped portrait-mobile card fan with visible silhouettes and count sockets."}]
+      }
+    },
+    {
+      "id": "knight-card",
+      "title": "Knight development card",
+      "caption": "A helmet, robber pawn, and curved motion path explain the effect before copy.",
+      "source": "Katan development-card flow",
+      "tone": "decisive, protective, disruptive",
+      "motif": "bronze helmet, black robber pawn, curved route, shield crest",
+      "palette": ["#3c2a22", "#a76f39", "#d8c696", "#151719", "#557991"],
+      "prompt": "Use case: stylized-concept. Asset type: illustrated development-card artwork. One dramatic still-life composition inside an original carved parchment card frame: a broad bronze island-warden helmet beside a matte black robber pawn, with a pale curved inlaid path showing the pawn moving to another hex and a single face-down resource card lifting away. Iconic silhouette, very little background detail, warm key light and cool rim, painterly stylized realism. Leave a clean lower strip for deterministic UI controls. No readable text, no logo, no number, no watermark.",
+      "remixSuggestions": {
+        "style": [{"label": "Enamel emblem", "description": "Flatten the scene into a bold enamel insignia.", "promptHint": "Translate the helmet, pawn, and curved path into a chunky enamel badge with shallow depth."}],
+        "props": [{"label": "Stronger steal cue", "description": "Make the lifted mystery card more obvious.", "promptHint": "Enlarge the single face-down card being pulled toward the helmet."}],
+        "format": [{"label": "Tall card", "description": "Emphasize a portrait development-card crop.", "promptHint": "Use a 2:3 portrait card composition with a clean footer band."}]
+      }
+    },
+    {
+      "id": "road-building-card",
+      "title": "Road Building card",
+      "caption": "Two free roads are communicated by paired stone-and-gravel paths growing from one junction.",
+      "source": "Katan development-card flow",
+      "tone": "expansive, energetic, constructive",
+      "motif": "two roads, brass route pins, sunrise horizon",
+      "palette": ["#6f5032", "#d7b56b", "#ede0b4", "#4b7c78", "#ad5d3d"],
+      "prompt": "Use case: stylized-concept. Asset type: illustrated development-card artwork. One original portrait card scene of a stone-and-gravel road splitting into exactly two fresh routes across a small sunlit terrain model, with two brass route pins and a compact builder's mallet resting at the junction. Chunky readable forms, clear paired-road silhouette, painted tabletop realism, warm sunrise key and cool coastal fill. Leave a clean lower strip for deterministic controls. No readable text, no logos, no numbers, no watermark.",
+      "remixSuggestions": {
+        "scene": [{"label": "Clifftop route", "description": "Set the paired roads against a stronger island edge.", "promptHint": "Place the road junction on a compact clifftop with turquoise water below."}],
+        "props": [{"label": "Route pins", "description": "Make the two free placements unmistakable.", "promptHint": "Enlarge the pair of brass route pins and reduce secondary props."}],
+        "palette": [{"label": "Golden construction", "description": "Increase ochre highlights without looking metallic.", "promptHint": "Use warm ochre gravel highlights with neutral stone curbs and cool teal shadows."}]
+      }
+    },
+    {
+      "id": "plenty-card",
+      "title": "Year of Plenty card",
+      "caption": "Two chosen resources rise from an abundant island storehouse.",
+      "source": "Katan development-card flow",
+      "tone": "generous, bright, rewarding",
+      "motif": "open storehouse, five resource bins, two lifted tokens",
+      "palette": ["#d6a64c", "#72904e", "#efe0aa", "#9e5739", "#3f7781"],
+      "prompt": "Use case: stylized-concept. Asset type: illustrated development-card artwork. One original portrait card scene of a small open island storehouse with five broad resource bins, while exactly two large resource tokens rise into warm sunlight above the counter. The tokens are distinct but generic, communicating choose any two. Chunky forms, clear hierarchy, painterly tactile realism, cool turquoise fill in the shadows. Leave a clean lower strip. No readable text, no logos, no letters, no numbers, no watermark.",
+      "remixSuggestions": {
+        "style": [{"label": "Abundance emblem", "description": "Condense the storehouse into a cleaner emblematic composition.", "promptHint": "Use one open chest, five colored resource shapes, and two glowing selected tokens."}],
+        "props": [{"label": "Selection rings", "description": "Add two unmistakable selection sockets.", "promptHint": "Place two empty brass selection rings above the resource bins."}],
+        "format": [{"label": "Card thumbnail", "description": "Optimize the silhouette for a small card in the HUD.", "promptHint": "Use fewer props and one strong central storehouse silhouette readable at thumbnail size."}]
+      }
+    },
+    {
+      "id": "monopoly-card",
+      "title": "Monopoly card",
+      "caption": "One chosen resource draws matching tokens from every rival tray.",
+      "source": "Katan development-card flow",
+      "tone": "commanding, dramatic, strategic",
+      "motif": "central seal, radial pull, matching tokens from three trays",
+      "palette": ["#4b211d", "#c8933e", "#e9dab2", "#20272a", "#315f70"],
+      "prompt": "Use case: stylized-concept. Asset type: illustrated development-card artwork. One original portrait card scene with a strong central brass guild seal pulling one matching resource token inward from each of three surrounding rival trays. Use restrained curved motion ribbons and one repeated object type so the all-rivals effect reads instantly. Dark walnut, warm brass, cool slate shadows, dramatic but uncluttered stylized realism. Leave a clean lower strip. No readable text, no logo, no letters, no numbers, no watermark.",
+      "remixSuggestions": {
+        "style": [{"label": "More strategic", "description": "Remove theatrical effects and emphasize the radial transfer mechanic.", "promptHint": "Use a top-down tabletop composition with three source trays and one destination seal."}],
+        "palette": [{"label": "Cool authority", "description": "Shift shadows toward navy slate and keep brass restrained.", "promptHint": "Use navy slate shadows, dark walnut, and muted antique brass."}],
+        "props": [{"label": "Resource focus", "description": "Make the repeated selected token larger.", "promptHint": "Enlarge the three matching incoming tokens and simplify the seal."}]
+      }
+    },
+    {
+      "id": "victory-card",
+      "title": "Hidden victory card",
+      "caption": "A private sealed charter communicates hidden points without revealing copy.",
+      "source": "Katan development-card flow",
+      "tone": "secretive, prestigious, calm",
+      "motif": "sealed island charter, star medallion, folded corner",
+      "palette": ["#efe2bb", "#a97737", "#4c2d1e", "#d3b55f", "#2f6672"],
+      "prompt": "Use case: stylized-concept. Asset type: illustrated development-card artwork. One original portrait card still life of a folded private island charter sealed shut with a raised star medallion, resting in a carved walnut recess. The seal is prestigious but not royal, the contents remain hidden, and a soft warm beam catches the folded edge while cool sea light fills the recess. Tactile parchment, antique brass, minimal composition, readable at thumbnail size. No readable text, no logos, no letters, no numbers, no watermark.",
+      "remixSuggestions": {
+        "style": [{"label": "More mysterious", "description": "Reduce ornament and deepen the sealed recess.", "promptHint": "Use one sealed folded charter in a dark carved slot with a narrow warm highlight."}],
+        "props": [{"label": "Star seal", "description": "Make the victory cue clearer at small sizes.", "promptHint": "Enlarge the raised star medallion and simplify the folded parchment."}],
+        "format": [{"label": "Compact card", "description": "Favor a bold central seal for HUD use.", "promptHint": "Crop tighter around the charter and star seal with clean footer space."}]
+      }
+    },
+    {
+      "id": "build-cost-tray",
+      "title": "Build cost tray",
+      "caption": "Costs become physical resource slots under the matching road, settlement, city, or card model.",
+      "source": "Katan build dialog audit",
+      "tone": "practical, collectible, immediate",
+      "motif": "miniature piece, ingredient sockets, availability lamp",
+      "palette": ["#352116", "#8a5b31", "#e0bd68", "#e9ddba", "#39816e"],
+      "prompt": "Use case: stylized-concept. Asset type: strategy game build-menu reference. One close view of a single carved construction tray holding a small settlement model above four large ingredient sockets containing a brick, log, wool bundle, and wheat sheaf. A small green enamel lamp indicates the build is available. The model and four costs read before any copy. Walnut, brass, parchment inset, warm sunlight and cool edge fill, original tactile realism. No readable text, no logos, no numbers, no grid, no watermark.",
+      "remixSuggestions": {
+        "props": [{"label": "City tray", "description": "Explore the upgrade version with ore and grain slots.", "promptHint": "Replace the settlement with a city model and show three ore sockets plus two grain sockets."}],
+        "style": [{"label": "Cleaner sockets", "description": "Reduce border detail and increase ingredient legibility.", "promptHint": "Use broad simple resource wells, minimal ornament, and strong silhouettes."}],
+        "format": [{"label": "Horizontal dock", "description": "Make the tray work as one option in a bottom build dock.", "promptHint": "Use a wide shallow composition with the model left and cost sockets right."}]
+      }
+    },
+    {
+      "id": "player-medallion",
+      "title": "Public player medallion",
+      "caption": "Score, hand size, card count, and turn ownership become four visual marks around one crest.",
+      "source": "Katan player rail audit",
+      "tone": "competitive, compact, fair",
+      "motif": "colored crest, star pips, stacked card silhouette, knight badge, active sun ring",
+      "palette": ["#c9543b", "#2d79b8", "#d29b2c", "#e8dfc7", "#302117"],
+      "prompt": "Use case: stylized-concept. Asset type: compact strategy game player-status reference. One large tabletop player crest medallion viewed straight on, surrounded by four distinct unlabeled visual indicators: star pips for score, a small face-down card stack for hand size, a narrow development-card stack, and a helmet badge for knights. A warm sun-ring around the crest indicates the active turn. Saturated enamel player color, dark walnut backing, antique brass edge, strong contrast, no tiny detail. No readable text, no logos, no letters, no numbers, no watermark.",
+      "remixSuggestions": {
+        "style": [{"label": "More minimal", "description": "Use fewer rings and bolder public-information symbols.", "promptHint": "Use one crest and four large flat enamel indicators with restrained brass separators."}],
+        "palette": [{"label": "Ivory player", "description": "Test contrast for the lightest player color.", "promptHint": "Use an ivory enamel crest with dark brown symbols and a warm gold active ring."}],
+        "format": [{"label": "Horizontal player strip", "description": "Translate the medallion into a compact desktop row.", "promptHint": "Arrange the crest and four indicators along one shallow horizontal walnut strip."}]
+      }
+    },
+    {
+      "id": "dice-feedback",
+      "title": "Dice and production burst",
+      "caption": "The roll result and produced resources appear as one short visual event, then disappear.",
+      "source": "Katan turn feedback audit",
+      "tone": "rewarding, brief, readable",
+      "motif": "two ivory dice, circular total socket, resource tokens rising from terrain",
+      "palette": ["#f1e4bf", "#3b281c", "#d4a34b", "#2e7683", "#759058"],
+      "prompt": "Use case: stylized-concept. Asset type: game feedback animation keyframe. One clean three-quarter composition of two chunky ivory dice landing on a small carved brass-rimmed platform while a few produced resource tokens rise briefly from a miniature island edge behind them. The dice are the largest element, production tokens form a secondary arc, and the center remains uncluttered. Warm impact light, cool sea fill, tactile stylized realism, designed to disappear after a short moment. No readable text, no logos, no numbers on overlays, standard dice pips are allowed, no watermark.",
+      "remixSuggestions": {
+        "scene": [{"label": "Board-adjacent", "description": "Tie the burst more closely to the island without obscuring it.", "promptHint": "Place the compact dice platform near the lower edge of a visible terrain tile."}],
+        "props": [{"label": "Production tokens", "description": "Clarify who gained what with fewer, larger objects.", "promptHint": "Show three large resource tokens rising in one clean arc behind the dice."}],
+        "format": [{"label": "Compact toast", "description": "Optimize for a small transient overlay.", "promptHint": "Use a shallow horizontal composition with dice left and resource arc right."}]
+      }
+    },
+    {
+      "id": "mobile-command-corner",
+      "title": "Mobile command corner",
+      "caption": "The hand stays visible while three contextual actions sit within thumb reach and the island remains clear.",
+      "source": "Katan mobile layout audit",
+      "tone": "focused, comfortable, immediate",
+      "motif": "portrait island view, compact resource fan, three large thumb controls, top status medallions",
+      "palette": ["#0d5263", "#2e2018", "#d8ae54", "#eee0b8", "#357c70"],
+      "prompt": "Use case: ui-mockup. Asset type: exploratory portrait mobile strategy-game HUD composition. One cohesive portrait game screen with a sunlit handcrafted island occupying most of the canvas. At the bottom, a compact fanned resource hand remains visible. Three large unlabeled contextual action controls sit in the lower-right thumb zone. Across the top, three very compact player crest medallions show public status through symbols and card-stack silhouettes. Keep the center and lower-middle island unobstructed, use carved walnut, parchment, brass, and enamel materials, sophisticated original game UI. No readable text, no logos, no fake brand marks, no watermark, no collage or split panels.",
+      "remixSuggestions": {
+        "format": [{"label": "Narrow phone", "description": "Test the composition at a 390 by 720 proportion.", "promptHint": "Use a narrow 390:720 portrait composition with strict thumb reach and clear island center."}],
+        "scene": [{"label": "Active trade", "description": "Show a small trade composer rising from the bottom without covering the board.", "promptHint": "Open a shallow bottom trade sheet above the resource hand, with player medallions still visible."}],
+        "style": [{"label": "Lower chrome", "description": "Reduce framing and let the island carry more of the screen.", "promptHint": "Use thinner walnut rails, larger icons, and more transparent edge framing."}]
+      }
+    }
+  ]
+}

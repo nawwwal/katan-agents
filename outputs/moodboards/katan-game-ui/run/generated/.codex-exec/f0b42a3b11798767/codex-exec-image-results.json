@@ -1,0 +1,93 @@
+{
+  "status": "complete",
+  "total": 12,
+  "complete": 12,
+  "failed": 0,
+  "pending": 0,
+  "results": [
+    {
+      "id": "action-dock",
+      "status": "complete",
+      "image_path": "/Users/aditya.nawal/projects/katan-agents/outputs/moodboards/katan-game-ui/run/generated/.codex-exec/f0b42a3b11798767/b90530834587891f22e7034298057a4c.png",
+      "error": null,
+      "caveats": ""
+    },
+    {
+      "id": "trade-table",
+      "status": "complete",
+      "image_path": "/Users/aditya.nawal/projects/katan-agents/outputs/moodboards/katan-game-ui/run/generated/.codex-exec/f0b42a3b11798767/c95897fa41510377210e865e96a20327.png",
+      "error": null,
+      "caveats": ""
+    },
+    {
+      "id": "resource-hand",
+      "status": "complete",
+      "image_path": "/Users/aditya.nawal/projects/katan-agents/outputs/moodboards/katan-game-ui/run/generated/.codex-exec/f0b42a3b11798767/096ec28044900da59b0e6724f3e779a6.png",
+      "error": null,
+      "caveats": ""
+    },
+    {
+      "id": "knight-card",
+      "status": "complete",
+      "image_path": "/Users/aditya.nawal/projects/katan-agents/outputs/moodboards/katan-game-ui/run/generated/.codex-exec/f0b42a3b11798767/43c7f8ab7bcf76224490aff3c105713e.png",
+      "error": null,
+      "caveats": ""
+    },
+    {
+      "id": "road-building-card",
+      "status": "complete",
+      "image_path": "/Users/aditya.nawal/projects/katan-agents/outputs/moodboards/katan-game-ui/run/generated/.codex-exec/f0b42a3b11798767/9e333ea3019002538857ebc9feeac025.png",
+      "error": null,
+      "caveats": ""
+    },
+    {
+      "id": "plenty-card",
+      "status": "complete",
+      "image_path": "/Users/aditya.nawal/projects/katan-agents/outputs/moodboards/katan-game-ui/run/generated/.codex-exec/f0b42a3b11798767/54f9e263b245fe6a9ec2b73e44909043.png",
+      "error": null,
+      "caveats": ""
+    },
+    {
+      "id": "monopoly-card",
+      "status": "complete",
+      "image_path": "/Users/aditya.nawal/projects/katan-agents/outputs/moodboards/katan-game-ui/run/generated/.codex-exec/f0b42a3b11798767/147b778014bb9a3440992a184e5b7e5d.png",
+      "error": null,
+      "caveats": ""
+    },
+    {
+      "id": "victory-card",
+      "status": "complete",
+      "image_path": "/Users/aditya.nawal/projects/katan-agents/outputs/moodboards/katan-game-ui/run/generated/.codex-exec/f0b42a3b11798767/0e377350658211eeed096181ca891720.png",
+      "error": null,
+      "caveats": ""
+    },
+    {
+      "id": "build-cost-tray",
+      "status": "complete",
+      "image_path": "/Users/aditya.nawal/projects/katan-agents/outputs/moodboards/katan-game-ui/run/generated/.codex-exec/f0b42a3b11798767/203278de707c24dc708418f30d3a7cb1.png",
+      "error": null,
+      "caveats": ""
+    },
+    {
+      "id": "player-medallion",
+      "status": "complete",
+      "image_path": "/Users/aditya.nawal/projects/katan-agents/outputs/moodboards/katan-game-ui/run/generated/.codex-exec/f0b42a3b11798767/fc62a8b463212a3fb849fd3abf1a4d52.png",
+      "error": null,
+      "caveats": ""
+    },
+    {
+      "id": "dice-feedback",
+      "status": "complete",
+      "image_path": "/Users/aditya.nawal/projects/katan-agents/outputs/moodboards/katan-game-ui/run/generated/.codex-exec/f0b42a3b11798767/c61fd9544f6b689af3b4d1ff6f2e81d4.png",
+      "error": null,
+      "caveats": ""
+    },
+    {
+      "id": "mobile-command-corner",
+      "status": "complete",
+      "image_path": "/Users/aditya.nawal/projects/katan-agents/outputs/moodboards/katan-game-ui/run/generated/.codex-exec/f0b42a3b11798767/9068b9435ff58b559039aebea4e8a95d.png",
+      "error": null,
+      "caveats": ""
+    }
+  ]
+}
