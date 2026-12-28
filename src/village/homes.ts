@@ -37,22 +37,21 @@ export const WASH: Record<PlayerColor, [number, number, number]> = {
 }
 
 const LIME: Record<PlayerColor, [number, number, number]> = {
-  coral: [0.760, 0.330, 0.245],
-  blue: [0.225, 0.370, 0.560],
-  amber: [0.800, 0.565, 0.235],
-  ivory: [0.840, 0.805, 0.710],
+  coral: [0.860, 0.265, 0.175],
+  blue: [0.165, 0.375, 0.720],
+  amber: [0.880, 0.520, 0.135],
+  ivory: [0.880, 0.860, 0.800],
 }
 
 export const TRIM: Record<PlayerColor, [number, number, number]> = {
   coral: [0.90, 0.88, 0.84],
   blue: [0.90, 0.91, 0.92],
   amber: [0.90, 0.88, 0.82],
-  ivory: [0.10, 0.17, 0.20],
+  ivory: [0.33, 0.41, 0.36],
 }
 
-const PALE: Array<[number, number, number]> = [[0.790, 0.750, 0.640], [0.820, 0.810, 0.755], [0.760, 0.700, 0.575]]
-
-const MIX = [0, 1, 2, 0, 1, 3]
+const OAK: [number, number, number] = [0.460, 0.290, 0.150]
+const SHEER: Partial<Record<HomeKind, number[]>> = { long: [2], small: [2], barn: [0] }
 
 export type HeightAt = (x: number, z: number) => number
 
@@ -182,16 +181,12 @@ void main() {
   bool walled = part == 0;
   bool painted = walled || part == 19;
   int scheme = int(vScheme + 0.5);
-  if (walled && scheme == 2) part = vPane.w > 0.5 && vPane.w - 1.0 < (fract(vCoord.y / 0.46) < 0.5 ? 0.36 : 0.21) ? 21 : 6;
-  if (walled && scheme == 3) part = fract(vSeed * 17.9) < 0.62 ? 21 : 22;
-  if (part == 18) part = fract(vSeed * 5.3) < 0.62 ? 21 : 10;
-  if (part == 19) {
-    float kind = fract(vSeed * 11.7);
-    part = kind < 0.34 ? 6 : kind < 0.68 ? 22 : 10;
-  }
+  if (walled && scheme == 3) part = 22;
+  if (part == 18) part = 10;
+  if (part == 19) part = scheme == 3 ? 22 : 0;
   if (part == 0 || part == 10) {
     painted = part == 0 || painted;
-    vec3 lime = part == 10 ? vec3(0.660, 0.630, 0.550) : vWash;
+    vec3 lime = part == 10 ? vec3(0.840, 0.825, 0.775) : vWash;
     float mottle = texture2D(uNoise, q * 0.115 + 0.31).r - 0.5;
     float wide = texture2D(uNoise, q * 0.043 + 0.67).b - 0.5;
     lime *= 1.0 + clamp(mottle * 0.34 + wide * 0.14, -0.13, 0.11);
@@ -213,7 +208,7 @@ void main() {
     lime = mix(lime, lime * vec3(0.60, 0.66, 0.50), damp * 0.72);
     lime *= 1.0 - 0.30 * (1.0 - smoothstep(0.08, 0.70, gap + (fine.r - 0.5) * 0.25));
     lime *= 1.0 - 0.28 * (vPane.w > 0.5 ? vPane.z : 0.0);
-    vec3 coat = part == 10 ? vec3(0.660, 0.630, 0.550) : vWash;
+    vec3 coat = part == 10 ? vec3(0.840, 0.825, 0.775) : vWash;
     float pale = smoothstep(0.42, 0.74, lum(coat)) * close;
     lime = mix(lime, max(coat * 0.86 + (lime - coat) * 1.4, vec3(0.05)), pale);
     c = lime * mix(0.62, 1.0, smoothstep(0.35, 0.85, vAo));
@@ -226,14 +221,13 @@ void main() {
     float reed = lum(mix(texture2D(uThatch, uv).rgb, texture2D(uThatch, uv * vec2(0.77, 0.61) + vec2(0.31, 0.47)).rgb, 0.45)) / ${luma(mean('thatch'))};
     float strand = texture2D(uNoise, vec2(q.x * 1.3, q.y * 0.07)).g;
     float straw = texture2D(uNoise, vec2(q.x * 5.1, q.y * 0.22)).g;
-    c = mix(vec3(0.400, 0.300, 0.175), vec3(0.310, 0.240, 0.155), smoothstep(0.3, 0.7, broad.r * 0.6 + fract(vSeed * 7.7) * 0.4));
+    c = mix(vec3(0.500, 0.350, 0.175), vec3(0.385, 0.275, 0.150), smoothstep(0.3, 0.7, broad.r * 0.6 + fract(vSeed * 7.7) * 0.4));
     if (part == 12) c = mix(c, vec3(lum(c)), 0.12) * 1.17;
     c *= 0.92 + 0.16 * strand;
     c *= mix(1.0, 0.88 + 0.24 * straw, close * (1.0 - detail * 0.6));
     c *= mix(1.0, clamp(1.0 + (reed - 1.0) * 1.15, 0.35, 1.8), 0.9 * detail);
     c *= 1.0 - 0.025 * close * smoothstep(0.6, 1.0, fract(vCoord.y * 1.6 + fine.r * 0.7));
     c *= mix(0.48, 1.0, smoothstep(0.3, 0.95, vAo));
-    c = mix(c, mix(vWash, vSign * 0.7, uRise), 0.07 + 0.30 * uRise);
 #ifndef PHONE
     relief = (texture2D(uThatchN, uv).rg * 2.0 - 1.0) * 0.8 * detail;
 #endif
@@ -241,7 +235,7 @@ void main() {
     soft = 0.3;
   } else if (part == 6) {
     vec3 stone = texture2D(uFlint, q / ${metres('flint')}).rgb / vec3(${mean('flint').join(', ')});
-    c = vec3(0.475, 0.455, 0.405) * (0.94 + 0.12 * broad.r);
+    c = vec3(0.640, 0.615, 0.545) * (0.94 + 0.12 * broad.r);
     c *= mix(vec3(1.0 + (grit.r - 0.5) * 0.25 * close), clamp(mix(vec3(lum(stone)), stone, 0.55), 0.25, 1.9), detail);
     c *= mix(vec3(1.0), vec3(0.80, 0.82, 0.72), (1.0 - smoothstep(0.02, 0.3, vLocal.y)) * 0.6);
 #ifndef PHONE
@@ -325,18 +319,23 @@ void main() {
   } else if (part == 7) {
     c = vec3(0.055, 0.062, 0.070);
   } else if (part == 8) {
-    vec3 door = vSign * (lum(vSign) > 0.7 ? 1.0 : 0.66 + 0.12 * fract(vSeed * 9.1));
+    float mood = fract(vSeed * 9.1);
+    vec3 door = mood < 0.55 ? vec3(0.205, 0.285, 0.235) : mood < 0.8 ? vec3(0.165, 0.225, 0.235) : vec3(0.300, 0.350, 0.270);
     float plank = fract(vCoord.x * 6.5);
     c = door * (0.92 + 0.12 * fine.g) * mix(1.0, 0.75 + 0.25 * smoothstep(0.0, 0.08, plank), close);
   } else if (part == 9) {
-    float bay = floor(vCoord.x * 2.0);
-    float tone = fract(sin(bay * 17.3) * 437.5);
-    c = mix(vec3(0.118, 0.143, 0.170), vec3(0.158, 0.188, 0.215), tone * 0.5 + broad.r * 0.5);
-    c *= 1.0 + (texture2D(uNoise, vec2(q.x * 0.6, q.y * 0.05)).g - 0.5) * 0.18 * close;
-    c = mix(c, mix(vWash, vSign * 0.85, uRise), 0.08 + 0.72 * uRise);
-    bump = vec3((tone - 0.5) * 0.06 * close);
+    vec2 slate = vec2(vCoord.x / 0.30, vCoord.y / 0.24);
+    slate.x += mod(floor(slate.y), 2.0) * 0.5 + 0.13 * sin(floor(slate.y) * 5.1);
+    float tone = fract(sin(dot(floor(slate), vec2(12.9, 78.2))) * 4375.5);
+    vec2 lap = fract(slate);
+    float slip = 1.0 - smoothstep(30.0, 110.0, dist);
+    c = mix(vec3(0.120, 0.138, 0.165), vec3(0.205, 0.222, 0.250), tone * 0.75 * slip + broad.r * 0.5);
+    c = mix(c, vec3(0.200, 0.180, 0.150), smoothstep(0.86, 0.94, tone) * slip * 0.7);
+    c *= mix(1.0, (0.45 + 0.55 * smoothstep(0.0, 0.16, lap.y)) * (0.62 + 0.38 * smoothstep(0.0, 0.05, min(lap.x, 1.0 - lap.x))), slip);
+    c = mix(c, vec3(0.270, 0.260, 0.160), smoothstep(0.60, 0.78, broad.g) * 0.28);
+    bump = vec3((tone - 0.5) * 0.10, (0.5 - lap.y) * 0.22, (tone - 0.5) * 0.06) * slip;
     vec3 v = normalize(vWorld - cameraPosition);
-    glow = uSkyCol * 0.22 * pow(1.0 - max(dot(-v, n), 0.0), 4.0);
+    glow = uSkyCol * 0.10 * pow(1.0 - max(dot(-v, n), 0.0), 4.0);
   } else if (part == 11) {
     vec2 cell = abs(fract(vCoord * vec2(5.9, 5.75)) - 0.5);
     float line = smoothstep(0.43, 0.48, max(cell.x, cell.y));
@@ -360,18 +359,19 @@ void main() {
     c = mix(vec3(0.325, 0.102, 0.063), mix(clay, vec3(0.55, 0.50, 0.42), joint), close);
     c *= (0.86 + 0.28 * broad.r) * mix(0.6, 1.0, smoothstep(0.35, 0.85, vAo));
   } else if (part == 22) {
-    float course = vCoord.y / 0.17;
+    float course = q.x / 0.16;
     float lip = fract(course);
-    c = vec3(0.030, 0.026, 0.023) * (0.8 + 0.6 * texture2D(uNoise, vec2(q.x * 0.11, floor(course) * 0.37)).g);
-    c *= mix(1.0, 0.45 + 0.75 * smoothstep(0.0, 0.25, lip), close);
-    c = mix(c, c + 0.035, smoothstep(0.55, 0.8, broad.r));
-    bump = vec3(0.0, (0.5 - lip) * 0.5 * close, 0.0);
+    float figure = texture2D(uNoise, vec2(q.y * 0.11, floor(course) * 0.37 + q.x * 0.9)).g;
+    c = mix(vec3(0.420, 0.275, 0.150), vec3(0.600, 0.425, 0.250), figure);
+    c *= 0.86 + 0.28 * fract(sin(floor(course) * 12.9) * 4375.5);
+    c *= mix(1.0, 0.45 + 0.60 * smoothstep(0.0, 0.25, lip), close);
+    bump = vec3((0.5 - lip) * 0.3 * close, 0.0, 0.0);
   } else if (part == 15) {
     c = mix(vec3(0.075, 0.165, 0.038), vec3(0.200, 0.330, 0.080), texture2D(uNoise, q * 4.1).g);
     soft = 0.5;
   } else if (part == 16) {
-    bool coral = vSign.r > 2.2 * vSign.g && vSign.g < 0.2;
-    c = coral ? vec3(0.86, 0.78, 0.66) : fract(vSeed * 13.3) < 0.55 ? vec3(0.62, 0.030, 0.040) : vec3(0.82, 0.30, 0.36);
+    float petal = texture2D(uNoise, q * 3.7).g;
+    c = vSign * vec3(0.98, 0.80, 0.70) * (0.62 + 0.62 * petal) + 0.018;
     soft = 0.45;
   } else if (part == 17) {
     float rings = 0.5 + 0.5 * sin(length(vCoord) * 210.0);
@@ -380,13 +380,11 @@ void main() {
     c = vec3(0.30, 0.23, 0.13);
     glow = vec3(0.42, 0.27, 0.11);
   }
-  if (walled && scheme == 3 && part == 21) c = mix(vec3(0.290, 0.112, 0.070), c, 0.55);
   if (walled && scheme > 1) {
     float gap = vPane.w > 0.5 ? vPane.x : 9.0;
     c *= (part == 6 ? 0.86 : 1.0) * (1.0 - 0.30 * (1.0 - smoothstep(0.08, 0.70, gap))) * (1.0 - 0.25 * (vPane.w > 0.5 ? vPane.z : 0.0));
   }
-  if (part == 1 || part == 12 || part == 6) c = mix(c, vSign * (0.62 + 0.4 * lum(c)), uRise * 0.66);
-  if (painted) c = mix(c, vSign * (0.9 + 0.1 * vAo), smoothstep(0.1, 0.9, uRise) * 0.85);
+  if (painted) c = mix(c, mix(vWash, vSign, 0.55) * (0.86 + 0.14 * vAo), smoothstep(0.1, 0.9, uRise) * (scheme == 3 ? 0.92 : 0.86));
   n = normalize(n + bump * (0.35 + 0.35 * close) + T * relief.x + B * relief.y);
   vec3 lit = light(c, n, ao, soft, 0.0);
   lit = mix(lit, lit + glow, 1.0 - uClay);
@@ -478,12 +476,15 @@ export const createHomes = (air: Air) => {
   const schemes = new Map<Home, number>()
   const paintStreets = () => {
     const counts = new Map<string, number>()
+    const modern = new Set<string>()
     schemes.clear()
     for (const home of standing) {
       if (home.kind === 'church') continue
       const at = counts.get(home.vertexId) ?? [...home.vertexId].reduce((sum, letter) => sum + letter.charCodeAt(0), 0)
       counts.set(home.vertexId, at + 1)
-      schemes.set(home, MIX[at % MIX.length])
+      const sheer = !modern.has(home.vertexId) && SHEER[home.kind]?.includes(variantOf(home))
+      if (sheer) modern.add(home.vertexId)
+      schemes.set(home, sheer ? 3 : at % 3 === 1 ? 1 : 0)
     }
   }
 
@@ -499,12 +500,12 @@ export const createHomes = (air: Air) => {
         set.spot.setXYZW(index, home.x, home.y, home.z, home.yaw)
         set.home.setXYZW(index, home.pivot.x, home.pivot.z, home.scale, home.seed)
         const scheme = schemes.get(home) ?? 0
-        const wash = scheme === 1 ? PALE[Math.floor(((home.seed * 19.1) % 1) * PALE.length)] : LIME[home.color]
+        const wash = scheme === 1 ? LIME[home.color].map((tone) => tone * 0.80 + 0.17) : LIME[home.color]
         const lift = 0.95 + ((home.seed * 13.7) % 1) * 0.1
         const lean = (((home.seed * 29.3) % 1) - 0.5) * 0.1
         set.wash.setXYZ(index, wash[0] * lift * (1 + lean), wash[1] * lift, wash[2] * lift * (1 - lean))
         set.sign.setXYZW(index, ...WASH[home.color], scheme)
-        set.trim.setXYZ(index, ...TRIM[home.color])
+        set.trim.setXYZ(index, ...(scheme === 3 ? OAK : TRIM[home.color]))
         set.born.setX(index, seen.get(keyOf(home))!)
       })
       set.geometry.instanceCount = members.length

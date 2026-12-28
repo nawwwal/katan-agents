@@ -60,12 +60,12 @@ const buildLeaves = () => {
       const far = Math.sqrt(random()) * 98
       leaf(Math.cos(angle) * far, Math.sin(angle) * far, 16 + random() * 12, 6 + random() * 4, angle + (random() - 0.5) * 2.4, 0.4 + index / 300 + random() * 0.14)
     }
-    for (let bloom = 0; bloom < 13; bloom += 1) {
+    for (let bloom = 0; bloom < 9; bloom += 1) {
       const angle = bloom * 2.39996
-      const far = Math.sqrt((bloom + 0.4) / 13) * 86
+      const far = Math.sqrt((bloom + 0.4) / 9) * 82
       const x = Math.cos(angle) * far
       const y = Math.sin(angle) * far
-      const size2 = 9 + random() * 10
+      const size2 = 15 + random() * 9
       for (let petal = 0; petal < 5; petal += 1) {
         const turn = (petal / 5) * Math.PI * 2 + bloom
         const pale = 0.70 + random() * 0.30
@@ -127,6 +127,33 @@ const card = (shape: Soft, at: THREE.Vector3, out: THREE.Vector3, size: number, 
     shape.info.push(1, shade, sway)
   }
   shape.indices.push(start, start + 1, start + 2, start, start + 2, start + 3)
+}
+
+const blossom = (shape: Soft, at: THREE.Vector3, out: THREE.Vector3, size: number, roll: number, shade: number) => {
+  const right = new THREE.Vector3().crossVectors(Math.abs(out.y) > 0.9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0), out).normalize()
+  const up = new THREE.Vector3().crossVectors(out, right)
+  const point = (angle: number, reach: number, lift: number, tone: number) => {
+    const p = at.clone().addScaledVector(right, Math.cos(angle) * reach * size).addScaledVector(up, Math.sin(angle) * reach * size).addScaledVector(out, lift * size)
+    const n = out.clone().addScaledVector(right, -Math.cos(angle) * 0.4 * reach).addScaledVector(up, -Math.sin(angle) * 0.4 * reach).normalize()
+    shape.positions.push(p.x, p.y, p.z)
+    shape.normals.push(n.x, n.y, n.z)
+    shape.uvs.push(tone, 0)
+    shape.info.push(4, shade, 0.4)
+    return shape.positions.length / 3 - 1
+  }
+  for (let petal = 0; petal < 5; petal += 1) {
+    const angle = roll + (petal / 5) * Math.PI * 2
+    const lift = petal % 2 ? 0.10 : 0
+    const a = point(angle, 0.10, 0, 0.10)
+    const b = point(angle - 0.60, 0.62, 0.26 + lift, 0.58)
+    const c = point(angle - 0.40, 0.98, 0.34 + lift, 0.88)
+    const d = point(angle, 1.08, 0.24 + lift, 1)
+    const e = point(angle + 0.40, 0.98, 0.32 + lift, 0.94)
+    const f = point(angle + 0.60, 0.62, 0.20 + lift, 0.66)
+    shape.indices.push(a, b, c, a, c, d, a, d, e, a, e, f)
+  }
+  const eye = [0, 1, 2, 3].map((corner) => point(roll + corner * Math.PI / 2, 0.17, 0.16, 2))
+  shape.indices.push(eye[0], eye[1], eye[2], eye[0], eye[2], eye[3])
 }
 
 const trunk = (shape: Soft, height: number, base: number, tip: number, lean = 0) => {
@@ -318,6 +345,14 @@ const hedgerow = (name: string, lean: boolean) => {
       if (y < 0.66) shape.positions[slot] = Math.sign(at.x) * Math.max(Math.sign(at.x) * shape.positions[slot], 0.47 + (0.62 - y) * 0.08 + (slot % 5) * 0.011)
     }
   }
+  if (!lean) for (let index = 0; index < 84; index += 1) {
+    const angle = Math.PI * (-0.10 + 1.20 * ((index * 0.618 + 0.13) % 1))
+    const across = -1.16 + ((index * 0.7549 + 0.4) % 1) * 2.32
+    const out = jitter(new THREE.Vector3(Math.cos(angle), Math.sin(angle) + 0.18, 0), random, 0.7).normalize()
+    const swell = 0.10 + random() * 0.10
+    const at = new THREE.Vector3(Math.cos(angle) * (0.50 + swell + 0.10 * Math.max(0, Math.sin(angle))), 0.78 + Math.sin(angle) * (0.56 + swell), across)
+    blossom(shape, at, out, 0.040 + random() * 0.030, random() * 6.28, 0.62 + 0.38 * Math.max(0, out.y))
+  }
   if (!lean) for (const end of [-1, 1]) for (let index = 0; index < 24; index += 1) {
     const angle = index * 2.39996
     const ring = Math.sqrt((index + 0.5) / 24)
@@ -421,18 +456,22 @@ void main() {
     float bark = texture2D(uNoise, vec2(vUv.x * 1.4, vWorld.y * 0.11)).g;
     c = mix(vec3(0.105, 0.075, 0.052), vec3(0.285, 0.195, 0.130), bark);
     ao = 0.55;
+  } else if (vInfo.x > 3.5) {
+    c = vUv.x > 1.5 ? vec3(0.70, 0.46, 0.07) : vBloom * mix(0.30, 1.08, vUv.x) * (0.80 + 0.40 * texture2D(uNoise, vWorld.xz * 2.3 + vWorld.y).g) + 0.02 * vUv.x;
+    ao = mix(0.55, 1.0, min(vUv.x, 1.0)) * vInfo.y;
+    through = 0.5;
   } else if (vInfo.x > 2.5) {
-    c = rubble(vStone, n);
+    c = rubble(vStone, n) * vec3(1.42, 1.42, 1.40);
     if (n.y > 0.9) c *= vec3(0.52, 0.58, 0.44);
     float lichen = texture2D(uNoise, vStone * 0.31 + 0.4).b;
     c = mix(c, c * vec3(0.74, 0.86, 0.48), smoothstep(0.54, 0.70, lichen) * 0.42);
     c *= mix(vec3(0.66, 0.74, 0.56), vec3(1.0), smoothstep(0.0, 0.26, vStone.y + (lichen - 0.5) * 0.3));
     ao = mix(0.62, 1.0, smoothstep(-0.1, 0.35, vStone.y)) * mix(1.0, 0.72, smoothstep(0.40, 0.62, vStone.y));
-    if (dot(vBloom, vec3(1.0)) > 0.02) c = mix(c, vBloom, uRise * 0.5);
+    if (dot(vBloom, vec3(1.0)) > 0.02) c = mix(c, vBloom, uRise * 0.25);
   } else {
     float tint = vLook.y;
     vec3 deep = vLook.z < 0.5 ? vec3(0.026, 0.062, 0.030) : vec3(0.050, 0.108, 0.026);
-    vec3 crisp = vLook.z < 0.5 ? vec3(0.088, 0.165, 0.058) : mix(vec3(0.225, 0.340, 0.078), vec3(0.120, 0.225, 0.062), step(0.5, vLook.w));
+    vec3 crisp = vLook.z < 0.5 ? vec3(0.088, 0.165, 0.058) : mix(vec3(0.205, 0.345, 0.080), vec3(0.115, 0.265, 0.050), step(0.5, vLook.w));
     bool blooming = dot(vBloom, vec3(1.0)) > 0.02;
     float clump = texture2D(uNoise, vWorld.xz * 0.11 + vWorld.y * 0.07).r;
     if (vInfo.x > 1.5) {
@@ -481,7 +520,7 @@ void main() {
     if (blooming) {
       float afar = smoothstep(34.0, 90.0, length(cameraPosition - vWorld));
       float drifts = smoothstep(0.36, 0.52, texture2D(uNoise, vWorld.xz * 0.23 + vWorld.y * 0.2).g);
-      c = mix(c, vBloom, max(0.04 + 0.74 * uRise, afar * drifts * 0.92) * step(0.5, vLook.w));
+      c = mix(c, vBloom, max(uRise * (0.24 + 0.68 * drifts), afar * drifts * 0.92) * step(0.5, vLook.w));
     }
   }
   vec3 lit = light(c, n, ao, 0.42, through);
