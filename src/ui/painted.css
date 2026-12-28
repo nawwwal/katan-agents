@@ -28,3 +28,15 @@
 @media (prefers-reduced-motion: reduce) { .frame .hang { transition: none; } }
 .place .slab, .journey .slab { padding: 34px 46px; }
 .title .slab { padding: 22px 30px; }
+.prop[data-prop="cloth"] { background-image: url("/paint/slate.webp"); color: var(--chalk); }
+.prop[data-prop="cloth"] .good-less { background: var(--chalk); }
+.prop[data-prop="cloth"] .good-less i { background: #2b2148; }
+.prop[data-prop="good"] { background-size: contain; background-position: 50% 100%; }
+.prop[data-good="grain"] { background-image: url("/paint/sheaf.webp"); }
+.prop[data-good="wool"] { background-image: url("/paint/fleece.webp"); }
+.prop[data-good="lumber"] { background-image: url("/paint/logs.webp"); }
+.prop[data-good="brick"] { background-image: url("/paint/brick.webp"); }
+.prop[data-good="ore"] { background-image: url("/paint/ore.webp"); }
+.place .tailboard:has(.spread) .spread { padding: 10px 40px 26px; }
+.place .spread legend { padding-inline: 6px; }
+.place .tailboard:has(.spread) .prop.lip { position: relative; z-index: 1; }

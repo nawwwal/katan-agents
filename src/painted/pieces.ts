@@ -1,76 +1,76 @@
-import type { GameAction, GameDisplayState, HexTile, PlayerColor, Terrain } from '../game/types'
-import { nearness, onIsland, type Point } from './frame'
+import type { GameAction, GameDisplayState, PlayerColor, Terrain } from '../game/types'
+import { nearness } from './frame'
+import shape from './island.json'
 
 export type PlacementMode = 'road' | 'settlement' | 'city' | null
 
 export type Piece =
-  | { kind: 'field'; art: string; corners: Point[] }
+  | { kind: 'field'; id: string; art: string; mask: number[] }
   | { kind: 'cut'; art: string; x: number; y: number; tall: number; anchor: 'middle' | 'foot'; faint?: number }
-  | { kind: 'strip'; art: string; from: Point; to: Point; thick: number; faint?: number }
+  | { kind: 'path'; art?: string; points: number[][]; thick: number }
 
-export type Goal = { id: string; action: GameAction; x: number; y: number; corners?: Point[] }
+export type Goal = { id: string; action: GameAction; x: number; y: number; field?: number; path?: number[][] }
 
-const LAND: Record<Terrain, string> = { grain: 'land-wheat', wool: 'land-pasture', lumber: 'land-forest', brick: 'land-clay', ore: 'land-ore', desert: 'land-down' }
-const SMALL = 0.955
+type Field = { at: number[]; wide: number; tall: number; mask: number[] }
+const FIELDS = shape.fields as Record<string, Field>
+const CORNERS = shape.corners as Record<string, number[]>
+const BORDERS = shape.borders as Record<string, number[][]>
+const LAND: Partial<Record<Terrain, string>> = { grain: 'land-wheat', wool: 'land-pasture', lumber: 'land-forest', brick: 'land-clay', ore: 'land-ore' }
 
-const cornersOf = (tile: HexTile, size = 1) => Array.from({ length: 6 }, (_, turn) => onIsland(tile.x + size * Math.sin((turn * Math.PI) / 3), tile.z + size * Math.cos((turn * Math.PI) / 3)))
+const spot = ([x, y]: number[]) => ({ x, y })
 
 export const goalsOf = (game: GameDisplayState, placementMode: PlacementMode, interactive: boolean): Goal[] => interactive ? game.legalActions.flatMap((action): Goal[] => {
-  if (action.type === 'move-robber') {
-    const tile = game.board.hexes.find((hex) => hex.id === action.hexId)!
-    return [{ id: tile.id, action, ...onIsland(tile.x, tile.z), corners: cornersOf(tile, SMALL) }]
-  }
+  if (action.type === 'move-robber') return [{ id: action.hexId, action, field: game.board.hexes.findIndex((hex) => hex.id === action.hexId), ...spot(FIELDS[action.hexId].at) }]
   if (action.type === 'place-road' || (action.type === 'build-road' && (placementMode === 'road' || game.phase === 'road-building'))) {
-    const [a, b] = game.board.edges[action.edgeId].vertices.map((id) => game.board.vertices[id])
-    return [{ id: action.edgeId, action, ...onIsland((a.x + b.x) / 2, (a.z + b.z) / 2) }]
+    const path = BORDERS[action.edgeId]
+    return [{ id: action.edgeId, action, path, ...spot(path[Math.floor(path.length / 2)]) }]
   }
-  if (action.type === 'place-settlement' || (action.type === 'build-settlement' && placementMode === 'settlement') || (action.type === 'build-city' && placementMode === 'city')) {
-    const corner = game.board.vertices[action.vertexId]
-    return [{ id: action.vertexId, action, ...onIsland(corner.x, corner.z) }]
-  }
+  if (action.type === 'place-settlement' || (action.type === 'build-settlement' && placementMode === 'settlement') || (action.type === 'build-city' && placementMode === 'city')) return [{ id: action.vertexId, action, ...spot(CORNERS[action.vertexId]) }]
   return []
 }) : []
 
-const shorten = (from: Point, to: Point, by: number): [Point, Point] => [
-  { x: from.x + (to.x - from.x) * by, y: from.y + (to.y - from.y) * by },
-  { x: to.x + (from.x - to.x) * by, y: to.y + (from.y - to.y) * by },
-]
-
 export type Look = { pending?: string; hovered?: string; color?: PlayerColor }
+
+const numeral = (y: number) => Math.max(31, 25 + (y / 1.707 - 95) * 0.08)
 
 export const islandPieces = (game: GameDisplayState, goals: Goal[], { pending, hovered, color = 'coral' }: Look): Piece[] => {
   const { board } = game
   const dyed = Object.fromEntries(game.players.map((player) => [player.id, player.color]))
-  const seen = (id: string) => pending === id || (!pending && hovered === id)
-  const fields = board.hexes.map((tile): Piece => ({ kind: 'field', art: LAND[tile.terrain], corners: cornersOf(tile, SMALL) }))
-  const road = (edgeId: string, seat: PlayerColor, faint?: number): Piece => {
-    const [a, b] = board.edges[edgeId].vertices.map((id) => onIsland(board.vertices[id].x, board.vertices[id].z))
-    const [from, to] = shorten(a.x < b.x ? a : b, a.x < b.x ? b : a, 0.13)
-    return { kind: 'strip', art: `road-${seat}`, from, to, thick: 19 * nearness((a.y + b.y) / 2), faint }
+  const chosen = goals.find((goal) => goal.id === (pending ?? hovered))
+  const fields = board.hexes.flatMap((tile): Piece[] => LAND[tile.terrain] ? [{ kind: 'field', id: tile.id, art: LAND[tile.terrain]!, mask: FIELDS[tile.id].mask }] : [])
+  const road = (edgeId: string, seat: PlayerColor): Piece => {
+    const points = BORDERS[edgeId]
+    return { kind: 'path', art: `road-${seat}`, points, thick: 8 * nearness(points[5]?.[1] ?? points[0][1]) }
   }
-  const home = (vertexId: string, kind: 'settlement' | 'city', seat: PlayerColor, faint?: number): Piece => {
-    const at = onIsland(board.vertices[vertexId].x, board.vertices[vertexId].z)
-    const near = nearness(at.y)
-    return { kind: 'cut', art: `${kind === 'city' ? 'town' : 'house'}-${seat}`, x: at.x, y: at.y + 20 * near, tall: (kind === 'city' ? 104 : 74) * near, anchor: 'foot', faint }
+  const home = (vertexId: string, type: 'settlement' | 'city', seat: PlayerColor): Piece => {
+    const { x, y } = spot(CORNERS[vertexId])
+    const near = nearness(y)
+    return { kind: 'cut', art: `${type === 'city' ? 'town' : 'house'}-${seat}`, x, y: y + 20 * near, tall: (type === 'city' ? 104 : 74) * near, anchor: 'foot' }
+  }
+  const giant = (hexId: string): Piece => {
+    const { x, y } = spot(FIELDS[hexId].at)
+    return { kind: 'cut', art: 'giant', x, y, tall: 98 * nearness(y), anchor: 'middle' }
   }
   const roads = Object.entries(game.roadOwners).map(([edgeId, playerId]) => road(edgeId, dyed[playerId]))
   const marks = board.hexes.flatMap((tile): Piece[] => {
-    const at = onIsland(tile.x, tile.z)
-    const near = nearness(at.y)
-    const blocked = tile.id === board.robberHexId || goals.some((goal) => goal.id === tile.id && seen(goal.id))
+    const { x, y } = spot(FIELDS[tile.id].at)
+    const blocked = tile.id === board.robberHexId || chosen?.id === tile.id
+    const near = nearness(y)
     return [
-      ...(tile.id === board.robberHexId ? [{ kind: 'cut', art: 'giant', x: at.x, y: at.y - 2, tall: 104 * near, anchor: 'middle' } as const] : []),
-      ...(tile.number ? [{ kind: 'cut', art: `number-${tile.number}`, x: at.x + (blocked ? 66 * near : 0), y: at.y + (blocked ? 24 : 6) * near, tall: (blocked ? 34 : 45) * near, anchor: 'middle' } as const] : []),
+      ...(blocked ? [giant(tile.id)] : []),
+      ...(tile.number ? [{ kind: 'cut', art: `number-${tile.number}`, x: x + (blocked ? 64 * near : 0), y: y + (blocked ? 20 * near : 0), tall: numeral(y) * (blocked ? 0.86 : 1), anchor: 'middle' } as const] : []),
     ]
   })
-  const homes = Object.entries(game.buildings).map(([vertexId, building]) => home(vertexId, building.type, dyed[building.playerId]))
-  const offers = goals.flatMap((goal): Piece[] => {
-    const lit = seen(goal.id)
-    if (goal.corners) return lit ? [{ kind: 'cut', art: 'giant', x: goal.x, y: goal.y - 2, tall: 104 * nearness(goal.y), anchor: 'middle', faint: 0.92 }] : []
-    const { type } = goal.action
-    const faint = lit ? 1 : 0.5
-    return [type === 'place-road' || type === 'build-road' ? road(goal.id, color, faint) : home(goal.id, type === 'build-city' ? 'city' : 'settlement', color, faint)]
+  const free = goals.flatMap((goal): Piece[] => {
+    if (goal === chosen || goal.field !== undefined) return []
+    const near = nearness(goal.y)
+    return goal.path
+      ? [{ kind: 'path', points: goal.path, thick: 5 * near }]
+      : [{ kind: 'cut', art: `pennant-${color}`, x: goal.x, y: goal.y + 6 * near, tall: 34 * near, anchor: 'foot' }]
   })
-  const footed = [...homes, ...offers.filter((piece) => piece.kind === 'cut')].sort((a, b) => ('y' in a && 'y' in b ? a.y - b.y : 0))
-  return [...fields, ...roads, ...marks, ...offers.filter((piece) => piece.kind !== 'cut'), ...footed]
+  const laying = chosen?.path ? [road(chosen.id, color)] : []
+  const raised = chosen && !chosen.path && chosen.field === undefined ? [home(chosen.id, chosen.action.type === 'build-city' ? 'city' : 'settlement', color)] : []
+  const homes = Object.entries(game.buildings).flatMap(([vertexId, building]) => vertexId === chosen?.id ? [] : [home(vertexId, building.type, dyed[building.playerId])])
+  const standing = [...homes, ...raised, ...free.filter((piece) => piece.kind === 'cut')].sort((a, b) => ('y' in a && 'y' in b ? a.y - b.y : 0))
+  return [...fields, ...roads, ...laying, ...marks, ...free.filter((piece) => piece.kind === 'path'), ...standing]
 }

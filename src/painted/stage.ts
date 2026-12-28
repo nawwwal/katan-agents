@@ -1,6 +1,6 @@
 import { emptyResources, type GameAction, type GameDisplayState } from '../game/types'
 import type { GamePresentation } from '../game/useGame'
-import { fitFrame, HIGH, inside, WIDE, type Fit, type Point } from './frame'
+import { fitFrame, HIGH, WIDE, type Fit, type Point } from './frame'
 import { goalsOf, islandPieces, type Goal, type Piece, type PlacementMode } from './pieces'
 import { table } from './table'
 import { truckPieces } from './truck'
@@ -20,17 +20,22 @@ export type StageProps = {
 const REACH = 30
 const targetOf = (action?: GameAction) => action && ('vertexId' in action ? action.vertexId : 'edgeId' in action ? action.edgeId : 'hexId' in action ? action.hexId : undefined)
 
-const createArt = (arrived: () => void) => {
+const createArt = (arrived: (name: string) => void) => {
   const shelf = new Map<string, HTMLImageElement>()
-  return (name: string) => {
+  const art = (name: string, file = `${name}.webp`) => {
     const known = shelf.get(name)
     if (known) return known.complete && known.naturalWidth ? known : undefined
     const image = new Image()
     shelf.set(name, image)
-    image.onload = arrived
-    image.src = `/paint/${name}.webp`
+    image.onload = () => arrived(name)
+    image.src = `/paint/${file}`
     return undefined
   }
+  const plate = (name: string, large: boolean) => {
+    const quick = art(name)
+    return (large && quick ? art(`${name}@2`) : undefined) ?? quick
+  }
+  return { art, plate }
 }
 
 export const createStage = (host: HTMLElement) => {
@@ -47,18 +52,57 @@ export const createStage = (host: HTMLElement) => {
   let laid = ''
   let due = 0
   const ask = () => { due ||= requestAnimationFrame(draw) }
-  const art = createArt(() => { laid = ''; ask() })
+  let ground: ImageData | undefined
+  const { art, plate } = createArt((name) => {
+    if (name === 'field-map') ground = readMap()
+    laid = ''
+    ask()
+  })
+  const large = () => fit.scale * ratio > 1.12
+  const readMap = () => {
+    const image = art('field-map')
+    if (!image) return
+    const page = new OffscreenCanvas(image.naturalWidth, image.naturalHeight).getContext('2d')!
+    page.drawImage(image, 0, 0)
+    return page.getImageData(0, 0, image.naturalWidth, image.naturalHeight)
+  }
+  art('field-map', 'field-map.png')
+  const fieldAt = (at: Point) => {
+    if (!ground || at.x < 0 || at.y < 0 || at.x >= WIDE || at.y >= HIGH) return
+    const column = Math.floor((at.x / WIDE) * ground.width)
+    const row = Math.floor((at.y / HIGH) * ground.height)
+    return ground.data[(row * ground.width + column) * 4] - 1
+  }
+  const surface = new Map<string, CanvasPattern>()
+  const weave = (on: CanvasRenderingContext2D, name: string) => {
+    const known = surface.get(name)
+    const image = known ? undefined : art(name)
+    if (!image) return known
+    const cloth = new OffscreenCanvas(image.naturalWidth, Math.round(image.naturalHeight * 0.6))
+    cloth.getContext('2d')!.drawImage(image, 0, -image.naturalHeight * 0.2)
+    const pattern = on.createPattern(cloth, 'repeat')!
+    pattern.setTransform(new DOMMatrix().scale(0.3))
+    surface.set(name, pattern)
+    return pattern
+  }
+  const scrap = document.createElement('canvas')
+  const snip = scrap.getContext('2d')!
 
   const brush: { [Kind in Piece['kind']]: (on: CanvasRenderingContext2D, piece: Extract<Piece, { kind: Kind }>) => void } = {
     field: (on, piece) => {
-      const image = art(piece.art)
-      if (!image) return
-      on.save()
-      on.beginPath()
-      piece.corners.forEach((corner) => on.lineTo(corner.x, corner.y))
-      on.clip()
-      on.drawImage(image, 0, 0, WIDE, HIGH)
-      on.restore()
+      const image = plate(piece.art, large())
+      const masks = art('field-masks')
+      if (!image || !masks) return
+      const [fromX, fromY, wide, high, x, y] = piece.mask
+      const size = fit.scale * ratio
+      const grain = image.naturalWidth / WIDE
+      scrap.width = Math.ceil(wide * size)
+      scrap.height = Math.ceil(high * size)
+      snip.imageSmoothingQuality = 'high'
+      snip.drawImage(image, x * grain, y * grain, wide * grain, high * grain, 0, 0, scrap.width, scrap.height)
+      snip.globalCompositeOperation = 'destination-in'
+      snip.drawImage(masks, fromX, fromY, wide, high, 0, 0, scrap.width, scrap.height)
+      on.drawImage(scrap, x, y, scrap.width / size, scrap.height / size)
     },
     cut: (on, piece) => {
       const image = art(piece.art)
@@ -68,16 +112,28 @@ export const createStage = (host: HTMLElement) => {
       on.drawImage(image, piece.x - wide / 2, piece.y - (piece.anchor === 'foot' ? piece.tall : piece.tall / 2), wide, piece.tall)
       on.globalAlpha = 1
     },
-    strip: (on, piece) => {
-      const image = art(piece.art)
-      if (!image) return
-      const long = Math.hypot(piece.to.x - piece.from.x, piece.to.y - piece.from.y)
-      const wide = Math.min(image.naturalWidth, (image.naturalHeight * long) / piece.thick)
+    path: (on, piece) => {
+      const stroke = (style: string | CanvasPattern | undefined, wide: number, drop = 0) => {
+        if (!style) return
+        on.beginPath()
+        piece.points.forEach(([x, y]) => on.lineTo(x, y + drop))
+        on.lineWidth = wide
+        on.strokeStyle = style
+        on.stroke()
+      }
       on.save()
-      on.globalAlpha = piece.faint ?? 1
-      on.translate(piece.from.x, piece.from.y)
-      on.rotate(Math.atan2(piece.to.y - piece.from.y, piece.to.x - piece.from.x))
-      on.drawImage(image, 0, 0, wide, image.naturalHeight, 0, -piece.thick / 2, long, piece.thick)
+      on.lineJoin = 'round'
+      if (piece.art) {
+        on.lineCap = 'butt'
+        stroke('rgba(52, 28, 120, .55)', piece.thick * 1.4, piece.thick * 0.4)
+        stroke('#fbe6bf', piece.thick * 1.24)
+        stroke(weave(on, piece.art), piece.thick)
+      } else {
+        on.lineCap = 'round'
+        on.setLineDash([piece.thick * 2.2, piece.thick * 2.4])
+        stroke('rgba(40, 20, 100, .5)', piece.thick * 1.2, piece.thick * 0.6)
+        stroke('#fff3dc', piece.thick)
+      }
       on.restore()
     },
   }
@@ -90,14 +146,14 @@ export const createStage = (host: HTMLElement) => {
   const paint = (on: CanvasRenderingContext2D, pieces: Piece[]) => pieces.forEach((piece) => (brush[piece.kind] as (on: CanvasRenderingContext2D, piece: Piece) => void)(on, piece))
 
   const layLand = (fields: Piece[]) => {
-    const key = `${canvas.width}x${canvas.height}:${fields.map((piece) => 'art' in piece ? piece.art : '').join()}`
+    const key = `${canvas.width}x${canvas.height}:${fields.map((piece) => piece.kind === 'field' ? piece.id + piece.art : '').join()}`
     if (key === laid) return
     laid = key
     land.width = canvas.width
     land.height = canvas.height
     under.imageSmoothingQuality = 'high'
     under.setTransform(fit.scale * ratio, 0, 0, fit.scale * ratio, fit.left * ratio, fit.top * ratio)
-    const frame = art('island')
+    const frame = plate('island', large())
     if (frame) under.drawImage(frame, 0, 0, WIDE, HIGH)
     paint(under, fields)
   }
@@ -121,10 +177,16 @@ export const createStage = (host: HTMLElement) => {
     const box = host.getBoundingClientRect()
     return { x: (event.clientX - box.left - fit.left) / fit.scale, y: (event.clientY - box.top - fit.top) / fit.scale }
   }
-  const goalAt = (at: Point) => goals.reduce<{ goal?: Goal; gap: number }>((best, goal) => {
-    const gap = goal.corners ? inside(at, goal.corners) ? 0 : Infinity : Math.hypot(goal.x - at.x, goal.y - at.y)
-    return gap < best.gap ? { goal, gap } : best
-  }, { gap: REACH }).goal
+  const goalAt = (at: Point) => {
+    const field = fieldAt(at)
+    const stood = goals.find((goal) => goal.path === undefined && goal.field !== undefined && goal.field === field)
+    if (stood) return stood
+    return goals.reduce<{ goal?: Goal; gap: number }>((best, goal) => {
+      if (goal.field !== undefined) return best
+      const gap = Math.min(...(goal.path ?? [[goal.x, goal.y]]).map(([x, y]) => Math.hypot(x - at.x, y - at.y)))
+      return gap < best.gap ? { goal, gap } : best
+    }, { gap: REACH }).goal
+  }
   const move = (event: PointerEvent) => {
     const next = goalAt(spot(event))?.id
     host.style.cursor = next ? 'pointer' : 'default'
