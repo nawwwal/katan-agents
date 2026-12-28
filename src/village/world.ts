@@ -181,7 +181,7 @@ export const createWorld = (host: HTMLElement) => {
     stock.pines = stock.pines.filter(apart(6)).flatMap(inView(14))
     stock.shrubs = stock.shrubs.filter(apart(3))
     plants.sync(stock)
-    for (const kind of Object.keys(props) as Prop[]) props[kind].fill(stock.props.get(kind) ?? [])
+    for (const kind of Object.keys(props) as Prop[]) props[kind].fill((stock.props.get(kind) ?? []).filter(apart(kind === 'terrace' || kind === 'bus' ? 6.5 : 3.2)))
     signs.fill([...life.sync(terrain.land, terrain.heightAt, ink, game, village, stock.trees), ...(told?.word ? [] : [...gateSigns(terrain.land, terrain.heightAt, stock.gates), ...fieldFlags(terrain.land, terrain.heightAt)])])
     renderer.shadowMap.needsUpdate = true
     if (import.meta.env.DEV) console.info('populate', Math.round(performance.now() - t0))
