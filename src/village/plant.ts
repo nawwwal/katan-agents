@@ -4,7 +4,7 @@ import { HEATHER, MAY, type Prop, type Sower, type Tint } from './blocks/kit'
 import { clearance } from './corners'
 import { FOOTPRINT, type HeightAt, type Home } from './homes'
 import type { Ink } from './ink'
-import { fbm2, METRES, RIM, seeded, vertexPoint, type Land } from './land'
+import { fbm2, METRES, PLATEAU, RIM, seeded, vertexPoint, type Land } from './land'
 import { layLanes } from './lanes'
 import { BLOSSOM, type Plant } from './plants'
 import type { Stand } from './things'
@@ -12,7 +12,8 @@ import type { Stand } from './things'
 export type Stock = { pines: Plant[]; trees: Plant[]; shrubs: Plant[]; hedges: Plant[]; climbers: Plant[]; props: Map<Prop, Stand[]>; gates: Array<{ x: number; z: number; yaw: number; number?: number; seed: number }> }
 
 const NONE: Tint = [0, 0, 0]
-const HIGHEST = 55
+const HIGHEST = PLATEAU + 26
+const GORSE: Tint = [0.86, 0.60, 0.03]
 
 export const plantOut = (land: Land, heightAt: HeightAt, ink: Ink, game: Pick<GameDisplayState, 'roadOwners' | 'players' | 'buildings'>, homes: Home[]): Stock => {
   const stock: Stock = { pines: [], trees: [], shrubs: [], hedges: [], climbers: [], props: new Map(), gates: [] }
@@ -96,7 +97,7 @@ export const plantOut = (land: Land, heightAt: HeightAt, ink: Ink, game: Pick<Ga
         const z = cz + Math.sin(turn) * spread
         const pick = rowed()
         const size = rowed()
-        if (land.inside(plot, x, z) < RIM - 2 || heightAt(x, z) > 48 || !free(x, z, 1.2, 2)) continue
+        if (land.inside(plot, x, z) < RIM - 2 || heightAt(x, z) > PLATEAU + 19 || !free(x, z, 1.2, 2)) continue
         if (pick < 0.05) stock.trees.push(plant(x, z, 0.36 + size * 0.42, pick * 17))
         else stock.shrubs.push(plant(x, z, 0.26 + size * size * 0.62, pick, 1, pick > 0.82 ? MAY : NONE))
       }
@@ -115,7 +116,7 @@ export const plantOut = (land: Land, heightAt: HeightAt, ink: Ink, game: Pick<Ga
         const pick = rowed()
         const size = rowed()
         const gappy = fbm2(along * 0.09 + row * 7, first, 2)
-        if (land.inside(plot, x, z) < RIM - 1 || gappy < 0.31 || heightAt(x, z) > 48 || !free(x, z, 1.5, 3)) continue
+        if (land.inside(plot, x, z) < RIM - 1 || gappy < 0.31 || heightAt(x, z) > PLATEAU + 19 || !free(x, z, 1.5, 3)) continue
         if (pick < 0.075) stock.trees.push(plant(x, z, 0.42 + size * 0.40, pick * 13))
         else stock.shrubs.push(plant(x, z, 0.60 + size * 0.42, 0.25 + pick * 0.4, 1, pick > 0.88 ? MAY : NONE))
       }
@@ -152,16 +153,16 @@ export const plantOut = (land: Land, heightAt: HeightAt, ink: Ink, game: Pick<Ga
           prop(verge === 'wall' ? 'walling' : 'rail', { x, z, yaw, seed: roll() })
         }
       }
-      if (!color && verge !== 'heather') {
-        const spacing = 1.7
-        for (let along = 6; along < lane.length - 6; along += spacing) {
-          const { x, z } = lane.at(along, (3.3 + Math.sin(along * 0.4 + side) * 0.5 + roll() * 0.7) * side)
+      if (!color) {
+        for (let along = 5; along < lane.length - 5; along += 1.9) {
+          const { x, z } = lane.at(along, (3.5 + roll() * 0.5) * side)
           const pick = roll()
           const size = roll()
           const lush = fbm2(x * 0.03 + 17, z * 0.03 + 51, 2)
-          if (gated(along, 2.4) || lush < 0.40 || heightAt(x, z) < 12 || !free(x, z, 1.1, 1)) continue
-          if (pick < 0.13 && lush > 0.46) stock.trees.push(plant(x, z, 0.42 + size * 0.42, pick * 7))
-          else stock.shrubs.push(plant(x, z, 0.62 + size * 0.5, pick, 1, pick > 0.86 ? MAY : NONE))
+          const bloom = fbm2(x * 0.05 + 3, z * 0.05 + 77, 2)
+          if ((gated(along, 2.4) && verge !== 'cliff') || lush < 0.33 || heightAt(x, z) < 12 || !free(x, z, 1.1, 1)) continue
+          stock.shrubs.push(plant(x, z, 0.66 + size * 0.34, pick, 1, bloom > 0.56 && pick < 0.5 ? GORSE : bloom < 0.40 && pick < 0.36 ? MAY : NONE))
+          if (pick > 0.955) { const tree = lane.at(along, 5.6 * side); if (free(tree.x, tree.z, 1.8)) stock.trees.push(plant(tree.x, tree.z, 0.55 + size * 0.4, pick)) }
         }
       }
       const gap = verge === 'headland' ? 1.5 : 2.2
@@ -195,9 +196,14 @@ export const plantOut = (land: Land, heightAt: HeightAt, ink: Ink, game: Pick<Ga
     const height = heightAt(x, z)
     if (height < 13 || Math.abs(heightAt(x + 3, z) - height) + Math.abs(heightAt(x, z + 3) - height) > 2.6) continue
     const thick = fbm2(x * 0.03 + 71, z * 0.03 + 13, 2)
-    if (thick < 0.47 || !free(x, z, 2.2, 0)) continue
-    if (thick > 0.53 && pick < 0.42) stock.trees.push(plant(x, z, 0.42 + size * 0.5, pick))
-    else stock.shrubs.push(plant(x, z, 0.5 + size * 0.8, pick, 1, pick > 0.80 ? MAY : NONE))
+    const brink = heightAt(x * 1.035, z * 1.035) < height - 12
+    if ((thick < 0.47 && !brink) || !free(x, z, 2.2, 0)) continue
+    if (thick > 0.53 && pick < 0.36 && !brink) stock.trees.push(plant(x, z, 0.55 + size * 0.5, pick))
+    else for (let bush = 0; bush < (brink ? 4 : 1); bush += 1) {
+      const px = x + (wild() - 0.5) * 6 * Math.min(1, bush)
+      const pz = z + (wild() - 0.5) * 6 * Math.min(1, bush)
+      if (heightAt(px, pz) > 20) stock.shrubs.push(plant(px, pz, 0.6 + size * 0.7, pick, 1, pick > 0.46 ? GORSE : NONE))
+    }
   }
 
   for (const vertexId of Object.keys(land.board.vertices)) {

@@ -7,7 +7,7 @@ export { fbm2, noise2, seeded, smooth } from './noise'
 
 export const METRES = 72
 export const SEA = 0
-export const PLATEAU = 29
+export const PLATEAU = 38
 export const RIM = 7
 const APOTHEM = Math.sqrt(3) / 2
 
@@ -87,13 +87,13 @@ export const createLand = (board: Board) => {
   }
 
   const drift = seeded(`${seed}/shore`)() * 60
-  const margin = (x: number, z: number) => 22 + (fbm2(x * 0.013 + 3 + drift, z * 0.013 + 8, 2) - 0.5) * 34 + (fbm2(x * 0.045 + drift, z * 0.045 + 8, 3) - 0.5) * 13 + (ridged(x * 0.052 + drift, z * 0.052 + 3, 2) - 0.45) * 13
+  const margin = (x: number, z: number) => 24 + (fbm2(x * 0.012 + 3 + drift, z * 0.012 + 8, 2) - 0.5) * 34 + (fbm2(x * 0.045 + drift, z * 0.045 + 8, 3) - 0.5) * 15 - Math.abs(fbm2(x * 0.05 + drift, z * 0.05 + 3, 2) - 0.5) * 34 + (ridged(x * 0.10 + drift, z * 0.10 + 3, 2) - 0.45) * 7
 
   const shore = seeded(`${seed}/stacks`)
   const stacks = Array.from({ length: 9 }, (_, slot) => {
     const angle = (slot / 9) * Math.PI * 2 + shore() * 0.5
     const wide = 3.6 + shore() * 4.4
-    const tall = 10 + shore() * 17
+    const tall = 14 + shore() * 22
     for (let far = 260; far < 460; far += 3) {
       const x = Math.cos(angle) * far
       const z = Math.sin(angle) * far
@@ -107,7 +107,7 @@ export const createLand = (board: Board) => {
   const height = (x: number, z: number) => {
     const { plot, depth } = nearest(x, z)
     const middle = 1 - Math.min(1, Math.hypot(x, z) / (METRES * 4.6))
-    const ground = PLATEAU + middle * 9 + (fbm2(x * 0.008 + 60, z * 0.008 + 60, 3) - 0.5) * 7
+    const ground = PLATEAU + middle * 7 + (fbm2(x * 0.008 + 60, z * 0.008 + 60, 3) - 0.5) * 7
     const outside = -depth
     let y = ground + (depth > 0 ? relief(plot, x, z, depth) : 0)
     const cove = coveAt(x, z)
@@ -117,10 +117,13 @@ export const createLand = (board: Board) => {
     }
     if (outside > -4) {
       const edge = margin(x, z) + cove.strength * 14
-      const drop = smooth(edge, edge + 6 + cove.strength * 20, outside)
+      const fall = Math.min(1, Math.max(0, (outside - edge) / (8 + cove.strength * 20)))
+      const ledge = fall * 3 + (fbm2(x * 0.05, z * 0.05, 2) - 0.5) * 0.9
+      const drop = smooth(0, 1, fall + (smooth(0.35, 0.75, ledge - Math.floor(ledge)) - (ledge - Math.floor(ledge))) * 0.26 * (1 - cove.strength) * smooth(0, 0.2, fall) * smooth(1, 0.8, fall))
       const floor = -7 - Math.min(22, Math.max(0, outside - edge) * 0.14)
       const shelf = floor + 6 * (1 - smooth(edge + 6, edge + 26, outside))
-      y = y * (1 - drop) + shelf * drop
+      const boulder = Math.max(0, ridged(x * 0.09 + drift, z * 0.09, 2) - 0.52) * 34 * (1 - cove.strength) * smooth(edge + 24, edge + 9, outside)
+      y = y * (1 - drop) + (shelf + boulder * smooth(0.6, 1, drop)) * drop
       for (const stack of stacks) {
         const away = Math.hypot(x - stack.x, z - stack.z)
         if (away > stack.wide + 9) continue

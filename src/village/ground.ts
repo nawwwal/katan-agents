@@ -137,8 +137,8 @@ void main() {
   vec3 floorWood = woodColour(far);
   floorWood *= mix(1.0, 0.8 + 0.4 * fine.g, close * 0.6) * skin(3, q, 0.4, step(0.01, wood));
 
-  vec3 pit = mix(vec3(0.355, 0.140, 0.082), vec3(0.455, 0.215, 0.135), smoothstep(0.3, 0.75, far.r));
-  pit = mix(pit, vec3(0.240, 0.082, 0.050), smoothstep(0.10, 0.45, steep) * 0.7);
+  vec3 pit = mix(vec3(0.440, 0.120, 0.066), vec3(0.560, 0.185, 0.105), smoothstep(0.3, 0.75, far.r));
+  pit = mix(pit, vec3(0.270, 0.066, 0.040), smoothstep(0.10, 0.45, steep) * 0.7);
   float layer = vWorld.y * 0.62 + (mid.r - 0.5) * 0.9;
   float seams = smoothstep(0.62, 0.95, fract(layer)) * smoothstep(0.06, 0.24, steep);
   pit = mix(pit, pit * vec3(1.42, 1.62, 1.70), (1.0 - smoothstep(0.10, 0.34, fract(layer))) * smoothstep(0.06, 0.24, steep) * 0.45);
@@ -150,7 +150,7 @@ void main() {
   float beds = texture2D(uNoise, vec2((q.x - q.y * 0.4) * 0.021, vWorld.y * 0.009 + q.y * 0.006)).r * 0.6 + texture2D(uNoise, vec2((q.x + q.y) * 0.07, vWorld.y * 0.028)).g * 0.4;
   vec3 crag = mix(vec3(0.200, 0.205, 0.225), vec3(0.440, 0.430, 0.415), smoothstep(0.32, 0.66, beds));
   crag *= (0.86 + 0.28 * mid.g);
-  float stony = rock * (1.0 - smoothstep(0.835, 0.885, n.y + torn * 0.30) * smoothstep(55.0, 45.0, vWorld.y + torn * 9.0) * 0.96);
+  float stony = rock * (1.0 - smoothstep(0.835, 0.885, n.y + torn * 0.30) * smoothstep(66.0, 54.0, vWorld.y + torn * 9.0) * 0.96);
   if (stony > 0.01 && handy > 0.01) crag *= mix(vec3(1.0), wallStuff(2, n, 0.8, 0.15), 0.9 * handy);
   crag = mix(crag, turf * 0.92, 1.0 - stony / max(rock, 0.001));
   
@@ -177,8 +177,8 @@ void main() {
     float weep = texture2D(uNoise, vec2((q.x - q.y) * 0.05, vWorld.y * 0.006)).g;
     face = mix(face, vec3(0.62, 0.60, 0.50), smoothstep(0.56, 0.78, weep) * 0.40);
     float sod = vWorld.y + torn * 13.0 + (weep - 0.5) * 4.0;
-    face *= 1.0 - 0.34 * smoothstep(24.6, 26.6, sod);
-    face = mix(face, turf * 0.90, smoothstep(26.4, 27.0, sod));
+    face *= 1.0 - 0.34 * smoothstep(31.6, 34.0, sod);
+    face = mix(face, turf * 0.90, smoothstep(33.4, 34.2, sod));
   }
   face = mix(face, vec3(0.42, 0.47, 0.36), smoothstep(3.4, 0.6, vWorld.y + (mid.g - 0.5) * 1.8) * 0.72);
   c = mix(c, face, cliff);
@@ -186,7 +186,7 @@ void main() {
   c = mix(c, mix(vec3(0.66, 0.565, 0.40), vec3(0.42, 0.39, 0.30), smoothstep(1.3, 0.1, vWorld.y)) * skin(4, q, 0.35, step(0.01, strand)), strand);
 
   float roughCut = (mid.g - 0.5) * 0.05 + ((fine.g - 0.5) * 0.34 + (grit.g - 0.5) * 0.30) * close;
-  float track = smoothstep(0.44, 0.56, ink.r + roughCut);
+  float track = smoothstep(mix(0.44, 0.24, uRise), mix(0.56, 0.36, uRise), ink.r + roughCut);
   float worn = smoothstep(0.10, 0.36, ink.r + roughCut);
   c = mix(c, mix(turf, vec3(0.56, 0.52, 0.38), 0.5), worn * 0.8 * (1.0 - cliff));
   float crown = smoothstep(0.86, 0.96, ink.r + (fine.g - 0.5) * 0.16 + (grit.g - 0.5) * 0.14) * close;
