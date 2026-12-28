@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { EARTH } from './earth'
 import { INK_SPAN } from './ink'
-import { fbm2, smooth, type Land } from './land'
+import { BAY, fbm2, smooth, type Land } from './land'
 import { paint, type Air } from './light'
 import { STUFF, type Scans } from './scans'
 
@@ -29,6 +29,8 @@ const GROUND_FRAGMENT = `
 uniform sampler2D uInk;
 uniform vec4 uGiant;
 uniform vec4 uLay;
+uniform vec4 uQuay;
+uniform float uHand;
 uniform float uLaid;
 uniform vec2 uGiantJoint[12];
 varying vec4 vKind;
@@ -151,7 +153,7 @@ void main() {
   float beds = texture2D(uNoise, vec2((q.x - q.y * 0.4) * 0.021, vWorld.y * 0.009 + q.y * 0.006)).r * 0.6 + texture2D(uNoise, vec2((q.x + q.y) * 0.07, vWorld.y * 0.028)).g * 0.4;
   vec3 crag = mix(vec3(0.200, 0.205, 0.225), vec3(0.440, 0.430, 0.415), smoothstep(0.32, 0.66, beds));
   crag *= (0.86 + 0.28 * mid.g);
-  float stony = rock * (1.0 - smoothstep(0.835, 0.885, n.y + torn * 0.30) * smoothstep(66.0, 54.0, vWorld.y + torn * 9.0) * 0.96);
+  float stony = rock * (1.0 - smoothstep(0.835, 0.885, n.y + torn * 0.30) * smoothstep(66.0, 54.0, vWorld.y + torn * 9.0) * 0.96) * mix(1.0, smoothstep(45.0, 51.0, vWorld.y + torn * 8.0), uRise);
   if (stony > 0.01 && handy > 0.01) crag *= mix(vec3(1.0), wallStuff(2, n, 0.8, 0.15), 0.9 * handy);
   crag = mix(crag, turf * 0.92, 1.0 - stony / max(rock, 0.001));
   
@@ -167,21 +169,21 @@ void main() {
   c = mix(c, turf * 1.05, headland * (1.0 - rock) * (1.0 - wood * 0.4));
 
   vec3 chalk = vec3(0.800, 0.795, 0.775);
-  float cliff = vMore.z * smoothstep(0.365, 0.415, steep - torn * 0.42);
+  float cliff = vMore.z * smoothstep(0.365, 0.415, steep - torn * mix(0.42, 0.20, uRise));
   float fold = texture2D(uNoise, vec2((q.x - q.y) * 0.016, vWorld.y * 0.004)).r;
   vec3 face = vec3(0.880, 0.915, 0.960) * (0.86 + 0.18 * fold);
   if (cliff > 0.01) {
     if (handy > 0.01) face *= mix(vec3(1.0), wallStuff(2, n, 0.62, 0.10), 0.44 * handy);
     float streak = texture2D(uNoise, vec2((q.x - q.y) * 0.061, vWorld.y * 0.011)).r * 0.5 + texture2D(uNoise, vec2((q.x + q.y) * 0.11, vWorld.y * 0.05)).g * 0.5;
-    face *= mix(1.0, 0.70 + 0.62 * smoothstep(0.34, 0.62, streak), uRise);
+    face *= mix(1.0, 0.93 + 0.10 * smoothstep(0.30, 0.66, streak), uRise);
     float shelfy = texture2D(uNoise, vec2((q.x + q.y) * 0.012, vWorld.y * 0.075)).b;
-    face *= mix(1.0, 0.84 + 0.22 * smoothstep(0.40, 0.56, shelfy), uRise);
+    face *= mix(1.0, 0.95 + 0.06 * smoothstep(0.36, 0.60, shelfy), uRise);
     float bed2 = vWorld.y + (mid.r - 0.5) * 1.1 + (q.x + q.y) * 0.006;
     float seam = smoothstep(0.90, 0.985, sin(bed2 * 2.35)) * smoothstep(0.42, 0.62, fine.r * 0.4 + mid.b * 0.6);
-    face = mix(face, vec3(0.36, 0.36, 0.38), seam * 0.62 * (1.0 - smoothstep(120.0, 700.0, dist) * 0.7));
+    face = mix(face, vec3(0.36, 0.36, 0.38), seam * 0.62 * (1.0 - smoothstep(120.0, 500.0, dist) * 0.92));
     float weep = texture2D(uNoise, vec2((q.x - q.y) * 0.05, vWorld.y * 0.006)).g;
-    face = mix(face, vec3(0.62, 0.60, 0.50), smoothstep(0.56, 0.78, weep) * 0.40);
-    float sod = vWorld.y + torn * 13.0 + (weep - 0.5) * 4.0;
+    face = mix(face, vec3(0.62, 0.60, 0.50), smoothstep(0.56, 0.78, weep) * mix(0.40, 0.16, uRise));
+    float sod = vWorld.y + torn * 4.5 + (weep - 0.5) * mix(4.0, 7.0, uRise);
     face *= 1.0 - 0.34 * smoothstep(31.6, 34.0, sod);
     face = mix(face, turf * 0.90, smoothstep(33.4, 34.2, sod));
   }
@@ -190,6 +192,22 @@ void main() {
   float strand = max(vMore.z, vMore.w) * smoothstep(mix(6.4, 11.0, vMore.w), mix(3.6, 6.0, vMore.w), vWorld.y + (mid.r - 0.5) * 3.0) * (1.0 - cliff);
   c = mix(c, mix(vec3(0.66, 0.565, 0.40), vec3(0.42, 0.39, 0.30), smoothstep(1.3, 0.1, vWorld.y)) * skin(4, q, 0.35, step(0.01, strand)), strand);
 
+  vec2 basin = vec2(dot(q - uQuay.xy, uQuay.zw), dot(q - uQuay.xy, vec2(-uQuay.w, uQuay.z)) * uHand) - vec2(${BAY.along.toFixed(1)}, 0.0);
+  float ringed = length(basin) - ${BAY.wall.toFixed(1)};
+  float swung = atan(basin.y, basin.x);
+  float stone = smoothstep(5.6, 5.0, abs(ringed)) * step(${BAY.from.toFixed(2)}, swung) * step(swung, ${BAY.to.toFixed(2)}) * step(vWorld.y, ${(BAY.top + 0.7).toFixed(1)});
+  if (stone > 0.0) {
+    float paved = smoothstep(0.75, 0.92, n.y);
+    vec2 course = vec2(swung * 26.0 / 2.6, mix(vWorld.y * 0.9, ringed * 0.62, paved));
+    course.x += 0.5 * mod(floor(course.y), 2.0);
+    vec2 gaps = abs(fract(course) - 0.5);
+    float joint = smoothstep(0.40, 0.48, max(gaps.x, gaps.y));
+    float block = fract(sin(dot(floor(course), vec2(12.9, 78.2))) * 43758.5);
+    vec3 laid = mix(vec3(0.360, 0.325, 0.275), vec3(0.560, 0.510, 0.430), paved * 0.7 + block * 0.3) * (1.0 - 0.34 * joint);
+    laid = mix(laid, vec3(0.16, 0.18, 0.12), smoothstep(1.6, 0.2, vWorld.y) * 0.7);
+    laid *= mix(1.0, 1.25, smoothstep(2.4, 3.2, abs(ringed)) * paved);
+    c = mix(c, laid, stone);
+  }
   float roughCut = (mid.g - 0.5) * 0.05 + ((fine.g - 0.5) * 0.34 + (grit.g - 0.5) * 0.30) * close;
   float track = smoothstep(mix(0.44, 0.24, uRise), mix(0.56, 0.36, uRise), ink.r + roughCut);
   float worn = smoothstep(0.10, 0.36, ink.r + roughCut);
@@ -230,7 +248,7 @@ void main() {
   float ao = 1.0 - 0.34 * wood - 0.20 * clay * smoothstep(0.0, 0.4, steep);
   ao *= 1.0 - smoothstep(0.08, 0.5, ink.b) * 0.12;
   vec3 bump = vec3((mid.r - 0.5) * 0.05 + (fine.r - 0.5) * 0.3 * close, 0.0, (mid.b - 0.5) * 0.05 + (fine.b - 0.5) * 0.3 * close);
-  bump += vec3(far.r - 0.5, 0.0, far.b - 0.5) * 0.7 * max(rock * 0.9, cliff);
+  bump += vec3(far.r - 0.5, 0.0, far.b - 0.5) * 0.7 * max(rock * 0.9, cliff * (1.0 - 0.8 * uRise));
   vec2 texel = vec2(1.6 / 2048.0, 0.0);
   float slopeX = texture2D(uInk, q / 800.0 + 0.5 + texel.xy).g - texture2D(uInk, q / 800.0 + 0.5 - texel.xy).g;
   float slopeZ = texture2D(uInk, q / 800.0 + 0.5 + texel.yx).g - texture2D(uInk, q / 800.0 + 0.5 - texel.yx).g;
@@ -312,7 +330,8 @@ export const createGround = (land: Land, air: Air, ink: THREE.Texture, giant: Gi
   geometry.setAttribute('aKind', new THREE.Float32BufferAttribute(kinds, 4))
   geometry.setAttribute('aMore', new THREE.Float32BufferAttribute(more, 4))
   geometry.setIndex(indices)
-  const { surface, depth } = paint({ air, vertex: GROUND_VERTEX, fragment: `${EARTH}\n${STUFF}\n${GROUND_FRAGMENT}`, uniforms: { uInk: { value: ink }, ...giant, ...scans.surfaces } })
+  const quay = land.coves.find((cove) => cove.quay)
+  const { surface, depth } = paint({ air, vertex: GROUND_VERTEX, fragment: `${EARTH}\n${STUFF}\n${GROUND_FRAGMENT}`, uniforms: { uInk: { value: ink }, uQuay: { value: new THREE.Vector4(quay?.x ?? 1e5, quay?.z ?? 1e5, quay?.ox ?? 1, quay?.oz ?? 0) }, uHand: { value: quay?.hand ?? 1 }, ...giant, ...scans.surfaces } })
   const mesh = new THREE.Mesh(geometry, surface)
   mesh.customDepthMaterial = depth
   mesh.castShadow = true

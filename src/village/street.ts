@@ -616,5 +616,14 @@ export const layStreet = (land: Land, heightAt: HeightAt, game: Pick<GameDisplay
     }
   })
 
+  for (const cove of land.coves) {
+    if (cove.oz < 0.3) continue
+    const roll = seeded(`${land.seed}/beach/${cove.edgeId}`)
+    for (let person = 0; person < 6; person += 1) {
+      const side = (roll() - 0.5) * 30
+      const along = 15 + (side * side) / 60 + roll() * 2
+      soul(roll, cove.x + cove.ox * along - cove.oz * side, cove.z + cove.oz * along + cove.ox * side, roll() * 6.28, POSE.stand)
+    }
+  }
   return street
 }

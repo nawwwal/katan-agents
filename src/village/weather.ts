@@ -21,17 +21,32 @@ void main() {
   c = mix(c, cloud.rgb, cloud.a * uCloudy * smoothstep(0.05, 0.09, h));
   c = mix(c, low, 0.35 * smoothstep(0.05, 0.0, h));
   for (int row = 0; row < 2; row++) {
-    float k = float(row);
-    vec2 p = vec2(turn * mix(5.2, 8.6, k) + k * 3.7 + uTime * 0.0006, 0.0);
-    float bank = texture2D(uNoise, vec2(p.x * 0.047, 0.31 + k * 0.4)).r;
-    float tall = smoothstep(0.34, 0.54, bank) * mix(0.066, 0.030, k);
-    vec2 s1 = vec2(turn, h * 1.25) * mix(1.9, 3.2, k);
-    float puff = texture2D(uNoise, s1 + k).r * 0.72 + texture2D(uNoise, s1 * 2.3 + 0.3).r * 0.28;
-    float puffed = texture2D(uNoise, s1 + k + vec2(-0.010, 0.014)).r * 0.72 + texture2D(uNoise, s1 * 2.3 + 0.3 + vec2(-0.015, 0.02)).r * 0.28;
-    float body = tall * (0.55 + 0.9 * puff) - (h - mix(0.010, 0.004, k));
-    float a = smoothstep(0.0, 0.0035, body) * smoothstep(mix(0.007, 0.002, k), mix(0.013, 0.006, k), h + (puff - 0.5) * 0.004);
-    float lit = clamp(0.62 + (puff - puffed) * 3.6 + smoothstep(0.0, 0.05, h) * 0.3 - smoothstep(0.004, 0.022, body) * 0.24, 0.0, 1.0);
-    c = mix(c, mix(mix(uFogCol * 0.86, uBlue, 0.12), vec3(1.10, 1.08, 1.03), lit), a * mix(0.92, 0.7, k));
+    float k = float(1 - row);
+    float cell = mix(0.150, 0.082, k);
+    float t0 = turn / cell + k * 5.37 + uTime * 0.0012;
+    float id = floor(t0) + k * 57.0;
+    float r0 = fract(sin(id * 91.17) * 43758.5453), r1 = fract(r0 * 57.3), r2 = fract(r1 * 91.7);
+    if (r0 < mix(0.24, 0.12, k)) continue;
+    vec2 p = vec2(fract(t0) - 0.5 - (r1 - 0.5) * 0.16, (h - mix(0.0135, 0.0075, k)) / cell);
+    if (p.y < -0.06 || p.y > 0.5) continue;
+    p += (vec2(texture2D(uNoise, vec2(turn, h) * 5.0).r, texture2D(uNoise, vec2(turn, h) * 5.0 + 0.4).g) - 0.5) * 0.045;
+    float size = mix(0.72, 1.05, r2), solid = 0.0, best = -9.0;
+    vec3 round1 = vec3(0.0, 0.0, 1.0);
+    for (int i = 0; i < 8; i++) {
+      float f = float(i) / 7.0 * 2.0 - 1.0;
+      float s0 = fract(sin(id * 13.7 + float(i) * 7.13) * 4375.85);
+      float shape = 1.0 - f * f * 0.75;
+      float r = (0.045 + 0.085 * shape * (0.5 + 0.5 * s0)) * size;
+      vec2 o = p - vec2(f * 0.36, 0.02 + 0.15 * shape * fract(s0 * 17.3)) * size;
+      float d = r * r - dot(o, o);
+      if (d <= 0.0) continue;
+      solid = max(solid, d / (r * r));
+      if (sqrt(d) > best) { best = sqrt(d); round1 = vec3(o, best) / r; }
+    }
+    float a = smoothstep(0.0, 0.22, solid) * smoothstep(-0.02, 0.025, p.y);
+    float lit = smoothstep(-0.55, 0.75, dot(round1, normalize(vec3(-0.55, 0.85, 0.25)))) * smoothstep(-0.06, 0.12, p.y);
+    vec3 puffs = mix(mix(uFogCol, uBlue, 0.25) * 0.98, vec3(1.20, 1.17, 1.10), lit);
+    c = mix(c, mix(puffs, low, mix(0.06, 0.30, k)), a * 0.96);
   }
   for (int i = 0; i < 21; i++) {
     float k = float(i);

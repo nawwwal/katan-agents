@@ -115,7 +115,7 @@ export const plantOut = (land: Land, heightAt: HeightAt, ink: Ink, game: Pick<Ga
           if (gated(along) && verge !== 'cliff') continue
           const { x, z, yaw } = lane.at(along, (2.52 + Math.sin(along * 0.31 + side * 2 + lane.angle * 9) * 0.24) * side)
           if (heightAt(x, z) < 8 || clearance(homes, x, z) < 0.7) continue
-          stock.hedges.push({ x, y: heightAt(x, z) - 0.06, z, yaw, size: 0.86 + Math.sin(along * 0.52 + side) * 0.10 + roll() * 0.16, tint: 0.35 + roll() * 0.3, leaf: 1 + along, hedge: 10 + Math.min(2, Math.max(-2, (heightAt(x + Math.sin(yaw), z + Math.cos(yaw)) - heightAt(x - Math.sin(yaw), z - Math.cos(yaw))) / 2)), bloom: BLOSSOM[color] })
+          stock.hedges.push({ x, y: heightAt(x, z) - 0.06, z, yaw, size: 0.86 + Math.sin(along * 0.52 + side) * 0.10 + roll() * 0.16, tint: 0.35 + roll() * 0.3, leaf: 1.6 + along, hedge: (side > 0 ? 30 : 10) + Math.min(2, Math.max(-2, (heightAt(x + Math.sin(yaw), z + Math.cos(yaw)) - heightAt(x - Math.sin(yaw), z - Math.cos(yaw))) / 2)), bloom: BLOSSOM[color] })
         }
       }
       if (verge !== 'cliff' && verge !== 'heather') {
@@ -141,9 +141,14 @@ export const plantOut = (land: Land, heightAt: HeightAt, ink: Ink, game: Pick<Ga
           const lush = fbm2(x * 0.03 + 17, z * 0.03 + 51, 2)
           const bloom = fbm2(x * 0.05 + 3, z * 0.05 + 77, 2)
           if ((gated(along, 2.4) && verge !== 'cliff') || lush < 0.27 || heightAt(x, z) < 12 || !free(x, z, 0.7, 1)) continue
-          stock.shrubs.push(plant(x, z, 1.3 + size * 0.6, pick, 1, bloom > 0.52 && pick < 0.55 ? GORSE : bloom < 0.42 && pick < 0.3 ? MAY : NONE))
-          if (pick > 0.93) { const tree = lane.at(along, 5.6 * side); if (free(tree.x, tree.z, 1.8)) stock.trees.push(plant(tree.x, tree.z, 0.80 + size * 0.45, pick)) }
+          stock.shrubs.push(plant(x, z, 1.2 + size * 0.7, pick, 1, bloom > 0.53 && pick < 0.42 ? GORSE : bloom < 0.40 && pick < 0.16 ? MAY : NONE))
+          if (pick > 0.84) { const tree = lane.at(along, 5.6 * side); if (free(tree.x, tree.z, 1.8)) stock.trees.push(plant(tree.x, tree.z, 0.80 + size * 0.45, pick)) }
         }
+      }
+      if (color) for (let along = 9; along < lane.length - 8; along += 7 + roll() * 5) {
+        const { x, z } = lane.at(along, (7 + roll() * 1.6) * side)
+        const pick = roll()
+        if (!gated(along, 3) && heightAt(x, z) > 12 && free(x, z, 2)) stock.trees.push(plant(x, z, 0.62 + roll() * 0.34, pick))
       }
       const gap = color ? 4 : 9
       for (let along = 7; along < lane.length - 7; along += gap + roll() * gap) {
