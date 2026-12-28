@@ -163,7 +163,7 @@ export const createWorld = (host: HTMLElement) => {
     homes.sync(village, air.uTime.value)
     const stock = plantOut(terrain.land, terrain.heightAt, ink, game, village)
     const eyes = told?.word ? [] : Object.keys(game.buildings).map((vertexId) => {
-      const door = doorLane(terrain!.land, terrain!.heightAt, game.roadOwners, vertexId)
+      const door = doorLane(terrain!.land, terrain!.heightAt, game, vertexId)
       return { x: door.near.x + Math.sin(door.yaw) * 14, z: door.near.z + Math.cos(door.yaw) * 14 }
     })
     const apart = (reach: number) => (item: { x: number; z: number }) => eyes.every((eye) => Math.hypot(eye.x - item.x, eye.z - item.z) > reach)
@@ -189,7 +189,7 @@ export const createWorld = (host: HTMLElement) => {
 
   const doorstep = (vertexId: string) => {
     if (!terrain || !told) return undefined
-    const door = doorLane(terrain.land, terrain.heightAt, told.game.roadOwners, vertexId)
+    const door = doorLane(terrain.land, terrain.heightAt, told.game, vertexId)
     return { x: door.near.x, z: door.near.z, yaw: door.yaw, d: 14, look: 0 }
   }
 
