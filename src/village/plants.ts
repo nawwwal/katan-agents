@@ -256,7 +256,7 @@ const bush = (name: string, lean: boolean) => {
   const mounds = [[0, 0.52, 0, 0.72], [0.52, 0.36, 0.22, 0.50], [-0.46, 0.40, -0.26, 0.54], [-0.12, 0.34, 0.54, 0.46]]
   for (const [mx, my, mz, r] of mounds) {
     const at = new THREE.Vector3(mx, my, mz)
-    core(shape, at, r * 0.74, r * 0.72, r * 0.74, 0.2, 0.2, 1)
+    core(shape, at, r * (lean ? 0.82 : 0.74), r * (lean ? 0.80 : 0.72), r * (lean ? 0.82 : 0.74), 0.2, 0.2, lean ? 0 : 1)
     const cards = lean ? 3 : 15
     for (let index = 0; index < cards; index += 1) {
       const y = 1 - (index / (cards - 1)) * 1.3
