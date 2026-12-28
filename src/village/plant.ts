@@ -236,7 +236,7 @@ export const plantOut = (land: Land, heightAt: HeightAt, ink: Ink, game: Pick<Ga
     }
     const outside = (kind: Prop, lx: number, lz: number, turn = 0, tint?: Tint) => {
       const { x, z } = place(lx, lz)
-      if (ink.read(x, z).track > 0.25 || clearance(homes, x, z) < 0.35 || heightAt(x, z) < 11) return
+      if (ink.read(x, z).track > 0.25 || clearance(homes, x, z) < 0.35 || heightAt(x, z) < 11 || heightAt(x, z) < home.y - 0.6) return
       prop(kind, { x, z, y: kind === 'washing' ? heightAt(x, z) : Math.max(heightAt(x, z), home.y - 0.6), yaw: home.yaw + turn, seed: roll(), tint })
     }
     if (roll() < 0.6) { const { x, z } = place(0, print.width / 2 + 0.02); stock.climbers.push({ x, y: home.y, z, yaw: home.yaw, size: 1, tint: roll(), leaf: 1, hedge: 0, bloom: BLOSSOM[home.color] }) }

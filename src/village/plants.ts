@@ -576,9 +576,18 @@ void main() {
     }
     if (blooming) {
       float shrub = step(vLook.z, 1.5);
-      float afar = smoothstep(mix(18.0, 8.0, shrub), mix(48.0, 26.0, shrub), length(cameraPosition - vWorld));
-      float drifts = smoothstep(0.36, 0.52, texture2D(uNoise, vWorld.xz * 0.23 + vWorld.y * 0.2).g);
-      c = mix(c, mix(vBloom, vBloom * vBloom * 1.15, 0.22 * uRise), max(uRise * (0.74 + 0.22 * drifts), afar * drifts * 0.92) * step(0.5, vLook.w));
+      float afar = smoothstep(mix(13.0, 8.0, shrub), mix(27.0, 22.0, shrub), length(cameraPosition - vWorld));
+      float drifts = smoothstep(0.36, 0.52, texture2D(uNoise, vWorld.xz * mix(0.23, 1.05, shrub) + vWorld.y * mix(0.2, 0.8, shrub)).g);
+      vec3 grid = vWorld / 0.20 + vec3(0.0, 0.31, 0.0);
+      vec3 cell = floor(grid);
+      vec3 jog = fract(sin(vec3(dot(cell, vec3(12.9, 78.2, 37.7)), dot(cell, vec3(39.3, 11.1, 83.2)), dot(cell, vec3(73.2, 52.2, 9.2)))) * 43758.5);
+      float blur = length(cameraPosition - vWorld) * 0.0034;
+      float bud = 1.0 - smoothstep(0.42 - blur * 0.5, 0.46 + blur, length(fract(grid) - 0.5 - (jog - 0.5) * 0.34));
+      float red = step(vBloom.g, 0.2) * step(0.5, vBloom.r);
+      vec3 flower = mix(vBloom, vec3(0.700, 0.008, 0.026), red * (1.0 - uRise)) * (0.62 + 0.62 * jog.x);
+      vec3 leafy = mix(deep, crisp, 0.18 + 0.42 * clump + 0.2 * clamp(n.y, 0.0, 1.0)) * 0.62;
+      c = mix(c, mix(leafy, flower, bud * (0.80 + 0.20 * drifts)), afar * step(0.5, vLook.w));
+      c = mix(c, mix(vBloom, vBloom * vBloom * 1.15, 0.22 * uRise), uRise * (0.74 + 0.22 * drifts) * step(0.5, vLook.w));
       through *= 1.0 - 0.85 * smoothstep(0.06, 0.30, max(c.r, c.b) - c.g);
     }
   }

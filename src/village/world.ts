@@ -13,7 +13,7 @@ import { createLife, fieldFlags, gateSigns } from './life'
 import { createSigns } from './signs'
 import { createMeadow } from './meadow'
 import { plantOut } from './plant'
-import { createPlants, type Plant } from './plants'
+import { BLOSSOM, createPlants, type Plant } from './plants'
 import { createScans } from './scans'
 import * as models from './things'
 import type { Stand } from './things'
@@ -192,6 +192,7 @@ export const createWorld = (host: HTMLElement) => {
     const eyes = views.map((view) => view.eye)
     const clear = (open: number, far: number) => (item: { x: number; z: number }) => views.every((view) => !inView(view, item.x, item.z, open, far, 1.6))
     const apart = (reach: number) => (item: { x: number; z: number }) => eyes.every((eye) => Math.hypot(eye.x - item.x, eye.z - item.z) > reach)
+    const aloft = (item: { x: number; z: number }) => views.every((view) => { const { ahead, across } = before(view, item.x, item.z); return ahead > -5 || ahead < -48 || Math.abs(across) > 15 })
     const lowered = (tall: number) => (plant: Plant) => {
       let room = 1e9
       for (const home of village) {
@@ -202,8 +203,8 @@ export const createWorld = (host: HTMLElement) => {
       const size = Math.min(plant.size, room / tall)
       return size === plant.size ? plant : size < 0.3 ? [] : { ...plant, size }
     }
-    stock.trees = stock.trees.filter(feast.keeps(true)).filter(apart(7)).filter(clear(0.24, 110)).flatMap(lowered(8.5))
-    stock.pines = stock.pines.filter(feast.keeps(true)).filter(apart(6)).filter(clear(0.24, 110)).flatMap(lowered(14))
+    stock.trees = stock.trees.filter(feast.keeps(true)).filter(aloft).filter(apart(12)).filter(clear(0.24, 110)).flatMap(lowered(8.5))
+    stock.pines = stock.pines.filter(feast.keeps(true)).filter(aloft).filter(apart(6)).filter(clear(0.24, 110)).flatMap(lowered(14))
     stock.shrubs = stock.shrubs.filter(feast.keeps(false)).filter(apart(3))
     stock.hedges = stock.hedges.filter((item) => views.every((view) => { const { ahead, across } = before(view, item.x, item.z); return ahead < 2.4 || ahead > 7.4 || across < 1.2 || across > 5 }))
     for (const view of views) {
@@ -220,6 +221,11 @@ export const createWorld = (host: HTMLElement) => {
         stock.pines.push({ x, y: terrain.heightAt(x, z) - 0.1, z, yaw: roll() * 6, size: 0.8 + roll() * 0.5, tint: roll(), leaf: 0, hedge: 0, bloom: [0, 0, 0] })
         stood += 1
       }
+    }
+    for (const view of views) {
+      const lives = game.buildings[view.vertexId].playerId
+      const bloom = BLOSSOM[game.players.find((player) => player.id === lives)?.color ?? 'ivory']
+      stock.hedges = stock.hedges.map((item) => { const { ahead, across } = before(view, item.x, item.z); return ahead > -36 && ahead < 22 && Math.abs(across) < 4.5 + Math.max(0, -ahead) * 0.3 ? { ...item, bloom } : item })
     }
     stock.hedges = [...feast.hedges(), ...stock.hedges.filter(feast.keeps(false))]
     plants.sync(stock)
@@ -470,7 +476,7 @@ export const createWorld = (host: HTMLElement) => {
     if (!name || !best) return
     const door = doorstep(best)
     if (name === 'lane' && door) view.fly(door)
-    if ((name === 'rooftops' || name === 'build') && door) view.fly(view.clear({ ...door, d: name === 'build' ? 190 : 44 }))
+    if ((name === 'rooftops' || name === 'build') && door) view.fly(view.clear({ ...door, d: name === 'build' ? 190 : 52 }))
     if (name === 'town' && door) view.fly(view.clear({ ...door, d: 110 }))
     view.settle()
   }
