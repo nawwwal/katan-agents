@@ -238,9 +238,19 @@ export const boat = () => {
 }
 
 export const stake = () => bind([
-  { geometry: rod(0.10, 7.2, 0, 3.5, 0, 0, 0, 0, 0.07), tone: [0.60, 0.46, 0.28] },
-  { geometry: ball(0.13, 0.13, 0.13, 0, 7.15, 0, 8), slot: 'tint' },
-  { geometry: place(new THREE.BoxGeometry(4.6, 0.95, 0.03, 18, 2, 1), 2.35, 6.45, 0), slot: 'cloth', tone: [-1, 0, 0], limb: 8, joint: [0, 6.45, 0] },
+  { geometry: rod(0.15, 7.2, 0, 3.5, 0, 0, 0, 0, 0.11), tone: [0.66, 0.50, 0.30] },
+  { geometry: ball(0.24, 0.24, 0.24, 0, 7.2, 0, 8), slot: 'tint' },
+  { geometry: place(new THREE.BoxGeometry(4.2, 1.55, 0.03, 18, 2, 1), 2.15, 6.1, 0), slot: 'cloth', tone: [-1, 0, 0], limb: 8, joint: [0, 6.1, 0] },
+])
+
+export const roller = () => bind([
+  { geometry: rod(0.62, 1.7, 0, 0.62, 1.15, 0, 0, Math.PI / 2, 0.62, 22), tone: [0.42, 0.44, 0.45] },
+  { geometry: soft(1.45, 0.9, 1.7, 0.16, 0, 1.15, -0.55), tone: [0.80, 0.52, 0.06] },
+  { geometry: rod(0.6, 0.42, 0.62, 0.6, -0.9, 0, 0, Math.PI / 2, 0.6, 18), tone: TYRE },
+  { geometry: rod(0.6, 0.42, -0.62, 0.6, -0.9, 0, 0, Math.PI / 2, 0.6, 18), tone: TYRE },
+  ...[-0.62, 0.62].flatMap((x) => [-1.2, 0.2].map((z): Piece => ({ geometry: rod(0.035, 1.35, x, 2.1, z), tone: DARK }))),
+  { geometry: soft(1.6, 0.12, 1.9, 0.05, 0, 2.8, -0.5), tone: [0.80, 0.52, 0.06] },
+  { geometry: soft(0.5, 0.5, 0.42, 0.08, 0, 1.75, -0.7), tone: DARK },
 ])
 
 export const pots = () => bind([

@@ -27,6 +27,8 @@ void main() {
 const GROUND_FRAGMENT = `
 uniform sampler2D uInk;
 uniform vec4 uGiant;
+uniform vec4 uLay;
+uniform float uLaid;
 uniform vec2 uGiantJoint[12];
 varying vec4 vKind;
 varying vec3 vMore;
@@ -38,18 +40,18 @@ float bone(vec2 p, vec2 a, vec2 b) {
 
 float giantLine(vec2 world) {
   if (uGiant.w <= 0.001) return 0.0;
-  vec2 p = (world - uGiant.xy) / uGiant.z;
+  vec2 p = (world - uGiant.xy) / uGiant.z * vec2(1.12, 0.92);
   if (dot(p, p) > 0.72) return 0.0;
-  float d = abs(length(p - uGiantJoint[0]) - 0.052);
-  float body = min(bone(p, uGiantJoint[1], uGiantJoint[2]) - 0.05, 1.0);
+  float d = abs(length(p - uGiantJoint[0]) - 0.058);
+  float body = min(bone(p, uGiantJoint[1], uGiantJoint[2]) - 0.075, 1.0);
   float limbs = min(min(bone(p, uGiantJoint[1], uGiantJoint[3]), bone(p, uGiantJoint[3], uGiantJoint[4])), min(bone(p, uGiantJoint[1], uGiantJoint[5]), bone(p, uGiantJoint[5], uGiantJoint[6])));
   float legs = min(min(bone(p, uGiantJoint[2], uGiantJoint[7]), bone(p, uGiantJoint[7], uGiantJoint[8])), min(bone(p, uGiantJoint[2], uGiantJoint[9]), bone(p, uGiantJoint[9], uGiantJoint[10])));
-  float solid = min(body, min(limbs - 0.021, legs - 0.026));
+  float solid = min(body, min(limbs - 0.032, legs - 0.040));
   d = min(d, abs(solid));
   float staves = min(bone(p, uGiantJoint[4] + vec2(-0.015, -0.42), uGiantJoint[4] + vec2(0.01, 0.40)), bone(p, uGiantJoint[6] + vec2(0.015, -0.42), uGiantJoint[6] + vec2(-0.01, 0.40)));
   d = min(d, staves);
   float w = 1.0 / uGiant.z;
-  return (1.0 - smoothstep(1.0 * w, 1.75 * w, d)) * uGiant.w;
+  return (1.0 - smoothstep(0.7 * w, (1.15 + uRise * 0.5) * w, d)) * uGiant.w;
 }
 
 void main() {
@@ -61,6 +63,13 @@ void main() {
   vec3 fine = close > 0.0 ? texture2D(uNoise, q * 0.31).rgb : vec3(0.5);
   vec3 grit = close > 0.0 ? texture2D(uNoise, q * 1.7).rgb : vec3(0.5);
   vec3 ink = texture2D(uInk, q / ${INK_SPAN.toFixed(1)} + 0.5).rgb;
+  if (uLaid < 1.0) {
+    vec2 lay = uLay.zw - uLay.xy;
+    float t = dot(q - uLay.xy, lay) / dot(lay, lay);
+    float off = length(q - uLay.xy - lay * clamp(t, 0.0, 1.0));
+    ink.r *= 1.0 - 0.72 * step(uLaid, t) * step(t, 0.97) * smoothstep(13.0, 9.0, off);
+  }
+  ink.g *= 1.0 - 0.55 * gloom(vWorld);
 
   float grain = vKind.x, wood = vKind.y, clay = vKind.z, rock = vKind.w;
   float bare = vMore.x;

@@ -17,6 +17,13 @@ import { createPlants } from './plants'
 import * as models from './things'
 import { createView } from './view'
 import { createSea, createSky } from './weather'
+import { bedLayout, createBed, type BedNews } from './bed'
+import { createHands } from './hands'
+import { createPlay } from './play'
+import { table } from './table'
+import { robberPose } from '../scene/motion/robber'
+import { currentActorId } from '../game/engine'
+import { visibleScore } from '../game/room'
 
 export type PlacementMode = 'road' | 'settlement' | 'city' | null
 
@@ -27,6 +34,7 @@ export type VillageProps = {
   presentation?: GamePresentation
   cinematic?: boolean
   onAction: (action: GameAction) => void
+  onConfirm?: () => void
   interactive: boolean
   sending?: boolean
   viewerPlayerId?: string
@@ -100,6 +108,15 @@ export const createWorld = (host: HTMLElement) => {
   let walls: Array<{ x: number; z: number; yaw: number; length: number; width: number }> = []
   const view = createView((x, z) => ground(x, z), () => walls)
   let told: VillageProps | undefined
+  const play = createPlay(air, things, giant, view.camera)
+  const bed = createBed(air)
+  const reducing = matchMedia('(prefers-reduced-motion: reduce)')
+  let shown = 0
+  let holdUntil = 0
+  let bedKey = ''
+  let roads = new Set<string>()
+  let strain = 0
+  let easing = 1
   let landKey = ''
   let townKey = ''
   let width = 1
@@ -164,10 +181,11 @@ export const createWorld = (host: HTMLElement) => {
     const box = host.getBoundingClientRect()
     width = Math.max(1, Math.round(box.width))
     height = Math.max(1, Math.round(box.height))
-    ratio = Math.min(devicePixelRatio, tier.ratio, Math.sqrt((tier.name === 'phone' ? 1_500_000 : 5_200_000) / (width * height)))
+    ratio = Math.min(devicePixelRatio, tier.ratio, Math.sqrt((tier.name === 'phone' ? 1_500_000 : 5_200_000) / (width * height))) * easing
     renderer.setPixelRatio(ratio)
     renderer.setSize(width, height, false)
-    view.fit(width, height, height * (height > width ? 0.2 : 0.19))
+    view.fit(width, height, bedLayout(width, height).height)
+    bed.fit(width, height)
   }
   const watcher = new ResizeObserver(resize)
   watcher.observe(host)
@@ -215,14 +233,27 @@ export const createWorld = (host: HTMLElement) => {
       air.uShadowMap.value = sun.shadow.map.texture
       air.uShadowMatrix.value.copy(sun.shadow.matrix)
     }
+    bed.render(renderer, shown)
   }
 
   const step = (dt: number) => {
     air.uTime.value += dt
     if (terrain && clouds.bake()) sky.cloudy.value = Math.min(1, sky.cloudy.value + dt * 0.8)
+    hands.step(dt)
+    if (told?.cinematic && !reducing.matches) view.steer({ yaw: view.goal.yaw + dt * 0.012 }, 2)
+    view.calm(reducing.matches)
     view.step(dt)
+    table.hint = robberPose().candidateHexId ?? table.hint
+    play.step(dt, reducing.matches)
+    serve(dt)
     life.step(air.uTime.value, view.now.d < 240)
     if (view.now.d < 240) renderer.shadowMap.needsUpdate = true
+  }
+
+  const govern = (dt: number) => {
+    if (document.hidden || air.uTime.value < 4) return
+    strain = strain * 0.985 + dt * 0.015
+    if (strain > 0.027 && easing > 0.5) { easing = Math.max(0.5, easing * 0.86); strain = 0.018; resize() }
   }
 
   const tick = (at: number) => {
@@ -234,9 +265,70 @@ export const createWorld = (host: HTMLElement) => {
     if (!renderer.getContext().isContextLost()) paint()
     times.push(at)
     if (times.length > 240) times.shift()
+    govern(dt)
+  }
+
+  const say = (name: string, value: string) => { if (shell?.style.getPropertyValue(name) !== value) shell?.style.setProperty(name, value) }
+
+  const serve = (dt: number) => {
+    if (!told) return
+    if (table.visit) {
+      const mine = village.filter((home) => home.playerId === table.visit)
+      table.visit = undefined
+      const home = mine[mine.length - 1]
+      if (home) view.fly({ ...doorstep(home.vertexId), d: view.now.d < 40 ? 14 : 80 }, 2.6)
+    }
+    if (table.home) { table.home = false; view.fly({ x: 0, z: 0, d: view.home(), yaw: 0, look: 0 }, 2.8) }
+    shown += ((told.cinematic ? 0 : 1) - shown) * (1 - Math.exp(-dt * 4))
+    const mine = currentActorId(told.game) === told.viewerPlayerId
+    const low = view.now.d < 60
+    bed.sink(table.open || (!low && mine) || Boolean(told.pendingAction) ? 0 : low ? 1 : 0.34)
+    if (air.uTime.value >= holdUntil) lay()
+    bed.step(dt)
+    say('--bed', `${(bed.depth() + (1 - shown) * 260).toFixed(1)}px`)
+    say('--lane', (1 - smooth(18, 70, view.now.d)).toFixed(3))
+    const pending = play.pending()
+    if (pending) {
+      const away = view.camera.position.distanceTo(new THREE.Vector3(pending.x, pending.y, pending.z))
+      const at = play.project(pending.x, pending.y + away * 0.045, pending.z, width, height)
+      say('--at-x', `${Math.min(width - 90, Math.max(90, at.x)).toFixed(1)}px`)
+      say('--at-y', `${Math.min(height - bedLayout(width, height).height - 60, Math.max(110, at.y)).toFixed(1)}px`)
+    }
+  }
+
+  const lay = () => {
+    if (!told) return
+    const { game, viewerPlayerId, placementMode, interactive } = told
+    const viewer = game.players.find((player) => player.id === viewerPlayerId) ?? game.players[0]
+    const actor = currentActorId(game)
+    const held = viewer.resources
+    const news: BedNews = {
+      counts: { brick: held?.brick ?? 0, lumber: held?.lumber ?? 0, ore: held?.ore ?? 0, grain: held?.grain ?? 0, wool: held?.wool ?? 0 },
+      spend: table.spend,
+      color: viewer.color,
+      flags: game.players.map((player) => ({
+        id: player.id, name: player.id === viewerPlayerId ? 'You' : player.name, color: player.color, score: visibleScore(game, player.id, viewerPlayerId), cards: player.resourceCount ?? 0, secrets: player.developmentCount ?? 0,
+        note: [game.longestRoad?.playerId === player.id ? 'longest road' : '', game.largestArmy?.playerId === player.id ? 'largest army' : ''].filter(Boolean).join(', ') || undefined,
+        active: player.id === actor,
+      })),
+      tools: [
+        interactive && game.legalActions.some((action) => action.type === 'build-road'), interactive && game.legalActions.some((action) => action.type === 'build-settlement'),
+        interactive && game.legalActions.some((action) => action.type === 'build-city'), interactive && game.legalActions.some((action) => action.type === 'buy-development'), interactive && game.phase === 'action' && actor === viewerPlayerId,
+      ],
+      chosen: placementMode === 'road' ? 0 : placementMode === 'settlement' ? 1 : placementMode === 'city' ? 2 : undefined,
+      ring: interactive && game.legalActions.some((action) => action.type === 'end-turn' || action.type === 'finish-road-building'),
+      roll: interactive && game.legalActions.some((action) => action.type === 'roll-dice'),
+      faces: game.lastRoll,
+      reduced: reducing.matches,
+    }
+    const key = JSON.stringify(news)
+    if (key === bedKey) return
+    bedKey = key
+    bed.sync(news)
   }
 
   const sync = (next: VillageProps) => {
+    const before = told
     told = next
     const key = boardKey(next.game)
     if (key !== landKey) {
@@ -249,8 +341,58 @@ export const createWorld = (host: HTMLElement) => {
     if (town !== townKey) {
       townKey = town
       populate(next.game)
+      const fresh = Object.keys(next.game.roadOwners).filter((id) => !roads.has(id))
+      roads = new Set(Object.keys(next.game.roadOwners))
+      laid = fresh.length === 1 ? fresh[0] : undefined
+    }
+    if (key !== playKey && terrain) { playKey = key; play.ground(terrain.land, terrain.heightAt, next.game) }
+    play.sync(next)
+    const wait = play.listen(next, [laid])
+    if (next.presentation && next.presentation.revision !== before?.presentation?.revision) {
+      if (next.presentation.actionType === 'roll-dice' && next.game.lastRoll) {
+        lay()
+        bed.toss(next.game.lastRoll, wait)
+        holdUntil = air.uTime.value + wait
+      }
+      if (next.presentation.actionType === 'end-turn') bed.ring()
+    }
+    if (next.cinematic !== before?.cinematic) {
+      if (next.cinematic) view.fly({ x: 0, z: 0, d: view.home() * 0.92, look: 0 }, 1.6)
+      else view.fly({ x: 0, z: 0, d: view.home(), yaw: 0, look: 0 }, 1.9)
     }
   }
+  let playKey = ''
+  let laid: string | undefined
+  const shell = host.closest<HTMLElement>('.game-shell')
+
+  const hands = createHands(host, view, {
+    heightAt: (x, z) => ground(x, z),
+    awake: () => !told?.cinematic,
+    hover: (x, y, touch) => {
+      const spot = hands.under(x, y)
+      const goal = play.nearest(x, y, width, height, touch ? 46 : 34) ?? play.hexAt(spot)
+      play.hover(goal)
+      if (grabbed && spot) play.carry(spot)
+      return Boolean(goal)
+    },
+    grab: (x, y) => { grabbed = play.robberNear(hands.under(x, y)); return grabbed },
+    drop: (x, y) => {
+      grabbed = false
+      play.carry(undefined)
+      const goal = play.hexAt(hands.under(x, y))
+      if (goal) told?.onAction(goal.action)
+    },
+    tap: (x, y, touch) => {
+      grabbed = false
+      play.carry(undefined)
+      const goal = play.nearest(x, y, width, height, touch ? 46 : 34) ?? play.hexAt(hands.under(x, y))
+      if (!goal) return false
+      if (play.pending()?.id === goal.id) told?.onConfirm?.()
+      else told?.onAction(goal.action)
+      return true
+    },
+  })
+  let grabbed = false
 
   resize()
   frame = requestAnimationFrame(tick)
@@ -258,15 +400,15 @@ export const createWorld = (host: HTMLElement) => {
   if (import.meta.env.DEV) {
     Object.assign(window, {
       village: {
-        doorstep, air, view, renderer, scene, tier, homes: () => village, ground: (x: number, z: number) => ground(x, z), land: () => terrain?.land,
+        doorstep, air, view, play, bed, table, props: () => told, renderer, scene, tier, homes: () => village, ground: (x: number, z: number) => ground(x, z), land: () => terrain?.land,
         look: (pose: Parameters<typeof view.fly>[0]) => { view.fly(pose); view.settle() },
         shoot: (seconds = 0) => { for (let index = 0; index < seconds * 30; index += 1) step(1 / 30); shadowFit.x = 1e9; paint(); paint(); return canvas.toDataURL('image/jpeg', 0.9) },
-        size: (w: number, h: number, dpr = 1) => { renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); view.fit(w, h, h * (h > w ? 0.2 : 0.19)); view.settle() },
+        size: (w: number, h: number, dpr = 1) => { renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); view.fit(w, h, bedLayout(w, h).height); view.settle() },
         snap: async (name: string, pose: Parameters<typeof view.fly>[0], clay = 0, w = 1440, h = 900, seconds = 0.5) => {
           air.uClay.value = clay
           renderer.setPixelRatio(1)
           renderer.setSize(w, h, false)
-          view.fit(w, h, h * (h > w ? 0.2 : 0.19))
+          view.fit(w, h, bedLayout(w, h).height)
           clouds.bake(99)
           sky.cloudy.value = 1
           view.fly(pose)
@@ -290,6 +432,8 @@ export const createWorld = (host: HTMLElement) => {
       alive = false
       cancelAnimationFrame(frame)
       watcher.disconnect()
+      hands.dispose()
+      bed.dispose()
       terrain?.dispose()
       homes.dispose()
       plants.dispose()

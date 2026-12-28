@@ -336,6 +336,8 @@ varying vec3 vInfo;
 varying vec4 vLook;
 varying vec3 vBloom;
 varying float vTall;
+uniform vec4 uLay;
+uniform float uLaid;
 void main() {
   vUv = uv;
   vInfo = aInfo;
@@ -345,6 +347,11 @@ void main() {
   float size = aLook.x;
   float hedge = step(0.5, aLook.w);
   float rise = 1.0 + uRise * hedge * 0.95;
+  if (hedge > 0.5 && uLaid < 1.0) {
+    vec2 lay = uLay.zw - uLay.xy;
+    float t = dot(aSpot.xz - uLay.xy, lay) / dot(lay, lay);
+    if (length(aSpot.xz - uLay.xy - lay * clamp(t, 0.0, 1.0)) < 11.0) size *= smoothstep(t + 0.02, t + 0.16, uLaid * 1.16);
+  }
   vec3 local = position * size * vec3(rise, rise, 1.0);
   vec3 world = vec3(aSpot.x + local.x * c + local.z * s, aSpot.y + local.y, aSpot.z - local.x * s + local.z * c);
   vec3 g = gust(aSpot.xyz);

@@ -322,7 +322,7 @@ export default function App() {
   const hudError = error ?? (connectionState === 'reconnecting' ? 'Reconnecting to the room…' : connectionState === 'connecting' ? 'Connecting to the room…' : undefined)
 
   return <main className="game-shell">
-    <Village game={displayedGame} placementMode={placementMode} pendingAction={pendingAction} presentation={presentation} cinematic={stage !== 'match'} onAction={act} interactive={yourMove} sending={submitting} viewerPlayerId={viewerPlayerId ?? previewState?.viewerPlayerId} />
+    <Village game={displayedGame} placementMode={placementMode} pendingAction={pendingAction} presentation={presentation} cinematic={stage !== 'match'} onAction={act} onConfirm={confirmPendingAction} interactive={yourMove} sending={submitting} viewerPlayerId={viewerPlayerId ?? previewState?.viewerPlayerId} />
     {stage === 'match' && (game ?? previewState?.game) && (viewerPlayerId ?? previewState?.viewerPlayerId) ? <><Hud
       game={(game ?? previewState!.game)}
       humanId={(viewerPlayerId ?? previewState!.viewerPlayerId)}
@@ -382,6 +382,5 @@ export default function App() {
       onEnter={() => setStage('match')}
       onRematch={startMatch}
     />
-    <div className="copyright-note">Original prototype · base rules 2020</div>
   </main>
 }

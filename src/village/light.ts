@@ -74,6 +74,9 @@ export const createAir = () => ({
   uClay: { value: 0 },
   uExposure: { value: 1 },
   uPool: { value: Array.from({ length: POOLS }, () => new THREE.Vector4(0, 0, 1, 0)) },
+  uGloom: { value: new THREE.Vector4(0, 0, 1, 0) },
+  uLay: { value: new THREE.Vector4(0, 0, 0, 0) },
+  uLaid: { value: 1 },
   uShadowMap: { value: null as THREE.Texture | null },
   uShadowMatrix: { value: new THREE.Matrix4() },
   uShadowTexel: { value: 1 / 2048 },
@@ -124,6 +127,7 @@ uniform float uClay;
 uniform float uDip;
 uniform float uExposure;
 uniform vec4 uPool[${POOLS}];
+uniform vec4 uGloom;
 uniform sampler2D uShadowMap;
 uniform mat4 uShadowMatrix;
 uniform float uShadowTexel;
@@ -161,6 +165,13 @@ float poolLight(vec3 world) {
     lit = max(lit, p.w * (1.0 - smoothstep(p.z * 0.72, p.z * 1.2, length(d) + ragged)));
   }
   return lit;
+}
+
+float gloom(vec3 world) {
+  if (uGloom.w <= 0.001) return 0.0;
+  vec2 d = abs(world.xz - uGloom.xy);
+  float ragged = (texture2D(uNoise, world.xz * 0.011 + uTime * 0.006).r - 0.5) * 16.0;
+  return uGloom.w * smoothstep(-7.0, 7.0, uGloom.z - max(d.x, d.x * 0.5 + d.y * 0.866) + ragged);
 }
 
 float cloudShade(vec3 world) {
@@ -205,7 +216,9 @@ vec3 light(vec3 albedo, vec3 n, float ao, float soft, float through) {
   albedo = mix(albedo, vec3(0.50, 0.49, 0.47), uClay);
   vec3 v = normalize(cameraPosition - vWorld);
   float shadow = castShadow(vWorld, n);
-  float sunny = max(cloudShade(vWorld), poolLight(vWorld));
+  float dark = gloom(vWorld);
+  float sunny = max(cloudShade(vWorld), poolLight(vWorld)) * (1.0 - 0.86 * dark);
+  ao *= 1.0 - 0.30 * dark;
   float ndl = dot(n, uSun);
   float wrap = clamp((ndl + soft) / ((1.0 + soft) * (1.0 + soft)), 0.0, 1.0);
   float direct = wrap * shadow * sunny;

@@ -5,9 +5,9 @@ const STOPS = [
   { d: 5, pitch: -3, fov: 60, lift: 1.9 },
   { d: 14, pitch: -4, fov: 58, lift: 2.6 },
   { d: 40, pitch: 11, fov: 50, lift: 3 },
-  { d: 110, pitch: 22, fov: 46, lift: 2 },
-  { d: 320, pitch: 24, fov: 48, lift: 0 },
-  { d: 640, pitch: 23.5, fov: 50, lift: 0 },
+  { d: 110, pitch: 23, fov: 46, lift: 2 },
+  { d: 320, pitch: 26.5, fov: 52, lift: 0 },
+  { d: 640, pitch: 25.4, fov: 56, lift: 0 },
 ]
 
 const curve = (key: 'pitch' | 'fov' | 'lift') => {
@@ -63,6 +63,7 @@ export const createView = (heightAt: (x: number, z: number) => number, obstacles
   let aspect = 1.6
   let shelf = 0
   let reach = 1000
+  let rise = 0
   let calm = false
 
   const spring = (value: number, velocity: number, to: number, omega: number, dt: number) => {
@@ -76,10 +77,26 @@ export const createView = (heightAt: (x: number, z: number) => number, obstacles
     aspect = width / Math.max(1, height)
     shelf = bottom / Math.max(1, height)
     const fov = (fovAt(640) * Math.PI) / 180
-    const usable = 1 - shelf * 0.9
-    const wide = 372 / (Math.tan(fov / 2) * aspect)
-    const tall = 190 / (Math.tan(fov / 2) * usable)
-    const next = Math.min(FARTHEST, Math.max(wide, tall) + 70)
+    const slope = (pitchAt(640) * Math.PI) / 180
+    const t = Math.tan(fov / 2)
+    const at = (d: number, x: number, y: number, z: number) => {
+      const depth = d - y * Math.sin(slope) - z * Math.cos(slope)
+      return { x: x / (depth * t * aspect), y: (y * Math.cos(slope) - z * Math.sin(slope)) / (depth * t) }
+    }
+    const crown = Math.min(0.42, 0.13 + 70 / Math.max(1, height))
+    const room = 2 - shelf * 2 - crown
+    let next = 260
+    while (next < FARTHEST) {
+      const front = at(next, 0, -26, 318)
+      const back = at(next, 0, 8, -308)
+      const side = at(next, 330, -10, 90)
+      if (back.y - front.y < room * 0.985 && side.x < (aspect < 1 ? 1.06 : 0.94)) break
+      next += 4
+    }
+    const front = at(next, 0, -26, 318).y
+    const back = at(next, 0, 8, -308).y
+    const spare = room - (back - front)
+    rise = -1 + shelf * 2 + spare * (aspect < 1 ? 0.5 : 0.34) - front
     const wasHome = Math.abs(goal.d - reach) < 2
     reach = next
     if (wasHome) goal.d = reach
@@ -123,8 +140,8 @@ export const createView = (heightAt: (x: number, z: number) => number, obstacles
     camera.near = Math.min(12, Math.max(0.12, level * 0.012))
     camera.far = 14000
     camera.updateProjectionMatrix()
-    const sink = shelf * (0.62 - 0.22 * lane)
-    camera.projectionMatrix.elements[9] -= sink
+    const home = smooth(170, reach * 0.96, level)
+    camera.projectionMatrix.elements[9] -= rise * home + shelf * 0.34 * (1 - home)
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
     camera.updateMatrixWorld()
     return ground
