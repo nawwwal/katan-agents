@@ -8,6 +8,7 @@ import { fitFrame, HIGH, WIDE } from '../painted/frame'
 import type { PlacementMode } from '../painted/pieces'
 import { table } from '../painted/table'
 import { BED, lipAt, pilesOf } from '../painted/truck'
+import { voyage } from '../painted/voyage'
 import { Tag } from './Slate'
 import { BUILD_COSTS, DEVELOPMENT_ART, DEVELOPMENT_NAME, DEVELOPMENT_SHORT, RESOURCE_LABEL, describeResources, inVillageWords, resourceTotal } from './gameVisuals'
 import { useControlSound } from './uiSound'
@@ -193,7 +194,7 @@ export function Hud(props: HudProps) {
           </li>
         })}
       </ul>
-      <nav className="homes" aria-label="Game"><Tag onClick={() => onDialog('rules')}>Notes</Tag></nav>
+      <nav className="homes" aria-label="Game"><Tag onClick={() => onDialog('rules')}>Notes</Tag><Tag data-walk onClick={() => voyage.go?.()}>Walk in</Tag></nav>
       <div className="prop turn" data-prop="slate">
         {error ? <p className="headline" role="alert">{inVillageWords(error)}</p> : <>
           <p className="headline" aria-live="polite" key={`line-${presentation?.revision ?? 0}`}><strong>{who}</strong> <span>{about ?? what}</span></p>

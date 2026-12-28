@@ -8,6 +8,8 @@ import { useGame } from './game/useGame'
 import { Painted } from './painted/Painted'
 import type { PlacementMode } from './painted/pieces'
 import { table } from './painted/table'
+import { useVoyage } from './painted/voyage'
+import { Lane } from './ui/Lane'
 import { Dialogs } from './ui/Dialogs'
 import { Hud, type DialogName } from './ui/Hud'
 import { Journey, type JourneyStage } from './ui/Journey'
@@ -368,10 +370,11 @@ export default function App() {
     return joined
   }
 
+  const away = useVoyage() !== 'home'
   const startMatch = () => { if (start()) setStage('introduction') }
   const hudError = error ?? (connectionState === 'reconnecting' ? 'Reconnecting to the room…' : connectionState === 'connecting' ? 'Connecting to the room…' : undefined)
 
-  return <main className="game-shell">
+  return <main className="game-shell" data-away={away || undefined}>
     <Painted game={displayedGame} placementMode={placementMode} pendingAction={pendingAction} presentation={presentation} cinematic={stage !== 'match'} onAction={act} onConfirm={confirmPendingAction} interactive={yourMove} viewerPlayerId={viewerPlayerId ?? previewState?.viewerPlayerId} />
     {stage === 'match' && (game ?? previewState?.game) && (viewerPlayerId ?? previewState?.viewerPlayerId) ? <><Hud
       game={(game ?? previewState!.game)}
@@ -394,6 +397,7 @@ export default function App() {
       }}
     />
     <Dialogs game={(game ?? previewState!.game)} humanId={(viewerPlayerId ?? previewState!.viewerPlayerId)} dialog={dialog} agentStatuses={agentStatuses} muted={muted} onMuted={setMuted} onLeave={returnToTitle} onDialog={setDialog} onClose={() => setDialog(null)} onAction={act} /></> : null}
+    {away ? <Lane yourMove={yourMove} /> : null}
     {yourMove ? <div className="sr-only board-targets" role="group" aria-label="Board targets">
       {boardActions.map((action, index) => {
         const target = targetOf(action) ?? index

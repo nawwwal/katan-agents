@@ -40,3 +40,14 @@
 .place .tailboard:has(.spread) .spread { padding: 10px 40px 26px; }
 .place .spread legend { padding-inline: 6px; }
 .place .tailboard:has(.spread) .prop.lip { position: relative; z-index: 1; }
+.lane-view { position: absolute; inset: 0; width: 100%; height: 100%; visibility: hidden; touch-action: none; cursor: grab; }
+.lane-view:active { cursor: grabbing; }
+.lane-view.shown { visibility: visible; }
+.frame { transition: opacity .22s ease-out, visibility 0s; }
+.game-shell[data-away] .frame { opacity: 0; visibility: hidden; transition: opacity .22s ease-out, visibility 0s .22s; }
+.game-shell[data-away] .board-targets { visibility: hidden; }
+.lane-ways { position: absolute; left: 0; right: 0; bottom: max(18px, env(safe-area-inset-bottom)); display: flex; justify-content: center; gap: 18px; pointer-events: none; }
+.lane-ways .hang { pointer-events: auto; min-width: 190px; min-height: 84px; padding: 34px 28px 12px; font-size: 20px; color: #2b2148; transition: transform .14s var(--settle); }
+.lane-ways .hang:hover { transform: rotate(-1.2deg) translateY(3px); }
+.lane-ways .hang:active { transform: translateY(6px) scale(.97); }
+@media (prefers-reduced-motion: reduce) { .frame, .game-shell[data-away] .frame, .lane-ways .hang { transition: none; } }

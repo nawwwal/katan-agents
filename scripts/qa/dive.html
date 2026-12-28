@@ -1,0 +1,27 @@
+<!doctype html><meta charset="utf-8"><title>Dive check</title><body style="margin:0;background:#222"><canvas id="c" style="width:900px;height:600px"></canvas><canvas id="i" hidden></canvas><canvas id="g" hidden></canvas>
+<script type="module">
+import { createDive } from '/src/dive/engine.ts'
+import * as path from '/src/dive/path.ts'
+import { shotAt } from '/src/dive/shot.ts'
+const canvas = document.getElementById('c')
+const dive = createDive(canvas)
+dive.size(1536, 1024)
+const picture = async (src) => { const i = new Image(); i.src = src; await i.decode(); return i }
+const ready = (async () => {
+  await dive.ready
+  const isle = document.getElementById('i'); isle.width = 2304; isle.height = 1536
+  const real = await picture('/scripts/qa/isle-live.jpg').catch(() => picture('/paint/island@2.webp'))
+  isle.getContext('2d').drawImage(real, 0, 0, 2304, 1536)
+  const goods = document.getElementById('g'); goods.width = 1536; goods.height = 1024
+  dive.dress(isle, goods)
+})()
+const save = async (name, look, type = 'image/jpeg') => {
+  dive.show(look)
+  const blob = await new Promise((done) => canvas.toBlob(done, type, 0.93))
+  await fetch('http://localhost:8799/' + name, { method: 'POST', body: blob })
+  return name
+}
+const reel = async (from, to, fps, spot = [700, 400], tag = 'f') => { let n = 0; for (let t = from; t <= to + 1e-6; t += 1 / fps, n += 1) await save(`${tag}${String(n).padStart(4, '0')}.jpg`, shotAt(t, spot)); window.done = tag; return n }
+Object.assign(window, { dive, path, shotAt, save, reel, ready })
+ready.then(() => { document.title = 'ready' }, (e) => { document.title = 'failed ' + e.message; window.fail = e.message })
+</script>

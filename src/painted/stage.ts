@@ -1,9 +1,11 @@
 import { emptyResources, type GameAction, type GameDisplayState } from '../game/types'
+import type { Trip } from '../dive/trip'
 import type { GamePresentation } from '../game/useGame'
 import { fitFrame, HIGH, WIDE, type Fit, type Point } from './frame'
 import { goalsOf, islandPieces, type Goal, type Piece, type PlacementMode } from './pieces'
 import { table } from './table'
 import { truckPieces } from './truck'
+import { voyage } from './voyage'
 
 export type StageProps = {
   game: GameDisplayState
@@ -18,6 +20,8 @@ export type StageProps = {
 }
 
 const REACH = 30
+const MIDDLE: Point = { x: 700, y: 420 }
+const whenIdle = (work: () => void) => { if ('requestIdleCallback' in window) requestIdleCallback(work, { timeout: 6000 }); else setTimeout(work, 1500) }
 const targetOf = (action?: GameAction) => action && ('vertexId' in action ? action.vertexId : 'edgeId' in action ? action.edgeId : 'hexId' in action ? action.hexId : undefined)
 
 const createArt = (arrived: (name: string) => void) => {
@@ -188,15 +192,58 @@ export const createStage = (host: HTMLElement) => {
     }, { gap: REACH }).goal
   }
   const move = (event: PointerEvent) => {
-    const next = goalAt(spot(event))?.id
-    host.style.cursor = next ? 'pointer' : 'default'
+    const at = spot(event)
+    const next = goalAt(at)?.id
+    host.style.cursor = next ? 'pointer' : open(at) ? 'zoom-in' : 'default'
     if (next === hovered) return
     hovered = next
     ask()
   }
   const leave = () => { hovered = undefined; ask() }
+  const page = () => {
+    const grain = Math.min(2, Math.max(1, fit.scale * ratio))
+    const sheet = document.createElement('canvas')
+    sheet.width = Math.round(WIDE * grain)
+    sheet.height = Math.round(HIGH * grain)
+    const on = sheet.getContext('2d')!
+    on.scale(grain, grain)
+    on.imageSmoothingQuality = 'high'
+    return { sheet, on }
+  }
+  let whole: { key: string; sheet: HTMLCanvasElement } | undefined
+  const terrain = () => {
+    if (whole?.key === laid) return whole.sheet
+    const { sheet, on } = page()
+    const frame = plate('island', large())
+    if (frame) on.drawImage(frame, 0, 0, WIDE, HIGH)
+    paint(on, islandPieces(props!.game, [], {}).filter((piece) => piece.kind === 'field'))
+    whole = { key: laid, sheet }
+    return sheet
+  }
+  const portrait = () => {
+    const viewer = props!.game.players.find((player) => player.id === props!.viewerPlayerId)
+    const [isle, goods] = [page(), page()]
+    isle.on.drawImage(terrain(), 0, 0, WIDE, HIGH)
+    paint(isle.on, islandPieces(props!.game, [], {}).filter((piece) => piece.kind !== 'field'))
+    paint(goods.on, truckPieces(props!.game, viewer?.resources ?? emptyResources()))
+    return { isle: isle.sheet, goods: goods.sheet }
+  }
+  const open = (at: Point) => Boolean(props && !props.cinematic && !goals.length && (fieldAt(at) ?? -1) >= 0)
+  let trip: Promise<Trip | undefined> | undefined
+  const prepare = () => trip ??= import('../dive/trip').then(({ createTrip }) => createTrip(host.parentElement!, host)).then((made) => { if (made && props) { made.dress(portrait()); whenIdle(() => { if (props) terrain() }) } return made }).catch(() => undefined)
+  const go = async (at: Point) => {
+    if (voyage.phase !== 'home') return
+    voyage.phase = 'going'
+    const ready = await prepare()
+    if (!ready || !props || !host.isConnected) { voyage.phase = 'home'; return }
+    performance.mark('dive-portrait')
+    ready.go(portrait(), [at.x, at.y])
+  }
+  voyage.go = () => { void go(MIDDLE) }
   const press = (event: PointerEvent) => {
-    const goal = event.button === 0 ? goalAt(spot(event)) : undefined
+    const at = spot(event)
+    const goal = event.button === 0 ? goalAt(at) : undefined
+    if (event.button === 0 && !goal && open(at)) void go(at)
     if (!goal || !props) return
     if (targetOf(props.pendingAction) === goal.id) props.onConfirm?.()
     else props.onAction(goal.action)
@@ -221,11 +268,14 @@ export const createStage = (host: HTMLElement) => {
       goals = goalsOf(next.game, next.placementMode, next.interactive)
       if (hovered && !goals.some((goal) => goal.id === hovered)) hovered = undefined
       ask()
+      if (!next.cinematic && !trip) whenIdle(() => { void prepare() })
     },
     dispose: () => {
       cancelAnimationFrame(due)
       watcher.disconnect()
       quiet()
+      voyage.go = undefined
+      void trip?.then((made) => made?.dispose())
       host.removeEventListener('pointermove', move)
       host.removeEventListener('pointerleave', leave)
       host.removeEventListener('pointerup', press)
