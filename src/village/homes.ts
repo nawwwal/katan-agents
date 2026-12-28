@@ -38,7 +38,7 @@ export const WASH: Record<PlayerColor, [number, number, number]> = {
 }
 
 const LIME: Record<PlayerColor, [number, number, number]> = {
-  coral: [0.600, 0.092, 0.120],
+  coral: [0.610, 0.100, 0.090],
   blue: [0.120, 0.315, 0.700],
   amber: [0.880, 0.470, 0.070],
   ivory: [0.880, 0.860, 0.800],
