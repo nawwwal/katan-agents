@@ -92,14 +92,14 @@ export const createView = (heightAt: (x: number, z: number) => number, obstacles
     const front = -1 + shelf * 2
     let next = FARTHEST
     let best = { front: 0, back: 0 }
-    for (let pitch = 22; pitch <= (aspect < 1 ? 54 : 44); pitch += 0.5) {
+    for (let pitch = 19.5; pitch <= (aspect < 1 ? 54 : 44); pitch += 0.5) {
       const slope = (pitch * Math.PI) / 180
       const at = (d: number, x: number, y: number, z: number) => {
         const depth = d - y * Math.sin(slope) - z * Math.cos(slope)
         return { x: x / (depth * t * aspect), y: (y * Math.cos(slope) - z * Math.sin(slope)) / (depth * t) }
       }
       for (let d = 420; d < next + (aspect < 1 ? 60 : 0); d += 5) {
-        const near = Math.min(at(d, 0, -44, 337).y, at(d, 190, -44, 318).y)
+        const near = Math.min(at(d, 0, -44, 330).y, at(d, 190, -44, 318).y)
         const rear = at(d, 0, 6, -300).y
         if (rear - near > roof - front || at(d, 334, -24, 40).x > 1) continue
         next = aspect < 1 ? Math.max(d, 420) : d
