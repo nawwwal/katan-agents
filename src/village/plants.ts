@@ -405,7 +405,7 @@ void main() {
   float hedge = step(0.5, aLook.w);
   float flank = aLook.w > 20.0 ? 1.0 : -1.0;
   float slant = aLook.w - (aLook.w > 20.0 ? 30.0 : 10.0);
-  float rise = 1.0 + uRise * hedge * (aLook.z > 1.5 ? 1.75 : 0.6);
+  float rise = 1.0 + uRise * hedge * (aLook.z > 1.5 ? 2.3 : 0.6);
   if (hedge > 0.5 && uLaid < 1.0) {
     vec2 lay = uLay.zw - uLay.xy;
     float t = dot(aSpot.xz - uLay.xy, lay) / dot(lay, lay);
@@ -413,7 +413,7 @@ void main() {
   }
   vec3 local = position * size * vec3(rise, rise, 1.0);
   vec3 world = vec3(aSpot.x + local.x * c + local.z * s, aSpot.y + local.y + local.z * hedge * slant, aSpot.z - local.x * s + local.z * c);
-  world.xz -= vec2(c, -s) * flank * 1.15 * uRise * hedge * step(1.5, aLook.z);
+  world.xz -= vec2(c, -s) * flank * 1.7 * uRise * hedge * step(1.5, aLook.z);
   vec3 g = gust(aSpot.xyz);
   float h = max(local.y, 0.0);
   world += g * h * h * 0.0046 * aInfo.z * mix(1.0, 7.0, hedge);
@@ -522,7 +522,7 @@ void main() {
     if (blooming) {
       float afar = smoothstep(34.0, 90.0, length(cameraPosition - vWorld));
       float drifts = smoothstep(0.36, 0.52, texture2D(uNoise, vWorld.xz * 0.23 + vWorld.y * 0.2).g);
-      c = mix(c, vBloom, max(uRise * (0.62 + 0.33 * drifts), afar * drifts * 0.92) * step(0.5, vLook.w));
+      c = mix(c, mix(vBloom, vBloom * vBloom * 1.15, 0.45 * uRise), max(uRise * (0.74 + 0.22 * drifts), afar * drifts * 0.92) * step(0.5, vLook.w));
     }
   }
   vec3 lit = light(c, n, ao, 0.42, through);

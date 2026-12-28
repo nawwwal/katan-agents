@@ -11,7 +11,7 @@ type Built = Record<string, { type: string }>
 export const numberAt = (land: Land, buildings: Built, plot: Plot) => {
   const high = 41 - plot.z * 0.034 - (plot.terrain === 'ore' ? 4 : 0)
   const wide = NUMERALS[plot.tile.number!].wide * Math.min(high * 0.90, 76 / NUMERALS[plot.tile.number!].wide)
-  const home = plot.terrain === 'ore' ? 16 : plot.terrain === 'brick' ? -1 : 3
+  const home = plot.terrain === 'ore' ? 16 : plot.terrain === 'brick' ? -12 : 3
   const near = Object.entries(buildings).map(([id, built]) => ({ ...vertexPoint(land.board, id), reach: built.type === 'city' ? 45 : 33 })).filter((spot) => Math.hypot(spot.x - plot.x, spot.z - plot.z) < 90)
   let best = { x: plot.x, z: plot.z + home, wide, high }
   let least = Infinity
@@ -19,7 +19,7 @@ export const numberAt = (land: Land, buildings: Built, plot: Plot) => {
     const x = plot.x + dx
     const z = plot.z + dz
     const inset = Math.min(...[-1, 1].flatMap((side) => [-1, 1].map((end) => land.inside(plot, x + (side * wide) / 2, z + (end * high) / 2))))
-    let cost = (dx * dx * 0.8 + (dz - home) ** 2) * 0.12 + Math.max(0, 9 - inset) ** 2 * 5
+    let cost = (dx * dx * 0.8 + (dz - home) ** 2) * 0.3 + Math.max(0, 9 - inset) ** 2 * 5
     for (const spot of near) {
       const south = spot.z - z
       const gap = Math.hypot(Math.max(0, Math.abs(spot.x - x) - wide / 2), Math.max(0, south > 0 ? south - high / 2 - 11 : -south - high / 2))

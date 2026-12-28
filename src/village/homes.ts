@@ -86,7 +86,7 @@ void main() {
   vec3 p = position;
   float lid = aPart > 0.5 && aPart < 1.5 || aPart > 8.5 && aPart < 9.5 || aPart > 10.5 && aPart < 13.5 || aPart > 19.5 && aPart < 20.5 ? 1.0 : 0.0;
   p.y += uRise * (0.62 * clamp(p.y, 0.0, 3.0) - 0.22 * max(p.y - 3.4, 0.0) * step(p.y, 8.5));
-  p.xz *= 1.0 - 0.09 * uRise * lid;
+  p.xz *= 1.0 - 0.13 * uRise * lid;
   p.y = p.y < 0.0 ? p.y : p.y * grown - (1.0 - grown) * 0.6;
   vec3 local = p * size;
   vWorld = vec3(base.x + local.x * c + local.z * s, aSpot.y + local.y, base.y - local.x * s + local.z * c);
@@ -391,7 +391,7 @@ void main() {
     c *= (part == 6 ? 0.86 : 1.0) * (1.0 - 0.30 * (1.0 - smoothstep(0.08, 0.70, gap))) * (1.0 - 0.25 * (vPane.w > 0.5 ? vPane.z : 0.0));
   }
   if (painted) c = mix(c, mix(vWash, vSign, 0.80) * (0.86 + 0.14 * vAo), smoothstep(0.1, 0.9, uRise) * 0.95);
-  if (part == 1 || part == 9 || part == 12 || part == 13) c = mix(c, lum(c) * vec3(0.80, 0.62, 0.50), 0.72 * uRise);
+  if (part == 1 || part == 9 || part == 12 || part == 13) c = mix(c, lum(c) * vec3(0.62, 0.50, 0.42), 0.8 * uRise);
   n = normalize(n + bump * (0.35 + 0.35 * close) + T * relief.x + B * relief.y);
   vec3 lit = light(c, n, ao, soft, 0.0);
   lit = mix(lit, lit + glow, 1.0 - uClay);

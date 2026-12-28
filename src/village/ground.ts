@@ -153,7 +153,7 @@ void main() {
   float beds = texture2D(uNoise, vec2((q.x - q.y * 0.4) * 0.021, vWorld.y * 0.009 + q.y * 0.006)).r * 0.6 + texture2D(uNoise, vec2((q.x + q.y) * 0.07, vWorld.y * 0.028)).g * 0.4;
   vec3 crag = mix(vec3(0.200, 0.205, 0.225), vec3(0.440, 0.430, 0.415), smoothstep(0.32, 0.66, beds));
   crag *= (0.86 + 0.28 * mid.g);
-  float stony = rock * (1.0 - smoothstep(0.835, 0.885, n.y + torn * 0.30) * smoothstep(66.0, 54.0, vWorld.y + torn * 9.0) * 0.96);
+  float stony = rock * (1.0 - smoothstep(0.835, 0.885, n.y + torn * 0.30) * smoothstep(66.0, 54.0, vWorld.y + torn * 9.0) * 0.96) * mix(1.0, smoothstep(45.0, 51.0, vWorld.y + torn * 8.0), uRise);
   if (stony > 0.01 && handy > 0.01) crag *= mix(vec3(1.0), wallStuff(2, n, 0.8, 0.15), 0.9 * handy);
   crag = mix(crag, turf * 0.92, 1.0 - stony / max(rock, 0.001));
   
@@ -169,7 +169,7 @@ void main() {
   c = mix(c, turf * 1.05, headland * (1.0 - rock) * (1.0 - wood * 0.4));
 
   vec3 chalk = vec3(0.800, 0.795, 0.775);
-  float cliff = vMore.z * smoothstep(0.365, 0.415, steep - torn * 0.42);
+  float cliff = vMore.z * smoothstep(0.365, 0.415, steep - torn * mix(0.42, 0.20, uRise));
   float fold = texture2D(uNoise, vec2((q.x - q.y) * 0.016, vWorld.y * 0.004)).r;
   vec3 face = vec3(0.880, 0.915, 0.960) * (0.86 + 0.18 * fold);
   if (cliff > 0.01) {
@@ -180,10 +180,10 @@ void main() {
     face *= mix(1.0, 0.95 + 0.06 * smoothstep(0.36, 0.60, shelfy), uRise);
     float bed2 = vWorld.y + (mid.r - 0.5) * 1.1 + (q.x + q.y) * 0.006;
     float seam = smoothstep(0.90, 0.985, sin(bed2 * 2.35)) * smoothstep(0.42, 0.62, fine.r * 0.4 + mid.b * 0.6);
-    face = mix(face, vec3(0.36, 0.36, 0.38), seam * 0.62 * (1.0 - smoothstep(120.0, 700.0, dist) * 0.7));
+    face = mix(face, vec3(0.36, 0.36, 0.38), seam * 0.62 * (1.0 - smoothstep(120.0, 500.0, dist) * 0.92));
     float weep = texture2D(uNoise, vec2((q.x - q.y) * 0.05, vWorld.y * 0.006)).g;
     face = mix(face, vec3(0.62, 0.60, 0.50), smoothstep(0.56, 0.78, weep) * mix(0.40, 0.16, uRise));
-    float sod = vWorld.y + torn * 7.0 + (weep - 0.5) * mix(4.0, 16.0, uRise);
+    float sod = vWorld.y + torn * 4.5 + (weep - 0.5) * mix(4.0, 7.0, uRise);
     face *= 1.0 - 0.34 * smoothstep(31.6, 34.0, sod);
     face = mix(face, turf * 0.90, smoothstep(33.4, 34.2, sod));
   }
@@ -195,7 +195,7 @@ void main() {
   vec2 basin = vec2(dot(q - uQuay.xy, uQuay.zw), dot(q - uQuay.xy, vec2(-uQuay.w, uQuay.z)) * uHand) - vec2(${BAY.along.toFixed(1)}, 0.0);
   float ringed = length(basin) - ${BAY.wall.toFixed(1)};
   float swung = atan(basin.y, basin.x);
-  float stone = smoothstep(5.6, 5.0, abs(ringed)) * step(${BAY.from.toFixed(2)}, swung) * step(swung, ${BAY.to.toFixed(2)}) * step(0.0, basin.x + 42.0);
+  float stone = smoothstep(5.6, 5.0, abs(ringed)) * step(${BAY.from.toFixed(2)}, swung) * step(swung, ${BAY.to.toFixed(2)}) * step(vWorld.y, ${(BAY.top + 0.7).toFixed(1)});
   if (stone > 0.0) {
     float paved = smoothstep(0.75, 0.92, n.y);
     vec2 course = vec2(swung * 26.0 / 2.6, mix(vWorld.y * 0.9, ringed * 0.62, paved));

@@ -94,7 +94,7 @@ export const createLand = (board: Board) => {
   }
 
   const drift = seeded(`${seed}/shore`)() * 60
-  const margin = (x: number, z: number) => 24 + (fbm2(x * 0.012 + 3 + drift, z * 0.012 + 8, 2) - 0.5) * 34 + Math.abs(fbm2(x * 0.034 + drift, z * 0.034 + 3, 2) - 0.5) * 62 - 8 + Math.abs(fbm2(x * 0.085 + drift, z * 0.085 + 8, 2) - 0.5) * 26 - 3
+  const margin = (x: number, z: number) => 24 + (fbm2(x * 0.012 + 3 + drift, z * 0.012 + 8, 2) - 0.5) * 34 + Math.abs(fbm2(x * 0.034 + drift, z * 0.034 + 3, 2) - 0.5) * 54 - 7 + Math.abs(fbm2(x * 0.085 + drift, z * 0.085 + 8, 2) - 0.5) * 11 - 1
 
   const shore = seeded(`${seed}/stacks`)
   const stacks = Array.from({ length: 9 }, (_, slot) => {
