@@ -7,12 +7,13 @@ import { edgePoints, lanePoint, METRES, smooth, vertexPoint, type Land } from '.
 import { POOLS, type Air } from './light'
 import { BLOSSOM } from './plants'
 import { createMarks, type Mark } from './marks'
+import { createStrider } from './strider'
 import { table } from './table'
 import * as models from './things'
 import type { Stand, Things } from './things'
 import type { VillageProps } from './world'
 
-const CHALK: [number, number, number] = [0.93, 0.92, 0.88]
+const dyed = (color: PlayerColor) => BLOSSOM[color].map((part, index) => part * (color === 'ivory' ? 0.92 : index ? 0.55 : 0.74)) as [number, number, number]
 
 type Goal = { id: string; action: GameAction; x: number; y: number; z: number; hex: boolean; yaw?: number }
 type Parcel = { resource: Resource; from: THREE.Vector3; to: THREE.Vector3; at: number; long: number }
@@ -36,6 +37,9 @@ export const createPlay = (air: Air, things: Things, giant: Giant, camera: THREE
   const marks = createMarks(air)
   things.group.add(marks.mesh)
   const roller = things.crowd(models.roller(), 2, 1.4)
+  const framed = things.crowd(models.framing(), 1)
+  const strider = createStrider(air, giant)
+  things.group.add(strider.mesh)
   const parcels: Record<Resource, ReturnType<Things['crowd']>> = { grain: things.crowd(sheaf(), 24), wool: things.crowd(fleece(), 24), lumber: things.crowd(log(), 24), brick: things.crowd(brick(), 24), ore: things.crowd(rock(), 24) }
   let land: Land | undefined
   let heightAt: (x: number, z: number) => number = () => 20
@@ -53,6 +57,7 @@ export const createPlay = (air: Air, things: Things, giant: Giant, camera: THREE
   let robberHex = ''
   const robberAt = new THREE.Vector2()
   let gloom = 0
+  let risen = 0
   let pace = 0
   let storm = 0
   let hush = 0
@@ -202,12 +207,13 @@ export const createPlay = (air: Air, things: Things, giant: Giant, camera: THREE
   }
 
   const pose = (stride: number, lean: number) => {
+    const reach = 1 - 0.34 * risen
     const s = Math.sin(stride)
     const c = Math.cos(stride)
     const joints: Array<[number, number]> = [
       [lean * 0.05, -0.42], [lean * 0.04, -0.24], [0, 0.02],
-      [-0.24 - s * 0.03, -0.17], [-0.40 - s * 0.06, -0.24 + c * 0.03],
-      [0.24 - s * 0.03, -0.17], [0.40 - s * 0.06, -0.24 - c * 0.03],
+      [(-0.24 - s * 0.03) * reach, -0.17 + 0.03 * risen], [(-0.40 - s * 0.06) * reach, -0.24 + c * 0.03],
+      [(0.24 - s * 0.03) * reach, -0.17 + 0.03 * risen], [(0.40 - s * 0.06) * reach, -0.24 - c * 0.03],
       [-0.12 + s * 0.09, 0.20 - Math.max(0, c) * 0.03], [-0.15 + s * 0.17, 0.44 - Math.max(0, c) * 0.06],
       [0.12 - s * 0.09, 0.20 - Math.max(0, -c) * 0.03], [0.15 - s * 0.17, 0.44 - Math.max(0, -c) * 0.06],
     ]
@@ -223,23 +229,38 @@ export const createPlay = (air: Air, things: Things, giant: Giant, camera: THREE
     const flags: Stand[] = []
     const rings: Mark[] = []
     const crowd = goals.length > 24 ? 0.62 : 1
+    const site: Stand[] = []
+    const eye = Math.atan2(camera.position.x, camera.position.z)
     for (const goal of goals) {
       if (goal.hex) continue
       const away = camera.position.distanceTo(probe.set(goal.x, goal.y, goal.z))
-      const wish = goal.id === pending ? 1.5 : pending ? 0.62 * crowd : goal.id === focus ? 1.3 : crowd
+      if (goal.id === pending && goal.yaw === undefined) site.push({ x: goal.x, y: goal.y, z: goal.z, yaw: eye - 0.42, size: Math.max(1.7, away * 0.0066) * smooth(0, 1, grown.get(goal.id) ?? 0), tint: WASH[tint], seed: 0.3 })
+      const wish = goal.id === pending ? 1.3 : pending ? 0.62 * crowd : goal.id === focus ? 1.3 : crowd
       const was = grown.get(goal.id) ?? 0
       const now = was + (wish - was) * (1 - Math.exp(-dt * 13))
       grown.set(goal.id, now)
       const size = Math.max(0.35, away * 0.0082) * now
-      flags.push({ x: goal.x, y: goal.y - 0.1, z: goal.z, yaw: 0, size, tint: CHALK, seed: (goal.x * 0.013 + goal.z * 0.017) % 1 < 0 ? 0.4 : (goal.x * 0.013 + goal.z * 0.017) % 1 })
+      if (!(goal.id === pending && goal.yaw === undefined)) flags.push({ x: goal.x, y: goal.y - 0.1, z: goal.z, yaw: eye, size, tint: dyed(tint), seed: (goal.x * 0.013 + goal.z * 0.017) % 1 < 0 ? 0.4 : (goal.x * 0.013 + goal.z * 0.017) % 1 })
     }
     for (const goal of goals) {
       if (goal.hex) continue
+      if (goal.id === pending && goal.yaw === undefined) continue
       const now = grown.get(goal.id) ?? 0
       const strength = goal.id === focus ? 1 : pending ? 0.35 : 0.86
       const away = camera.position.distanceTo(probe.set(goal.x, goal.y, goal.z))
       const wide = goal.yaw === undefined ? Math.max(5, Math.min(24, away * 0.04)) * now : Math.max(4.4, Math.min(12, away * 0.021)) * now
       rings.push({ x: goal.x, y: goal.y + 0.35, z: goal.z, yaw: goal.yaw ?? 0, wide, long: goal.yaw === undefined ? wide : 38, solid: 1, strength: strength * Math.min(1, now * 1.5), tint: BLOSSOM[tint] })
+    }
+    for (const goal of goals) {
+      if (!goal.hex) continue
+      const wish = goal.id === focus ? 1.5 : focus ? 0.8 : 1
+      const was = grown.get(goal.id) ?? 0
+      const now = was + (wish - was) * (1 - Math.exp(-dt * 10))
+      grown.set(goal.id, now)
+      const x = goal.x + METRES * 0.42
+      const z = goal.z - METRES * 0.16
+      const ground = heightAt(x, z)
+      flags.push({ x, y: ground - 0.1, z, yaw: eye, size: camera.position.distanceTo(probe.set(x, ground, z)) * 0.0052 * now, tint: dyed(tint), seed: Math.abs(goal.x * 0.013 + goal.z * 0.017) % 1 })
     }
     if (!goals.length) grown.clear()
     const winner = props.game.phase === 'game-over' ? props.game.winnerId : undefined
@@ -253,24 +274,25 @@ export const createPlay = (air: Air, things: Things, giant: Giant, camera: THREE
           const x = yard.x + Math.cos(turn) * 13
           const z = yard.z + Math.sin(turn) * 13
           const up = smooth(0, 0.35, party * 1.6 - index * 0.07 - pole * 0.02)
-          if (up > 0) flags.push({ x, y: heightAt(x, z) - 0.1, z, yaw: 0, size: Math.max(0.8, camera.position.distanceTo(probe.set(x, 20, z)) * 0.0068) * up, tint: BLOSSOM[color], seed: (pole * 0.17 + index * 0.31) % 1 })
+          if (up > 0) flags.push({ x, y: heightAt(x, z) - 0.1, z, yaw: 0, size: Math.max(0.8, camera.position.distanceTo(probe.set(x, 20, z)) * 0.0068) * up, tint: dyed(color), seed: (pole * 0.17 + index * 0.31) % 1 })
         }
         if (index < POOLS) air.uPool.value[index].set(yard.x, yard.z, 74, smooth(0, 0.8, party))
       })
     } else party = 0
+    framed.fill(site)
     stakes.fill(flags)
     marks.fill(rings)
 
     if (sunny) {
       const age = clock - sunny.at
       const strength = age < 0 ? 0 : smooth(0, 0.45, age) * (1 - smooth(sunny.long - 1.5, sunny.long, age))
-      sunny.spots.forEach((spot, index) => air.uPool.value[index].set(spot.x, spot.z, 66, strength))
+      sunny.spots.forEach((spot, index) => air.uPool.value[index].set(spot.x, spot.z, 72, strength * 1.55))
       for (let index = sunny.spots.length; index < POOLS; index += 1) air.uPool.value[index].w = 0
       storm += ((age < 0 ? 0.6 : strength) - storm) * (1 - Math.exp(-dt * 5))
       if (age > sunny.long) { sunny = undefined; for (const pool of air.uPool.value) pool.w = 0 }
     } else storm += ((props.game.phase === 'move-robber' ? 0.7 : 0) - storm) * (1 - Math.exp(-dt * 3))
     hush += ((sunny && clock > sunny.at ? 1 - smooth(sunny.long - 1.3, sunny.long, clock - sunny.at) : 0) - hush) * (1 - Math.exp(-dt * 6))
-    air.uHush.value = hush
+    air.uHush.value = hush * 1.28
     air.uCloud.value = (0.56 + 0.40 * storm) * (1 - 0.8 * party)
 
     const lists: Record<Resource, Stand[]> = { grain: [], wool: [], lumber: [], brick: [], ore: [] }
@@ -313,14 +335,20 @@ export const createPlay = (air: Air, things: Things, giant: Giant, camera: THREE
       pace += dt * 5.6 * moving
       if (t >= 1) walk = undefined
     }
-    pose(moving ? pace : reduced ? 0.6 : 0.6 + Math.sin(clock * 0.5) * 0.06, lean)
-    const lift = robbing && !reduced ? 0.06 * Math.sin(clock * 3) : 0
+    pose(moving ? pace : robbing ? -1.35 + (reduced ? 0 : Math.sin(clock * 0.9) * 0.16) : reduced ? 0.6 : 0.6 + Math.sin(clock * 0.5) * 0.06, lean)
     const spot = carried ?? undefined
-    giant.uGiant.value.set(spot ? spot.x : robberAt.x, spot ? spot.z : robberAt.y, 64 * (1 + lift + (spot ? 0.12 : 0)), 1)
+    const upright = robbing || moving || spot ? 1 : 0
+    risen += (upright - risen) * (1 - Math.exp(-dt * (reduced ? 30 : upright ? 7 : 3)))
+    const sx = spot ? spot.x : robberAt.x
+    const sz = spot ? spot.z : robberAt.y
+    giant.uGiant.value.set(sx, sz, 66, 1 - smooth(0, 0.7, risen))
+    const near = camera.position.distanceTo(probe.set(sx, 30, sz))
+    const hop = moving && !reduced ? Math.abs(Math.sin(pace)) * 3 : robbing && !reduced ? Math.sin(clock * 2) * 0.8 : 0
+    strider.put(sx, heightAt(sx, sz) + hop, sz, Math.max(46, Math.min(112, near * 0.132)) * (0.55 + 0.45 * smooth(0, 1, risen)) * (spot ? 1.1 : 1), Math.atan2(camera.position.x - sx, camera.position.z - sz), smooth(0.05, 0.8, risen))
     const dark = candidate ? centre(candidate) : centre(robberHex)
     if (dark) {
       const same = Math.hypot(air.uGloom.value.x - dark.x, air.uGloom.value.y - dark.z) < 2
-      const wish = same && !moving ? (candidate && candidate !== robberHex ? 0.62 : 0.8) : 0
+      const wish = same && !moving ? (candidate && candidate !== robberHex ? 0.64 : 0.8) : 0
       gloom += (wish - gloom) * (1 - Math.exp(-dt * (candidate ? 12 : 5)))
       if (!same && gloom < 0.06) air.uGloom.value.set(dark.x, dark.z, METRES * 0.866, 0)
       air.uGloom.value.w = gloom

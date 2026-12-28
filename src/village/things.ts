@@ -917,10 +917,41 @@ export const boat = () => {
   ])
 }
 
+const streamer = () => {
+  const cloth = new THREE.BoxGeometry(5.6, 1.7, 0.03, 22, 2, 1)
+  const at = cloth.getAttribute('position')
+  for (let index = 0; index < at.count; index += 1) {
+    const along = (at.getX(index) + 2.8) / 5.6
+    at.setY(index, at.getY(index) * (1 - 0.52 * along) - 0.22 * along + 0.18 * Math.sin(along * 6.2))
+    at.setZ(index, at.getZ(index) + 0.34 * Math.sin(along * 7.4) * along)
+  }
+  cloth.computeVertexNormals()
+  return place(cloth, 2.9, 6.1, 0)
+}
+
 export const stake = () => bind([
-  { geometry: rod(0.15, 7.2, 0, 3.5, 0, 0, 0, 0, 0.11), tone: [0.66, 0.50, 0.30] },
-  { geometry: ball(0.24, 0.24, 0.24, 0, 7.2, 0, 8), slot: 'tint' },
-  { geometry: place(new THREE.BoxGeometry(4.2, 1.55, 0.03, 18, 2, 1), 2.15, 6.1, 0), slot: 'cloth', tone: [-1, 0, 0], limb: 8, joint: [0, 6.1, 0] },
+  { geometry: rod(0.20, 7.4, 0, 3.6, 0, 0, 0, 0, 0.15), tone: [0.52, 0.36, 0.20] },
+  { geometry: ball(0.26, 0.26, 0.26, 0, 7.3, 0, 8), tone: [0.52, 0.36, 0.20] },
+  { geometry: streamer(), slot: 'cloth', tone: [-1, 0, 0], limb: 8, joint: [0, 6.1, 0] },
+])
+
+const beam = (a: Vec, b: Vec, r = 0.13): Piece => ({ geometry: tube(a, b, r, r, 6, false), tone: [0.62, 0.43, 0.23] })
+const poles = (a: Vec, b: Vec): Piece => ({ geometry: tube(a, b, 0.055, 0.055, 6, false), tone: STEEL })
+export const framing = () => bind([
+  { geometry: box(9.4, 0.3, 6.6, 0, 0.15, 0), tone: [0.74, 0.70, 0.62] },
+  ...[-4.4, -1.5, 1.5, 4.4].flatMap((x): Piece[] => [
+    beam([x, 0.2, -3], [x, 3.4, -3]), beam([x, 0.2, 3], [x, 3.4, 3]),
+    beam([x, 3.4, -3.4], [x, 6.6, 0]), beam([x, 3.4, 3.4], [x, 6.6, 0]), beam([x, 3.4, -3], [x, 3.4, 3], 0.11),
+  ]),
+  ...[-3, 0, 3].map((z) => beam([-4.6, z ? 3.4 : 6.6, z], [4.6, z ? 3.4 : 6.6, z], 0.15)),
+  beam([-4.4, 0.4, 3], [-1.5, 3.2, 3], 0.09), beam([4.4, 0.4, 3], [1.5, 3.2, 3], 0.09),
+  { geometry: box(3.0, 1.5, 0.26, -2.95, 0.95, 3), slot: 'tint' }, { geometry: box(2.9, 1.1, 0.26, 2.95, 0.75, 3), slot: 'tint' },
+  { geometry: box(0.26, 1.9, 5.8, 4.4, 1.15, 0), slot: 'tint' }, { geometry: box(0.26, 1.3, 5.8, -4.4, 0.85, 0), slot: 'tint' },
+  ...[-5.2, -1.7, 1.7, 5.2].flatMap((x): Piece[] => [poles([x, 0, 4.1], [x, 5.4, 4.1]), poles([x, 0, 5.1], [x, 5.4, 5.1])]),
+  ...[2.2, 4.4].flatMap((y): Piece[] => [poles([-5.4, y, 4.1], [5.4, y, 4.1]), poles([-5.4, y, 5.1], [5.4, y, 5.1])]),
+  { geometry: box(10.6, 0.1, 0.95, 0, 2.3, 4.6), tone: OAK },
+  { geometry: place(new THREE.BoxGeometry(1.9, 1.1, 0.03, 10, 2, 1), 0.98, 8.3, 0), slot: 'cloth', tone: [-1, 0, 0], limb: 8, joint: [0, 8.3, 0] },
+  beam([0, 6.5, 0], [0, 9.0, 0], 0.07),
 ])
 
 export const roller = () => bind([
