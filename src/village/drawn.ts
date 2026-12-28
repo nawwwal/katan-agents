@@ -139,7 +139,7 @@ vec3 drawnLight(vec3 albedo, vec3 n, float ao, float soft, float through, float 
   float ndl = dot(n, uSun);
   float wrap = (ndl + soft + through * 0.12) / (1.0 + soft);
   float lit = cutAt(0.13, wrap) * cutAt(0.5, shadow) * cutAt(0.24, ao);
-  float full = cutAt(0.46, wrap);
+  float full = cutAt(0.33, wrap);
   float open = mix(0.62, 1.0, cutAt(0.74, sunny));
   float nook = mix(0.68, 1.0, cutAt(0.58, ao));
   vec3 warm = vec3(3.10, 2.20, 1.36);

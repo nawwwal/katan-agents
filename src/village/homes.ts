@@ -236,6 +236,9 @@ void main() {
     vec3 coat = part == 10 ? vec3(0.840, 0.825, 0.775) : vWash;
     float pale = smoothstep(0.42, 0.74, lum(coat)) * close;
     lime = mix(lime, max(coat * 0.86 + (lime - coat) * 1.4, vec3(0.05)), pale);
+#if DRAWN
+    lime = coat * mix(1.0, 0.86, cutAt(0.60, texture2D(uNoise, vec2(q.x * 0.10, q.y * 0.34)).g)) * mix(1.0, 0.74, damp);
+#endif
     c = lime * mix(0.62, 1.0, smoothstep(0.35, 0.85, vAo));
 #ifndef PHONE
     relief = (texture2D(uPlasterN, q / ${metres('plaster')}).rg * 2.0 - 1.0) * 0.55 * detail;
