@@ -438,7 +438,7 @@ void main() {
       vec3 toward = cameraPosition - vWorld;
       float edgeways = abs(dot(normalize(cross(dFdx(vWorld), dFdy(vWorld))), normalize(toward)));
       float close = step(0.5, vLook.w) * (1.0 - smoothstep(14.0, 30.0, length(toward)));
-      if (edgeways < 0.24 * close) discard;
+      if (edgeways < 0.24 * max(close, 1.0 - smoothstep(16.0, 34.0, length(toward)))) discard;
       if (uSprayed > 0.5) {
         vec4 spray = texture2D(uSprays, vSpray.xy);
         grown = clamp(spray.rgb / uSprayMean[int(vSpray.z + 0.5)], 0.0, 2.6);
