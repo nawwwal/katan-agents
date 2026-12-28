@@ -1207,7 +1207,11 @@ export const stone = () => bind([boulder(0.46, 0.50, 0.36, -0.04, 0.22, 0, 1), b
 
 export const walling = () => {
   const roll = seeded('walling')
-  const pieces: Piece[] = [{ geometry: new THREE.CylinderGeometry(0.235, 0.33, 0.9, 4, 1, true, Math.PI / 4).rotateY(Math.PI / 2).toNonIndexed().scale(1, 1, 4.6).translate(0, 0.12, 0), slot: 'wall', shade: own }]
+  const body = new THREE.CylinderGeometry(0.235, 0.33, 0.9, 4, 1, true, Math.PI / 4).rotateY(Math.PI / 2).toNonIndexed().translate(0, 0.12, 0)
+  const along = body.getAttribute('position')
+  for (let index = 0; index < along.count; index += 1) along.setZ(index, Math.sign(along.getZ(index)) * 1.12)
+  body.computeVertexNormals()
+  const pieces: Piece[] = [{ geometry: body, slot: 'wall', shade: own }]
   for (let at = -1.06; at < 1.02;) {
     const thick = 0.10 + roll() * 0.07
     pieces.push({ ...boulder(0.19 + roll() * 0.03, 0.12 + roll() * 0.035, thick * 0.62, (roll() - 0.5) * 0.03, 0.62, at + thick / 2, Math.floor(roll() * 9)), slot: 'wall', shade: own })
@@ -1560,7 +1564,8 @@ void main() {
     n = normalize(n + (grit - 0.5) * 0.7 + (wide - 0.5) * 0.4);
     soft = 0.1;
   } else if (slot == 12) {
-    vec2 at = vec2(abs(n.x) > abs(n.z) ? vTone.z : vTone.x, vTone.y + (n.y > 0.7 ? vTone.x : 0.0)) + vec2(floor(vSeed * 9.0) * 1.37, 0.0);
+    vec3 facet = abs(cross(dFdx(vTone), dFdy(vTone)));
+    vec2 at = vec2(facet.x > facet.z ? vTone.z : vTone.x, vTone.y + (n.y > 0.7 ? vTone.x : 0.0)) + vec2(floor(vSeed * 9.0) * 1.37, 0.0);
     c = rubble(at, n);
     float moss = texture2D(uNoise, at * 0.31 + vSeed).b;
     c *= mix(vec3(1.0), vec3(0.74, 0.86, 0.48), smoothstep(0.52, 0.68, moss) * 0.42);
