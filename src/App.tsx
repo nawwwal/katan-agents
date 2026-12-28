@@ -63,7 +63,7 @@ const uiPreviewStage = (): UiPreviewStage | undefined => {
 }
 
 const buildUiPreview = (stage: UiPreviewStage) => {
-  let state = createGame({ seed: 28, controllers: ['human', 'agent', 'agent'], names: ['Wren', 'Marlow', 'Ansel'] })
+  let state = createGame({ seed: 28, privateRandomSeed: 7, controllers: ['human', 'agent', 'agent'], names: ['Wren', 'Marlow', 'Ansel'] })
   // The densest legal set in the game: a fresh board offers the first seat all
   // fifty corners at once. It is the state the marker language is hardest in,
   // and the one a hit-area regression would show up in first, so it gets to be
@@ -71,7 +71,7 @@ const buildUiPreview = (stage: UiPreviewStage) => {
   if (stage === 'crowd') {
     let tick = 0
     const random = () => { tick += 1; return ((tick * 9301 + 49297) % 233280) / 233280 }
-    state = createGame({ seed: 77, controllers: ['human', 'agent', 'agent', 'agent'], names: ['Wren', 'Marlow', 'Ansel', 'Ivo'] })
+    state = createGame({ seed: 77, privateRandomSeed: 7, controllers: ['human', 'agent', 'agent', 'agent'], names: ['Wren', 'Marlow', 'Ansel', 'Ivo'] })
     for (let turn = 0; turn < 420 && state.phase !== 'game-over'; turn += 1) {
       const seat = currentActorId(state)
       const choice = seat ? chooseSimulationAction(getPlayerView(state, seat)) : undefined
