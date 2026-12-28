@@ -12,6 +12,24 @@ npm run qa -- --tier2 # browser only
 npm run qa:visual     # tier 3, one contact sheet
 ```
 
+Tiers 2 and 3 were written for the tabletop board and have not been moved to the village.
+They look for markers and a fiber scene that no longer exist, so expect them to fail until
+they are rewritten. Tier 1 is current.
+
+## Playing by hand
+
+A game needs three people. To fill the other seats with test players:
+
+```bash
+npm run rooms              # the room server
+npm run dev                # the site
+npm run mates -- ROOMCODE  # seats Marlow and Ansel, who play until you press Ctrl+C
+```
+
+Open a room in the browser first and use the code it shows. For a table of four, add `3`
+after the code. `?ui=match`, `?ui=crowd`, `?ui=robbed` and the other stages in `App.tsx`
+open a finished board without a game.
+
 ## Tier 1 — free, in memory, no browser
 
 **Every rules or state question.** The engine is a pure reducer, so a thousand matches
