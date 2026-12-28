@@ -4,7 +4,7 @@ import { visibleScore } from '../game/room'
 import type { AgentStatus, DevelopmentCard, GameAction, GameDisplayState, Resource, Resources } from '../game/types'
 import { emptyResources } from '../game/types'
 import type { DialogName } from './Hud'
-import { Goods, Pennant, Place, Slab, Still, Tag } from './Slate'
+import { Goods, Pennant, Place, Rope, Slab, Still, Tag } from './Slate'
 import { TradeResponse, TradeTable } from './Trade'
 import { BUILD_COSTS, DEVELOPMENT_ART, DEVELOPMENT_CARDS, DEVELOPMENT_NAME, DEVELOPMENT_SHORT, describeResources, inVillageWords, resourceTotal } from './gameVisuals'
 
@@ -136,7 +136,7 @@ function VictoryDialog({ game, humanId }: Pick<DialogProps, 'game' | 'humanId'>)
   const winner = game.players.find((player) => player.id === game.winnerId)
   if (seen) return null
   return <Place title="The game is over" closeLabel="Look around" onClose={() => setSeen(true)}>
-    <div className="pennants">{winner ? <Pennant color={winner.color}>{winner.id === humanId ? 'You win' : `${winner.name} wins`}</Pennant> : null}</div>
+    <Rope>{winner ? <li><Pennant color={winner.color}>{winner.id === humanId ? 'You win' : `${winner.name} wins`}</Pennant></li> : null}</Rope>
     <Slab className="between"><p>{winner ? visibleScore(game, winner.id) : 10} points.</p></Slab>
   </Place>
 }

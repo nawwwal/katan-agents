@@ -19,11 +19,11 @@ export type BedLayout = {
 export const bedLayout = (width: number, height: number): BedLayout => {
   const phone = width < 760
   if (phone) {
-    const goods = width * 0.60
+    const goods = width * 0.64
     const flag = Math.min(76, (width - 112) / 4.4)
     return {
-      phone, lip: 78, floor: 30, high: 158, left: 10, right: width - 14, first: 16, goods, pitch: (count) => Math.min(84, goods / Math.max(1, count)),
-      slate: { left: 14, width: width - 28, bottom: 112 }, dice: width - 104, die: 25, bell: width - 40, bellSize: 1.05,
+      phone, lip: 78, floor: 34, high: 168, left: 10, right: width - 14, first: 16, goods, pitch: (count) => Math.min(84, goods / Math.max(1, count)),
+      slate: { left: 14, width: width - 28, bottom: 118 }, dice: width - 100, die: 24, bell: width - 34, bellSize: 1.15,
       flags: { width: flag, height: flag * 1.0, gap: flag * 0.14, left: 10, top: 10 },
     }
   }
@@ -793,7 +793,7 @@ export const createBed = (world: Air, shell: Element | null) => {
     const calm = news.reduced
     const room = Math.max(0.0001, 1 - clear)
     const stops = pileStops(layout, news.counts)
-    const unit = (layout.pitch(Object.keys(stops).length) / PX / 2.55) * room
+    const unit = (layout.pitch(Object.keys(stops).length) / PX / (layout.phone ? 1.95 : 2.55)) * room
     for (const resource of ORDER) {
       const spend = news.spend?.[resource] ?? 0
       const wish = stops[resource]

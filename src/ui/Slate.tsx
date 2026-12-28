@@ -16,6 +16,13 @@ export function Pennant({ color, children, off = false }: { color: PlayerColor; 
   return <span className={`prop pennant ${DARK.has(color) && !off ? 'light' : ''} ${off ? 'off' : ''}`} data-prop="banner" data-tint={off ? 'dim' : color} data-cords={2} data-cord={14}>{children}</span>
 }
 
+export function Rope({ children, ...rest }: React.ComponentProps<'ul'>) {
+  return <div className="strung">
+    <i className="prop rope" data-prop="cord" /><i className="prop mast left" data-prop="rail" /><i className="prop mast right" data-prop="rail" />
+    <ul className="pennants" {...rest}>{children}</ul>
+  </div>
+}
+
 export function Tailboard({ acts, children, className = '' }: { acts?: React.ReactNode; children?: React.ReactNode; className?: string }) {
   return <div className={`tailboard ${className}`}>
     <div className="standing"><i className="prop deck" data-prop="deck" />{children}</div>

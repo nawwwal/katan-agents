@@ -114,8 +114,9 @@ void main() {
     float at = abs(fract(vP.y / 1.5) - 0.5);
     float id = fract(sin(plank * 12.98 + seed) * 4375.5);
     c = oak(vP + id * 7.0, 0.0, id) * (0.86 + 0.2 * id);
+    c *= vec3(0.66, 0.55, 0.47);
     if (kind == 4.0) c *= 1.0 - 0.5 * smoothstep(0.47, 0.495, at);
-    if (kind == 9.0) c = oak(vP, 1.0, seed);
+    if (kind == 9.0) c = oak(vP, 1.0, seed) * vec3(0.66, 0.55, 0.47);
     ao = 0.72 + 0.28 * smoothstep(0.0, 0.3, in2);
   } else if (kind == 5.0) {
     float rim = smoothstep(0.10 - px, 0.10 + px, in2) * (1.0 - smoothstep(0.16 - px, 0.16 + px, in2));
@@ -323,14 +324,14 @@ export const createRig = (air: Air, capacity = 150) => {
         put({ kind, x: x * lens(near * COS), y: -(near + far) / 2, z: 0.12, angle: 0, w: w * lens(near * COS) * 1.07, h: near - far, thick: THICK[kind], round: ROUND[kind], press: 0, seed: state.seed, flat, tint: TINT[el.dataset.tint ?? 'plain'] })
         continue
       }
-      const z = rests(box.bottom, box.top, Boolean(el.dataset.behind)) + OFF[kind] + (el.dataset.lift ? Number(el.dataset.lift) : 0)
+      const z = (pane ? rests(pane.bottom, pane.top, false) + THICK.plank : rests(box.bottom, box.top, Boolean(el.dataset.behind))) + OFF[kind] + (el.dataset.lift ? Number(el.dataset.lift) : 0)
       put({ kind, x, y, z: z + state.lift, angle: -angle, w, h, thick: THICK[kind], round: ROUND[kind], press: off ? -1.6 : state.press, seed: state.seed, flat, mute: el.dataset.shade === 'none', tint: off ? asleep(el.dataset.tint ?? 'dim') : TINT[el.dataset.tint ?? 'plain'] })
       if (el.dataset.frame) {
         const bar = Math.min(0.95, w * 0.05)
         const wood = { kind: 'plank' as const, angle: 0, thick: 0.9, round: 0.12, press: 0, flat: false, tint: TINT.plain }
         for (const side of [-1, 1]) {
-          put({ ...wood, x, y: y + side * (h / 2 + bar / 2), z: z + 0.28, w: w + bar * 2, h: bar, seed: state.seed + side * 0.2 })
-          put({ ...wood, x: x + side * (w / 2 + bar / 2), y, z: z + 0.22, w: bar, h: h + 0.1, seed: state.seed + 0.1 + side * 0.2 })
+          put({ ...wood, x, y: y + side * (h / 2 + bar / 2 - 0.22), z: z + 0.28, w: w + bar * 2 - 0.44, h: bar, seed: state.seed + side * 0.2 })
+          put({ ...wood, x: x + side * (w / 2 + bar / 2 - 0.22), y, z: z + 0.22, w: bar, h: h + 0.1, seed: state.seed + 0.1 + side * 0.2 })
         }
       }
       const cords = Number(el.dataset.cords ?? (kind === 'tag' ? 1 : 0))

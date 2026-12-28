@@ -4,7 +4,7 @@ import { visibleScore } from '../game/room'
 import type { BoardConstraint, BoardOptions, DesertPlacement, GameDisplayState, HarborLayout, PlayerColor } from '../game/types'
 import type { RoomView } from '../game/room'
 import type { RoomConnectionState } from '../game/useGame'
-import { Pennant, Slab, Still, Tag, Tailboard } from './Slate'
+import { Pennant, Rope, Slab, Still, Tag, Tailboard } from './Slate'
 
 export type JourneyStage = 'title' | 'create' | 'join' | 'reconnecting' | 'lobby' | 'introduction' | 'match' | 'summary'
 
@@ -189,10 +189,10 @@ export function Journey(props: JourneyProps) {
         <Tag onClick={() => copy('agent', invite)} title="Paste into Claude, Codex, Cursor or any agent that speaks MCP">{copied === 'agent' ? 'Copied' : 'Copy for an agent'}</Tag>
         <Tag onClick={onBack}>Leave</Tag>
       </>}>
-        <ul className="pennants" aria-label="Seats">{Array.from({ length: room.seatsTotal }, (_, index) => {
+        <Rope aria-label="Seats">{Array.from({ length: room.seatsTotal }, (_, index) => {
           const seat = room.seats[index]
           return <li key={index}><Pennant color={COLORS[index]} off={!seat}>{seat ? <>{seat.name}<small>{[seat.id === room.viewerPlayerId ? 'you' : seat.controller === 'agent' ? 'agent' : '', seat.isHost ? 'host' : ''].filter(Boolean).join(', ')}</small></> : 'Open'}</Pennant></li>
-        })}</ul>
+        })}</Rope>
         <Still name="churn" />
         <Slab className="coded" framed>
           <button type="button" className="code" onClick={() => copy('code', room.code)} aria-label={`Room code ${room.code}. Copy it`}><strong data-testid="room-code">{room.code}</strong></button>
@@ -209,7 +209,7 @@ export function Journey(props: JourneyProps) {
   const order = game.setupOrder.slice(0, game.players.length).map((index) => game.players[index])
   return <Scene name="introduction" title="First to 10 points wins">
     <Tailboard acts={<Tag cords={2} className="big" onClick={onEnter}>Move in</Tag>}>
-      <ol className="pennants" aria-label="Turn order">{order.map((player, index) => <li key={player.id}><Pennant color={player.color}><b>{index + 1}</b> {player.id === viewerPlayerId ? 'You' : player.name}</Pennant></li>)}</ol>
+      <Rope aria-label="Turn order">{order.map((player, index) => <li key={player.id}><Pennant color={player.color}><b>{index + 1}</b> {player.id === viewerPlayerId ? 'You' : player.name}</Pennant></li>)}</Rope>
       <Slab title="First to 10 points wins">
         <p>Everyone places two houses, each with a road. The order turns round after the first lap, so the last player goes twice. Your second house brings one good from every field it touches.</p>
       </Slab>
