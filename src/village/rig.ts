@@ -6,7 +6,7 @@ import type { Stand } from './things'
 
 const KINDS = ['tag', 'slate', 'cloth', 'sheet', 'plank', 'finger', 'cord', 'peg', 'banner', 'rail', 'panel'] as const
 type Kind = (typeof KINDS)[number]
-type Piece = { kind: Kind; x: number; y: number; z: number; angle: number; w: number; h: number; thick: number; round: number; press: number; seed: number; flat: boolean; tint: [number, number, number] }
+type Piece = { kind: Kind; x: number; y: number; z: number; angle: number; w: number; h: number; thick: number; round: number; press: number; seed: number; flat: boolean; mute?: boolean; tint: [number, number, number] }
 type Life = { control: HTMLElement;  angle: number; spin: number; press: number; lift: number; x: number; y: number; seen: number; seed: number }
 
 const TINT: Record<string, [number, number, number]> = {
@@ -61,6 +61,9 @@ void main() {
   vNormalW = iLook.w > 0.5 ? vec3(n.x, n.z, -n.y) : vec3(n.x, n.y * uTilt.y + n.z * uTilt.x, -n.y * uTilt.x + n.z * uTilt.y);
   vWorld = world;
   gl_Position = projectionMatrix * viewMatrix * vec4(world, 1.0);
+#ifdef DEPTH_ONLY
+  if (iLook.w < -0.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+#endif
 }`
 
 const FRAGMENT = `
@@ -210,7 +213,7 @@ export const createRig = (air: Air, tilt: { sin: number; cos: number }, px: numb
     if (count >= capacity) return
     pos.setXYZW(count, piece.x, piece.y, piece.z, piece.angle)
     size.setXYZW(count, piece.w, piece.h, piece.thick, Math.min(piece.round, piece.w / 2, piece.h / 2))
-    looks.setXYZW(count, KINDS.indexOf(piece.kind), piece.press, piece.seed, piece.flat ? 1 : 0)
+    looks.setXYZW(count, KINDS.indexOf(piece.kind), piece.press, piece.seed, piece.flat ? 1 : piece.mute ? -1 : 0)
     tint.setXYZ(count, ...piece.tint)
     count += 1
   }
@@ -244,7 +247,7 @@ export const createRig = (air: Air, tilt: { sin: number; cos: number }, px: numb
     for (let index = 0; index < found.length; index += 1) {
       const el = found[index] as HTMLElement
       const name = el.dataset.prop ?? 'tag'
-      if (el.dataset.fleeting && !el.checkVisibility({ visibilityProperty: true })) continue
+      if (!el.checkVisibility(el.dataset.fleeting ? { visibilityProperty: true } : undefined)) continue
       const box = el.getBoundingClientRect()
       if (!box.width || box.right < -200 || box.left > frame.width + 200 || box.top > frame.height + 200 || box.bottom < -300) continue
       if (under?.contains(el)) continue
@@ -297,7 +300,7 @@ export const createRig = (air: Air, tilt: { sin: number; cos: number }, px: numb
       const x = across(cx)
       const y = up(cy)
       const z = DEEP[kind] + (el.dataset.lift ? Number(el.dataset.lift) : 0)
-      put({ kind, x, y, z: flat ? 0.14 : z + state.lift, angle: -angle, w, h, thick: THICK[kind], round: ROUND[kind], press: off ? -1.6 : state.press, seed: state.seed, flat, tint: off && !el.dataset.tint ? TINT.dim : TINT[el.dataset.tint ?? 'plain'] })
+      put({ kind, x, y, z: flat ? 0.14 : z + state.lift, angle: -angle, w, h, thick: THICK[kind], round: ROUND[kind], press: off ? -1.6 : state.press, seed: state.seed, flat, mute: el.dataset.shade === 'none', tint: off && !el.dataset.tint ? TINT.dim : TINT[el.dataset.tint ?? 'plain'] })
       const cords = Number(el.dataset.cords ?? (kind === 'tag' ? 1 : 0))
       const reach = Number(el.dataset.cord ?? 16) / px
       for (let cord = 0; cord < cords; cord += 1) {

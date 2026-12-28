@@ -1,8 +1,6 @@
 import { CUES, type CueId } from './cues'
 import { RATE, impulse } from './synth'
 
-const BASE = '/assets/audio'
-
 export type SoundBus = 'sfx' | 'ambience' | 'music'
 
 export type SoundId =
@@ -16,75 +14,58 @@ export type SoundId =
   | 'longest-road' | 'largest-army' | 'victory' | 'defeat' | 'music-victory'
   | 'ui-hover' | 'ui-click' | 'ui-click-soft' | 'ui-click-deep'
   | 'ui-open' | 'ui-close' | 'ui-error' | 'turn-start' | 'notify'
-  | 'amb-ocean' | 'amb-island' | 'amb-forest' | 'amb-harbour' | 'amb-tension'
-  | 'music-title' | 'music-match'
-
-export type BedId = Extract<
-  SoundId,
-  'amb-ocean' | 'amb-island' | 'amb-forest' | 'amb-harbour' | 'amb-tension' | 'music-title' | 'music-match'
->
 
 export type SoundSpec = {
-  readonly file: string
   readonly bus: SoundBus
   readonly gain: number
-  readonly loop: boolean
   readonly startle?: boolean
 }
 
-const spec = (id: SoundId, bus: SoundBus, gain: number, loop = false, startle = false): SoundSpec =>
-  ({ file: `${BASE}/${id}.mp3`, bus, gain, loop, startle })
+const spec = (bus: SoundBus, gain: number, startle = false): SoundSpec =>
+  ({ bus, gain, startle })
 
 export const SOUNDS: Readonly<Record<SoundId, SoundSpec>> = {
-  'dice-shake': spec('dice-shake', 'sfx', 0.063),
-  'dice-tumble': spec('dice-tumble', 'sfx', 0.056),
-  'dice-settle': spec('dice-settle', 'sfx', 0.112),
-  'dice-settle-b': spec('dice-settle-b', 'sfx', 0.1),
-  'dice-settle-c': spec('dice-settle-c', 'sfx', 0.141),
-  'dice-settle-d': spec('dice-settle-d', 'sfx', 0.079),
-  'dice-settle-e': spec('dice-settle-e', 'sfx', 0.178),
-  'dice-settle-f': spec('dice-settle-f', 'sfx', 0.2),
-  'dice-settle-g': spec('dice-settle-g', 'sfx', 0.158),
-  'dice-settle-h': spec('dice-settle-h', 'sfx', 0.126),
-  'dice-settle-i': spec('dice-settle-i', 'sfx', 0.089),
-  'place-settlement': spec('place-settlement', 'sfx', 0.2),
-  'place-settlement-alt': spec('place-settlement-alt', 'sfx', 0.2),
-  'place-city': spec('place-city', 'sfx', 0.224),
-  'place-city-alt': spec('place-city-alt', 'sfx', 0.224),
-  'place-road': spec('place-road', 'sfx', 0.141),
-  'place-road-alt': spec('place-road-alt', 'sfx', 0.141),
-  'resource-gain': spec('resource-gain', 'sfx', 0.158),
-  'trade-accept': spec('trade-accept', 'sfx', 0.112),
-  'card-draw': spec('card-draw', 'sfx', 0.071),
-  'dev-card-play': spec('dev-card-play', 'sfx', 0.112),
-  'robber-move': spec('robber-move', 'sfx', 0.251, false, true),
-  'robber-steal': spec('robber-steal', 'sfx', 0.178, false, true),
-  'roll-seven': spec('roll-seven', 'sfx', 0.251, false, true),
-  'longest-road': spec('longest-road', 'sfx', 0.2, false, true),
-  'largest-army': spec('largest-army', 'sfx', 0.2, false, true),
-  victory: spec('victory', 'sfx', 0.251, false, true),
-  defeat: spec('defeat', 'sfx', 0.178),
-  'music-victory': spec('music-victory', 'music', 0.178, false, true),
-  'ui-hover': spec('ui-hover', 'sfx', 0.016),
-  'ui-click': spec('ui-click', 'sfx', 0.056),
-  'ui-click-soft': spec('ui-click-soft', 'sfx', 0.063),
-  'ui-click-deep': spec('ui-click-deep', 'sfx', 0.089),
-  'ui-open': spec('ui-open', 'sfx', 0.032),
-  'ui-close': spec('ui-close', 'sfx', 0.032),
-  'ui-error': spec('ui-error', 'sfx', 0.1),
-  'turn-start': spec('turn-start', 'sfx', 0.112),
-  notify: spec('notify', 'sfx', 0.089),
-  'amb-ocean': spec('amb-ocean', 'ambience', 0.9, true),
-  'amb-island': spec('amb-island', 'ambience', 0.8, true),
-  'amb-forest': spec('amb-forest', 'ambience', 0.7, true),
-  'amb-harbour': spec('amb-harbour', 'ambience', 0.75, true),
-  'amb-tension': spec('amb-tension', 'ambience', 0.8, true),
-  'music-title': spec('music-title', 'music', 0.85, true),
-  'music-match': spec('music-match', 'music', 0.75, true),
+  'dice-shake': spec('sfx', 0.063),
+  'dice-tumble': spec('sfx', 0.056),
+  'dice-settle': spec('sfx', 0.112),
+  'dice-settle-b': spec('sfx', 0.1),
+  'dice-settle-c': spec('sfx', 0.141),
+  'dice-settle-d': spec('sfx', 0.079),
+  'dice-settle-e': spec('sfx', 0.178),
+  'dice-settle-f': spec('sfx', 0.2),
+  'dice-settle-g': spec('sfx', 0.158),
+  'dice-settle-h': spec('sfx', 0.126),
+  'dice-settle-i': spec('sfx', 0.089),
+  'place-settlement': spec('sfx', 0.2),
+  'place-settlement-alt': spec('sfx', 0.2),
+  'place-city': spec('sfx', 0.224),
+  'place-city-alt': spec('sfx', 0.224),
+  'place-road': spec('sfx', 0.141),
+  'place-road-alt': spec('sfx', 0.141),
+  'resource-gain': spec('sfx', 0.158),
+  'trade-accept': spec('sfx', 0.112),
+  'card-draw': spec('sfx', 0.071),
+  'dev-card-play': spec('sfx', 0.112),
+  'robber-move': spec('sfx', 0.251, true),
+  'robber-steal': spec('sfx', 0.178, true),
+  'roll-seven': spec('sfx', 0.251, true),
+  'longest-road': spec('sfx', 0.2, true),
+  'largest-army': spec('sfx', 0.2, true),
+  victory: spec('sfx', 0.251, true),
+  defeat: spec('sfx', 0.178),
+  'music-victory': spec('music', 0.178, true),
+  'ui-hover': spec('sfx', 0.016),
+  'ui-click': spec('sfx', 0.056),
+  'ui-click-soft': spec('sfx', 0.063),
+  'ui-click-deep': spec('sfx', 0.089),
+  'ui-open': spec('sfx', 0.032),
+  'ui-close': spec('sfx', 0.032),
+  'ui-error': spec('sfx', 0.1),
+  'turn-start': spec('sfx', 0.112),
+  notify: spec('sfx', 0.089),
 }
 
 export const SOUND_IDS = Object.keys(SOUNDS) as SoundId[]
-export const BED_IDS = SOUND_IDS.filter((id): id is BedId => SOUNDS[id].loop)
 
 export const ESSENTIAL_SOUNDS: readonly SoundId[] = [
   'ui-hover', 'ui-click', 'ui-click-soft', 'ui-click-deep', 'ui-open', 'ui-close', 'ui-error',

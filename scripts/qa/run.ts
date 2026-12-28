@@ -27,9 +27,6 @@ const TIER_ONE: { name: string; script: string; unit: string }[] = [
   { name: 'simulation', script: 'src/game/simulation.check.ts', unit: 'actions' },
   { name: 'qa-rules', script: 'src/game/qa.check.ts', unit: 'actions' },
   { name: 'assets', script: 'scripts/qa/assets.check.ts', unit: 'files' },
-  { name: 'manifest', script: 'src/scene/loading/manifest.check.ts', unit: 'textures' },
-  { name: 'dice', script: 'src/scene/motion/diceThrow.check.ts', unit: 'throws' },
-  { name: 'sightline', script: 'src/scene/structures/sightline.check.ts', unit: 'cases' },
 ]
 
 /** The largest number a check printed, which is the one worth reporting. */

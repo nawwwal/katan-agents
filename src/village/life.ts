@@ -13,20 +13,22 @@ type Rgb = [number, number, number]
 const NEAR = 85
 const FAR = 112
 const BLOCK = 36
+const CLOSE = 22
 
 type Track = { points: Float32Array; steps: number; length: number }
 type Walker = Mover & { track: Track; cycle: number }
 type Place = { x: number; y: number; z: number; yaw: number; ease: number }
 type Plougher = { x: number; z: number; along: number; pace: number; ring: number; trailer: boolean }
 type Block = Chunk & { x: number; z: number; far: number }
-type Focus = { x: number; z: number }
+type Focus = { x: number; z: number; d?: number; yaw?: number }
 
 const CARRIED = new Set(['walk', 'child', 'dog'])
 
 export type Life = ReturnType<typeof createLife>
 
 export const createLife = (things: Things) => {
-  const people = things.crowd(models.person(), 72)
+  const people = things.crowd(models.person(), 24)
+  const crowdFar = things.crowd(models.personFar(), 64)
   const dogs = things.crowd(models.dog(), 24)
   const cats = things.crowd(models.cat(), 24)
   const bikes = things.crowd(models.bicycle(), 14)
@@ -54,7 +56,9 @@ export const createLife = (things: Things) => {
   let blocks: Block[] = []
   let shown: Block[] = []
   const seen = { x: 1e9, z: 0, near: false }
-  const standing = { people: 0, dogs: 0, cats: 0, washes: 0, bikes: 0, prams: 0, barrows: 0 }
+  const eye = { x: 1e9, z: 1e9 }
+  const seenEye = { x: 1e9, z: 1e9 }
+  const standing = { far: 0, people: 0, dogs: 0, cats: 0, washes: 0, bikes: 0, prams: 0, barrows: 0 }
   const here: Place = { x: 0, y: 0, z: 0, yaw: 0, ease: 0 }
   const beside: Place = { x: 0, y: 0, z: 0, yaw: 0, ease: 0 }
   const vanAt: Place[] = Array.from({ length: 4 }, () => ({ x: 0, y: 0, z: 0, yaw: 0, ease: 0 }))
@@ -174,7 +178,15 @@ export const createLife = (things: Things) => {
 
   const byReach = (left: Block, right: Block) => left.far - right.far
 
+  const look = (focus: Focus | undefined) => {
+    const back = focus?.d ?? 0
+    eye.x = (focus?.x ?? 1e9) + Math.sin(focus?.yaw ?? 0) * back
+    eye.z = (focus?.z ?? 1e9) + Math.cos(focus?.yaw ?? 0) * back
+  }
+
   const refocus = (focus: Focus | undefined, near: boolean) => {
+    seenEye.x = eye.x
+    seenEye.z = eye.z
     seen.near = near
     seen.x = focus?.x ?? 0
     seen.z = focus?.z ?? 0
@@ -189,10 +201,15 @@ export const createLife = (things: Things) => {
     shown.length = count
     shown.sort(byReach)
     furniture.pour(shown, count)
-    standing.people = standing.dogs = standing.cats = standing.washes = 0
+    standing.people = standing.far = standing.dogs = standing.cats = standing.washes = 0
     if (!near || !street) return
-    if (focus) street.souls.sort((left, right) => Math.hypot(left.x - focus.x, left.z - focus.z) - Math.hypot(right.x - focus.x, right.z - focus.z))
-    for (const item of street.souls) if (standing.people < 52 && within(item.x, item.z, NEAR)) people.put(standing.people++, item.x, item.y, item.z, item.yaw, item.size, 0, 0, item.pose, item.wear, item.seed, item.top, item.bottom)
+    if (focus) street.souls.sort((left, right) => Math.hypot(left.x - eye.x, left.z - eye.z) - Math.hypot(right.x - eye.x, right.z - eye.z))
+    for (const item of street.souls) {
+      if (!within(item.x, item.z, NEAR) || standing.people + standing.far >= 52) continue
+      const close = standing.people < 18 && Math.hypot(item.x - eye.x, item.z - eye.z) < CLOSE
+      const crowd = close ? people : crowdFar
+      crowd.put(close ? standing.people++ : standing.far++, item.x, item.y, item.z, item.yaw, item.size, 0, 0, item.pose, item.wear, item.seed, item.top, item.bottom)
+    }
     for (const item of street.beasts) {
       if (!within(item.x, item.z, NEAR)) continue
       if (item.kind === 'dog') dogs.put(standing.dogs++, item.x, item.y, item.z, item.yaw, item.size, 0, 0, item.pose, 0, item.seed)
@@ -238,6 +255,12 @@ export const createLife = (things: Things) => {
 
   const travel = (now: number, focus: Focus | undefined, calm: boolean) => {
     let folk = standing.people
+    let distant = standing.far
+    const dress = (at: Place, size: number, beat: number, stride: number, pose: number, wear: number, seed: number, top: Rgb, bottom: Rgb) => {
+      const close = folk < 24 && Math.hypot(at.x - eye.x, at.z - eye.z) < CLOSE
+      const crowd = close ? people : crowdFar
+      crowd.put(close ? folk++ : distant++, at.x, at.y, at.z, at.yaw, size, beat, stride, pose, wear, seed, top, bottom)
+    }
     let pups = standing.dogs
     let wheels = 0
     let carts = 0
@@ -253,12 +276,12 @@ export const createLife = (things: Things) => {
       const go = calm ? 0 : 1
       const kind = walker.kind
       if (kind === 'cycle' && !calm) {
-        people.put(folk++, here.x, here.y, here.z, here.yaw, walker.size, metres, 1, POSE.cycle, walker.wear & ~models.WEAR.coat, walker.seed, walker.top, walker.bottom)
+        dress(here, walker.size, metres, 1, POSE.cycle, walker.wear & ~models.WEAR.coat, walker.seed, walker.top, walker.bottom)
         bikes.put(wheels++, here.x, here.y, here.z, here.yaw, walker.size, metres, 1, 0, 0, walker.seed, walker.paint)
         continue
       }
       const carried = CARRIED.has(kind)
-      people.put(folk++, here.x, here.y, here.z, here.yaw, walker.size, metres * walker.cycle, go, carried ? POSE.stand : POSE.push, walker.wear, walker.seed, walker.top, walker.bottom)
+      dress(here, walker.size, metres * walker.cycle, go, carried ? POSE.stand : POSE.push, walker.wear, walker.seed, walker.top, walker.bottom)
       const c = Math.cos(here.yaw)
       const s = Math.sin(here.yaw)
       if (kind === 'pram' || kind === 'barrow') {
@@ -277,6 +300,7 @@ export const createLife = (things: Things) => {
       }
     }
     people.show(folk)
+    crowdFar.show(distant)
     dogs.show(pups)
     bikes.show(wheels)
     prams.show(carts)
@@ -286,7 +310,8 @@ export const createLife = (things: Things) => {
   const step = (now: number, near: boolean, focus?: Focus, calm = false) => {
     if (!land) return
     things.calm(calm)
-    if (near !== seen.near || seen.x === 1e9 || (focus && Math.hypot(focus.x - seen.x, focus.z - seen.z) > 14)) refocus(focus, near)
+    look(focus)
+    if (near !== seen.near || seen.x === 1e9 || (focus && (Math.hypot(focus.x - seen.x, focus.z - seen.z) > 14 || Math.hypot(eye.x - seenEye.x, eye.z - seenEye.z) > 6))) refocus(focus, near)
     const clock = calm ? 0 : now
     for (let index = 0; index < drivers.length; index += 1) {
       const driver = drivers[index]
@@ -297,6 +322,7 @@ export const createLife = (things: Things) => {
     if (near) travel(now, focus, calm)
     else {
       people.show(0)
+      crowdFar.show(0)
       dogs.show(0)
       bikes.show(0)
       prams.show(0)

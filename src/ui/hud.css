@@ -144,6 +144,9 @@
 
 .painted { width: 100%; text-align: center; color: #fbf3e2; font-size: 17px; font-weight: 600; text-shadow: 0 1px 1px rgba(50, 28, 10, .5); }
 .title .deck { height: 74px; }
+.title .standing { padding: 0; }
+.load { display: flex; justify-content: space-around; width: min(1000px, 96%); height: 74px; pointer-events: none; }
+.load i { width: 150px; height: 96px; margin-top: -40px; }
 .title .lip { min-height: 136px; gap: 14px 30px; }
 .chalk-form { display: grid; grid-auto-flow: column; gap: 14px 52px; align-items: start; }
 .chalk-form > div { display: grid; gap: 14px; }

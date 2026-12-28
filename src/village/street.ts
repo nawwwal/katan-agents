@@ -32,11 +32,6 @@ const CATS: Rgb[] = [[0.035, 0.032, 0.032], [0.50, 0.24, 0.07], [0.22, 0.20, 0.1
 const CREAM: Rgb = [0.80, 0.74, 0.58]
 const PLAIN: Rgb = [0.8, 0.8, 0.76]
 
-const REACH: Record<StillKind, [along: number, across: number]> = {
-  van: [2.4, 0.95], car: [2.0, 0.9], bins: [0.75, 0.42], postbox: [0.32, 0.32], board: [0.8, 0.2], pole: [0.2, 0.2], bench: [0.9, 0.34],
-  tubs: [0.55, 0.3], stall: [1.15, 0.5], crates: [0.62, 0.3], bike: [0.9, 0.25], picnic: [0.8, 0.75], cone: [0.18, 0.18], trestle: [0.8, 0.28], pram: [0.6, 0.3], barrow: [0.75, 0.35],
-}
-
 type Roll = () => number
 const pick = <T,>(roll: Roll, list: readonly T[]) => list[Math.floor(roll() * list.length)]
 const shuffled = <T,>(roll: Roll, list: readonly T[]) => {

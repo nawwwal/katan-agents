@@ -26,7 +26,7 @@ never answered in a browser.
 | `check:integrity` | Redaction: no seed, no opponent hand, no private stream |
 | `check:simulation` | 24 complete matches, resource conservation, piece limits |
 | `check:qa-rules` | Turn flow, four trades in one turn, discard-on-seven, robber and victim, determinism and replay, whole-match bookkeeping |
-| `check:qa-assets` | Every sound id, card image and baked texture resolves to a real file |
+| `check:qa-assets` | Every sound id has a synth cue and every card image resolves to a real file |
 | `check:dice-fairness` | The dice are fair |
 | `check:budget` | Bytes per agent decision |
 

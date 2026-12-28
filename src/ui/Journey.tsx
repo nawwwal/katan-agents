@@ -97,7 +97,6 @@ export function Journey(props: JourneyProps) {
             const extras = [game.longestRoad?.playerId === player.id ? 'longest road' : '', game.largestArmy?.playerId === player.id ? 'largest army' : '', player.controller === 'agent' ? 'agent' : ''].filter(Boolean).join(', ')
             return <li key={player.id}><strong>{player.name}</strong><span>{extras}</span><b>{score(player.id)} points</b></li>
           })}</ol>
-          <p className="closing">{game.events.slice(-3).map((event) => event.message).join(' ')}</p>
         </Slab>
       </Tailboard>
     </Scene>
@@ -120,7 +119,9 @@ export function Journey(props: JourneyProps) {
       <Tag cords={2} className="big" onClick={() => onChoose('create')}>New game</Tag>
       <Tag cords={2} className="big" onClick={() => onChoose('join')}>Join a game</Tag>
       <p className="painted">One island for three or four. Bring friends, or your own Claude or Codex.</p>
-    </>} />
+    </>}>
+      <div className="load" aria-hidden="true">{(['grain', 'wool', 'lumber', 'brick', 'ore'] as const).map((resource) => <i key={resource} className="prop" data-prop="good" data-good={resource} data-count={resource === 'grain' ? 6 : 4} />)}</div>
+    </Tailboard>
   </Scene>
 
   if (stage === 'create' || stage === 'join') {

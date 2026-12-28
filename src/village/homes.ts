@@ -149,8 +149,10 @@ void main() {
   if (part == 0 || part == 10) {
     vec3 lime = part == 10 ? vec3(0.84, 0.835, 0.80) : vWash;
     lime *= 0.975 + 0.05 * broad.r;
+    float coat = texture2D(uNoise, q * 0.017 + 0.19).b - 0.5;
+    lime *= 1.0 + coat * vec3(0.11, 0.095, 0.075);
     float grain = lum(texture2D(uPlaster, q / ${metres('plaster')}).rgb) / ${luma(mean('plaster'))};
-    lime *= mix(1.0, clamp(grain, 0.6, 1.4), 0.55 * detail);
+    lime *= mix(1.0, clamp(grain, 0.6, 1.4), 0.4 * detail);
     lime *= 1.0 + (fine.g - 0.5) * 0.07 * (1.0 - detail * 0.5) * close;
     float streak = texture2D(uNoise, vec2(q.x * 0.37, q.y * 0.045)).g;
     lime *= 1.0 - 0.05 * smoothstep(0.58, 0.85, streak) * close;
@@ -161,7 +163,7 @@ void main() {
 #ifndef PHONE
     relief = (texture2D(uPlasterN, q / ${metres('plaster')}).rg * 2.0 - 1.0) * 0.55 * detail;
 #endif
-    bump = (fine - 0.5) * 0.07 + (grit - 0.5) * 0.05 * close;
+    bump = (fine - 0.5) * 0.06 + (grit - 0.5) * 0.025 * close;
   } else if (part == 1 || part == 12) {
     vec2 uv = part == 12 ? vec2(q.x, q.y * 1.3) / 1.9 : q / ${metres('thatch')};
     float reed = lum(mix(texture2D(uThatch, uv).rgb, texture2D(uThatch, uv * vec2(0.77, 0.61) + vec2(0.31, 0.47)).rgb, 0.45)) / ${luma(mean('thatch'))};
@@ -265,10 +267,21 @@ void main() {
     int number = 2 + int(floor(fract(vSeed * 91.7) * 87.0));
     float ink = number < 10 ? digit(p * 1.35, number) : max(digit((p + vec2(0.2, 0.0)) * 1.35, number / 10), digit((p - vec2(0.2, 0.0)) * 1.35, number - (number / 10) * 10));
     c = mix(vec3(0.82, 0.81, 0.76), vec3(0.03, 0.05, 0.08), ink);
+  } else if (part == 15) {
+    c = mix(vec3(0.050, 0.120, 0.030), vec3(0.130, 0.235, 0.055), texture2D(uNoise, q * 2.3).g);
+    soft = 0.5;
+  } else if (part == 16) {
+    bool coral = vWash.r > 2.2 * vWash.g;
+    c = coral ? vec3(0.86, 0.78, 0.66) : fract(vSeed * 13.3) < 0.55 ? vec3(0.62, 0.030, 0.040) : vec3(0.82, 0.30, 0.36);
+    soft = 0.45;
+  } else if (part == 17) {
+    float rings = 0.5 + 0.5 * sin(length(vCoord) * 210.0);
+    c = mix(vec3(0.52, 0.36, 0.19), vec3(0.34, 0.22, 0.11), rings * close);
   } else {
     c = vec3(0.30, 0.23, 0.13);
     glow = vec3(0.42, 0.27, 0.11);
   }
+  if (part == 1 || part == 12 || part == 6) c = mix(c, vWash * (0.62 + 0.4 * lum(c)), uRise * 0.62);
   n = normalize(n + bump * (0.35 + 0.35 * close) + T * relief.x + B * relief.y);
   vec3 lit = light(c, n, ao, soft, 0.0);
   lit = mix(lit, lit + glow, 1.0 - uClay);

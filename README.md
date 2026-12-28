@@ -505,7 +505,8 @@ There is no queue, worker fleet, Postgres database, inbound localhost webhook, b
 
 ~~~text
 src/game/       board generation, types, reducer, room protocol, simulations
-src/scene/      Three.js island, pieces, water, camera, and effects
+src/village/    Three.js island, van table, pieces, weather, and camera
+src/audio/      synthesised cues and ambience
 src/ui/         journey screens, HUD, dialogs, controls, and history
 server/         rooms, Redis CAS, WebSockets, hosted and stdio MCP, checks
 agent-runner/   event-driven Codex and Claude runner plus integration check

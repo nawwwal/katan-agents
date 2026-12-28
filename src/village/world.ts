@@ -252,7 +252,7 @@ export const createWorld = (host: HTMLElement) => {
     table.hint = robberPose().candidateHexId ?? table.hint
     play.step(dt, reducing.matches)
     serve(dt)
-    life.step(air.uTime.value, view.now.d < 240)
+    life.step(air.uTime.value, view.now.d < 240, view.now, reducing.matches)
     if (view.now.d < 240) renderer.shadowMap.needsUpdate = true
     listen(dt)
   }

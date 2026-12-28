@@ -36,7 +36,7 @@ export function Place({ title, onClose, closeLabel = 'Close', acts, className = 
 }
 
 export function Slab({ title, className = '', children }: { title?: string; className?: string; children?: React.ReactNode }) {
-  return <div className={`prop slab ${className}`} data-prop="slate">{title ? <h2>{title}</h2> : null}{children}</div>
+  return <div className={`prop slab ${className}`} data-prop="slate" data-shade={className.includes('between') ? 'none' : undefined}>{title ? <h2>{title}</h2> : null}{children}</div>
 }
 
 export function Goods({ label, tint = 'bright', values, note, canAdd, onAdd, onTake }: {
