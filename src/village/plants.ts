@@ -527,8 +527,8 @@ void main() {
     if (dot(vBloom, vec3(1.0)) > 0.02) c = mix(c, vBloom, uRise * 0.25);
   } else {
     float tint = vLook.y;
-    vec3 deep = vLook.z < 0.5 ? vec3(0.026, 0.062, 0.030) : vec3(0.050, 0.108, 0.026);
-    vec3 crisp = vLook.z < 0.5 ? vec3(0.088, 0.165, 0.058) : mix(vec3(0.205, 0.345, 0.080), vec3(0.115, 0.265, 0.050), step(0.5, vLook.w));
+    vec3 deep = vLook.z < 0.5 ? vec3(0.040, 0.088, 0.034) : vec3(0.050, 0.108, 0.026);
+    vec3 crisp = vLook.z < 0.5 ? vec3(0.128, 0.225, 0.066) * (1.0 + 0.55 * uRise * vTall) : mix(vec3(0.205, 0.345, 0.080), vec3(0.115, 0.265, 0.050), step(0.5, vLook.w));
     bool blooming = dot(vBloom, vec3(1.0)) > 0.02;
     float clump = texture2D(uNoise, vWorld.xz * 0.11 + vWorld.y * 0.07).r;
     if (vInfo.x > 1.5) {

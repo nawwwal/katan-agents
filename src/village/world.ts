@@ -216,7 +216,7 @@ export const createWorld = (host: HTMLElement) => {
         const x = view.eye.x - Math.sin(view.yaw) * ahead + Math.cos(view.yaw) * across
         const z = view.eye.z - Math.cos(view.yaw) * ahead - Math.sin(view.yaw) * across
         const { track, numeral } = ink.read(x, z)
-        if (track > 0.1 || numeral > 0.05 || terrain.land.nearest(x, z).depth < 3 || clearance(village, x, z) < 4) continue
+        if (track > 0.1 || numeral > 0.05 || [5, 10, 15, 20, 25].some((step) => ink.read(x, z - step).numeral > 0.08) || terrain.land.nearest(x, z).depth < 3 || terrain.land.nearest(x, z).plot.tile.id === game.board.robberHexId || clearance(village, x, z) < 4) continue
         stock.pines.push({ x, y: terrain.heightAt(x, z) - 0.1, z, yaw: roll() * 6, size: 0.8 + roll() * 0.5, tint: roll(), leaf: 0, hedge: 0, bloom: [0, 0, 0] })
         stood += 1
       }
@@ -295,6 +295,20 @@ export const createWorld = (host: HTMLElement) => {
     const from = { ...view.goal }
     view.fly(all ? { x: 0, z: 0, d: view.home(), yaw: 0, look: 0 } : { x: (west + east) / 2, z: (north + south) / 2, d, yaw: 0, look: 0 }, 2.6)
     lifted = { from, to: { ...view.goal } }
+  }
+
+  let leaned: { from: Pose; to: Pose } | undefined
+  const lean = () => {
+    const spot = play.pending()
+    if (!spot || spot.hex) {
+      if (leaned && play.goals().length && Math.hypot(view.goal.x - leaned.to.x, view.goal.z - leaned.to.z, view.goal.d - leaned.to.d) < 1) view.fly(leaned.from, 2.4)
+      leaned = undefined
+      return
+    }
+    if (!leaned && view.goal.d < 210) return
+    const from = leaned?.from ?? { ...view.goal }
+    view.fly(view.clear({ x: spot.x, z: spot.z, d: 104, yaw: Math.max(-0.5, Math.min(0.5, spot.x / 700)), look: 0 }), 2.4)
+    leaned = { from, to: { ...view.goal } }
   }
 
   let standing = 0
@@ -539,6 +553,7 @@ export const createWorld = (host: HTMLElement) => {
     const had = play.goals().length
     play.sync(next)
     if (!next.cinematic) overlook(had, next.presentation?.revision !== before?.presentation?.revision)
+    if (next.pendingAction !== before?.pendingAction) lean()
     if (before && (next.presentation?.revision !== before.presentation?.revision || currentActorId(next.game) !== currentActorId(before.game))) stirred = air.uTime.value
     const wait = play.listen(next, [laid])
     if (next.presentation && next.presentation.revision !== before?.presentation?.revision) {
@@ -673,6 +688,7 @@ export const createWorld = (host: HTMLElement) => {
       homes.dispose()
       plants.dispose()
       scans.dispose()
+      play.dispose()
       things.dispose()
       signs.dispose()
       sky.dispose()

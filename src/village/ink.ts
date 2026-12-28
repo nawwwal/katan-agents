@@ -13,16 +13,20 @@ export const numberAt = (land: Land, buildings: Built, plot: Plot) => {
   const wide = NUMERALS[plot.tile.number!].wide * Math.min(high * 0.90, 76 / NUMERALS[plot.tile.number!].wide)
   const home = plot.terrain === 'ore' ? 16 : plot.terrain === 'brick' ? -12 : 3
   const near = Object.entries(buildings).map(([id, built]) => ({ ...vertexPoint(land.board, id), reach: built.type === 'city' ? 45 : 33 })).filter((spot) => Math.hypot(spot.x - plot.x, spot.z - plot.z) < 90)
+  const below = near.some((spot) => spot.z > plot.z + 40 && Math.abs(spot.x - plot.x) < 15)
+  for (const other of land.plots) if (other.terrain === 'ore' && other.z - plot.z > 60 && other.z - plot.z < 130 && Math.abs(other.x - plot.x) < 80) near.push({ x: other.x, z: other.z - 34, reach: 46 })
+  const swing = below ? 0 : 27
   let best = { x: plot.x, z: plot.z + home, wide, high }
   let least = Infinity
-  for (let dx = -27; dx <= 27; dx += 3) for (let dz = plot.terrain === 'ore' ? 4 : -24; dz <= 24; dz += 3) {
+  for (let dx = -swing; dx <= swing; dx += 3) for (let dz = plot.terrain === 'ore' ? 0 : -24; dz <= 24; dz += 3) {
     const x = plot.x + dx
     const z = plot.z + dz
     const inset = Math.min(...[-1, 1].flatMap((side) => [-1, 1].map((end) => land.inside(plot, x + (side * wide) / 2, z + (end * high) / 2))))
     let cost = (dx * dx * 0.8 + (dz - home) ** 2) * 0.3 + Math.max(0, 9 - inset) ** 2 * 5
+    if (plot.terrain === 'ore') cost += Math.max(0, ...[-1, 0, 1].map((side) => land.height(x + (side * wide) / 2, z - high / 2) - land.height(x, z + high / 2) - 14)) ** 2 * 6
     for (const spot of near) {
       const south = spot.z - z
-      const gap = Math.hypot(Math.max(0, Math.abs(spot.x - x) - wide / 2), Math.max(0, south > 0 ? south - high / 2 - 11 : -south - high / 2))
+      const gap = Math.hypot(Math.max(0, Math.abs(spot.x - x) - wide / 2), Math.max(0, south > 0 ? south - high / 2 - 18 : -south - high / 2))
       cost += Math.max(0, spot.reach - gap) ** 2
     }
     if (cost < least) { least = cost; best = { x, z, wide, high } }
@@ -88,13 +92,13 @@ export const createInk = (size: number) => {
         trace(points, 7, '#300000')
         trace(points, 5.8, '#580000')
         trace(points, 3.3, '#d40000')
-        trace(points, 0.55, '#ff0000')
+        trace(points, 0.8, '#ff0000')
         continue
       }
       trace(points, 7, '#260000')
       trace(points, 5.4, '#580000')
       trace(points, 2.7, '#d40000')
-      trace(points, 0.5, '#ff0000')
+      trace(points, 0.65, '#ff0000')
     }
     for (const plot of land.plots) {
       if (plot.terrain !== 'wool' && plot.terrain !== 'ore' && plot.terrain !== 'desert') continue
@@ -148,7 +152,7 @@ export const createInk = (size: number) => {
     }
     if (word) {
       const row = land.plots.filter((plot) => Math.abs(plot.z) < 1).sort((left, right) => left.x - right.x)
-      row.forEach((plot, index) => { const letter = word[index]; if (LETTERS[letter]) cut(written.get(letter)!, LETTERS[letter].wide, plot.x, plot.z + 4, 66) })
+      row.forEach((plot, index) => { const letter = word[index]; if (LETTERS[letter]) cut(written.get(letter)!, LETTERS[letter].wide, plot.x, plot.z + 11, 56) })
     } else for (const plot of land.plots) {
       if (!plot.tile.number) continue
       const spot = numberAt(land, game.buildings, plot)

@@ -80,8 +80,8 @@ varying vec3 vSign;
 varying float vScheme;
 void main() {
   float c = cos(aSpot.w), s = sin(aSpot.w);
-  float size = aHome.z * (1.0 + uRise * 0.72);
-  vec2 base = aHome.xy + (aSpot.xz - aHome.xy) * (1.0 + uRise * 0.34);
+  float size = aHome.z * (1.0 + uRise * 0.92);
+  vec2 base = aHome.xy + (aSpot.xz - aHome.xy) * (1.0 + uRise * 0.40);
   float grown = aBorn < 0.0 ? 1.0 : clamp((uTime - aBorn) / 2.6, 0.0, 1.0);
   grown = 1.0 - pow(1.0 - grown, 3.0);
   vec3 p = position;
@@ -391,7 +391,7 @@ void main() {
     float gap = vPane.w > 0.5 ? vPane.x : 9.0;
     c *= (part == 6 ? 0.86 : 1.0) * (1.0 - 0.30 * (1.0 - smoothstep(0.08, 0.70, gap))) * (1.0 - 0.25 * (vPane.w > 0.5 ? vPane.z : 0.0));
   }
-  if (painted) c = mix(c, mix(vWash, vSign, 0.80) * (0.86 + 0.14 * vAo), smoothstep(0.1, 0.9, uRise) * 0.95);
+  if (painted) c = mix(c, mix(vWash, vSign, 0.92) * 1.06 * (0.86 + 0.14 * vAo), smoothstep(0.1, 0.9, uRise) * 0.95);
   if (part == 1 || part == 9 || part == 12 || part == 13) c = mix(c, lum(c) * vec3(0.62, 0.50, 0.42), 0.8 * uRise);
   n = normalize(n + bump * (0.35 + 0.35 * close) + T * relief.x + B * relief.y);
   vec3 lit = light(c, n, ao, soft, 0.0);

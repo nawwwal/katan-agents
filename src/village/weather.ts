@@ -11,8 +11,9 @@ void main() {
   vec3 rd = normalize(vRay);
   float h = rd.y * sqrt(1.0 - uDip * uDip) + uDip * dot(rd.xz, vAhead);
   float turn = atan(rd.x, -rd.z);
-  vec3 low = airGlow(rd);
-  vec3 c = mix(uBlue, uZenith, smoothstep(0.03, 0.62, h));
+  vec3 air = airGlow(rd);
+  vec3 low = air * vec3(1.15, 1.60, 2.6);
+  vec3 c = mix(uBlue * vec3(0.62, 1.20, 2.7), uZenith * vec3(1.0, 1.45, 2.8), smoothstep(0.03, 0.62, h));
   c = mix(low, c, smoothstep(-0.01, mix(0.17, 0.10, uRise), h));
   float s = max(dot(rd, uSun), 0.0);
   c += vec3(0.22, 0.21, 0.18) * pow(s, 14.0) + vec3(0.34, 0.33, 0.29) * pow(s, 70.0) + vec3(0.75, 0.71, 0.62) * pow(s, 420.0) + vec3(2.4, 2.25, 1.95) * pow(s, 2600.0) + vec3(5.0, 4.7, 4.1) * smoothstep(0.99962, 0.99992, s);
@@ -45,7 +46,7 @@ void main() {
     }
     float a = smoothstep(0.0, 0.22, solid) * smoothstep(-0.02, 0.025, p.y);
     float lit = smoothstep(-0.55, 0.75, dot(round1, normalize(vec3(-0.55, 0.85, 0.25)))) * smoothstep(-0.06, 0.12, p.y);
-    vec3 puffs = mix(mix(uFogCol, uBlue, 0.25) * 0.98, vec3(1.20, 1.17, 1.10), lit);
+    vec3 puffs = mix(mix(uFogCol, uBlue, 0.25) * vec3(1.35, 1.40, 1.75), vec3(2.70, 2.66, 2.60), lit);
     c = mix(c, mix(puffs, low, mix(0.06, 0.30, k)), a * 0.96);
   }
   for (int i = 0; i < 21; i++) {
@@ -63,7 +64,7 @@ void main() {
     float up1 = (h - foot) / 0.012;
     float bluff = smoothstep(0.50, 0.36, up1 + (texture2D(uNoise, vec2(turn * 9.0 + k, 0.15)).r - 0.5) * 1.1);
     vec3 near1 = mix(mix(vec3(0.085, 0.150, 0.060), vec3(0.180, 0.240, 0.090), texture2D(uNoise, vec2(turn * 14.0, h * 60.0)).r), vec3(0.88, 0.88, 0.86), bluff);
-    c = mix(c, mix(mix(near1, low, 0.26), mix(vec3(0.16, 0.30, 0.44), low, 0.34), far1), solid);
+    c = mix(c, mix(mix(near1, air, 0.20), mix(vec3(0.14, 0.29, 0.50), air, 0.28), far1), solid);
   }
   c = mix(c, vec3(0.62, 0.64, 0.66), uClay * 0.9);
   gl_FragColor = vec4(c, 1.0);
@@ -142,7 +143,7 @@ void main() {
   float near = 1.0 - smoothstep(60.0, 420.0, vFar);
   float mid = 1.0 - smoothstep(500.0, 2600.0, vFar);
   vec3 wide2 = texture2D(uNoise, veer * q2 * 0.00071 + w * uTime * 0.0011).rgb;
-  vec2 slope = (a.rb - 0.5) * 0.16 * mid + (chop.gb - 0.5) * 0.34 * mid + (b.gb - 0.5) * 0.05 * mid + (k.gb - 0.5) * 0.36 * near;
+  vec2 slope = (a.rb - 0.5) * 0.16 * mid + (chop.gb - 0.5) * 0.17 * mid + (b.gb - 0.5) * 0.05 * mid + (k.gb - 0.5) * 0.36 * near;
   vec3 n = normalize(vec3(slope.x, 1.0, slope.y));
   vec3 v = normalize(cameraPosition - vWorld);
   float facing = max(dot(n, v), 0.0);
@@ -153,15 +154,16 @@ void main() {
   float sunny = mix(1.0, cloudShade(vWorld), 0.8);
   float ragged = off + (b.r - 0.5) * 22.0 + (a.r - 0.5) * 9.0;
   vec3 body = mix(vec3(0.012, 0.135, 0.350), vec3(0.012, 0.250, 0.420), exp(-max(ragged - 30.0, 0.0) * 0.020));
-  body = mix(body, vec3(0.085, 0.480, 0.520), exp(-max(ragged, 0.0) * 0.050));
+  body = mix(body, vec3(0.070, 0.500, 0.540), exp(-max(ragged, 0.0) * 0.030));
   body *= 0.70 + 0.42 * sunny;
-  body *= 0.92 + 0.16 * wide2.r + (chop.r - 0.5) * 0.34 * mid;
+  body *= 0.92 + 0.16 * wide2.r + (chop.r - 0.5) * 0.13 * mid;
   float shadow = castShadow(vWorld, vec3(0.0, 1.0, 0.0));
   body *= 0.72 + 0.28 * shadow;
   vec3 c = mix(body, sky, f * 0.85);
   float spark = pow(max(dot(r, uSun), 0.0), 260.0) * near;
   float wide = pow(max(dot(r, uSun), 0.0), 18.0);
-  float glint = smoothstep(0.60, 0.72, chop.g * 0.55 + k.r * 0.45) * smoothstep(0.30, -0.85, normalize(q - cameraPosition.xz).x) * mid;
+  float fleck = texture2D(uNoise, vec2(q.x * 0.10, q.y * 0.23) + w * uTime * 0.03).b;
+  float glint = smoothstep(0.62, 0.70, chop.g * 0.35 + fleck * 0.65) * smoothstep(0.30, -0.85, normalize(q - cameraPosition.xz).x) * mid;
   c += uSunCol * (spark * 1.2 + wide * 0.05 + glint * 0.16) * sunny * shadow;
   float beat = off * 0.085 + uTime * 0.16 + (b.r - 0.5) * 4.0;
   float crest = pow(0.5 + 0.5 * sin(beat * 6.28318), 9.0);

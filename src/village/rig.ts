@@ -286,7 +286,7 @@ export const createRig = (air: Air, capacity = 150) => {
         const base = up(box.bottom - (resource === 'lumber' ? 15 : 6) - (amount ? 9 : 4))
         const deck = onDeck(Math.max(0, base))
         const unit = Math.min(box.width / 2.1, box.height / 1.75) / px
-        const wish = amount ? 1.7 : 0.72
+        const wish = amount ? 1.42 : 0.66
         state.lift += (wish + (hot ? 0.14 : 0) - (down ? 0.12 : 0) - state.lift) * (1 - Math.exp(-dt * 16))
         const shown = Math.max(1, Math.min(6, amount))
         const spread = shown > 2 ? 0.66 : shown > 1 ? 0.80 : 1
@@ -294,7 +294,7 @@ export const createRig = (air: Air, capacity = 150) => {
         for (let one = 0; one < shown; one += 1) {
           const [sx, sy, sz] = shown > 1 ? SPOTS[one] : [0, 0, 0.2]
           const s = unit * state.lift * spread
-          goods[resource].push({ x: across(cx) * lens(deck * COS) + sx * s * 1.1, y: 0.1 + sy * s, z: deck + sz * s, yaw: resource === 'lumber' ? 1.1 + one * 0.1 : resource === 'brick' ? 0.12 - one * 0.2 : one * 1.9 + state.seed, size: s * (resource === 'lumber' ? 0.86 : 1), seed: 0.5, tint: off ? [0.5, 0.5, 0.5] : undefined })
+          goods[resource].push({ x: across(cx) * lens(deck * COS) + sx * s * 1.1, y: 0.1 + sy * s, z: deck + sz * s, yaw: resource === 'lumber' ? 1.1 + one * 0.1 : resource === 'brick' ? 0.12 - one * 0.2 : one * 1.9 + state.seed, size: s * (resource === 'lumber' ? 0.86 : resource === 'grain' ? 0.76 : 1), seed: 0.5, tint: off ? [0.5, 0.5, 0.5] : undefined })
         }
         continue
       }
