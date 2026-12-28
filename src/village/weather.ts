@@ -14,7 +14,7 @@ void main() {
   vec3 c = mix(vec3(0.400, 0.665, 0.960), vec3(0.120, 0.330, 0.780), smoothstep(0.04, 0.72, h));
   c = mix(low, c, smoothstep(-0.01, 0.17, h));
   float s = max(dot(rd, uSun), 0.0);
-  c += vec3(0.22, 0.21, 0.18) * pow(s, 14.0) + vec3(6.0, 5.6, 4.8) * smoothstep(0.99955, 0.99985, s);
+  c += vec3(0.22, 0.21, 0.18) * pow(s, 14.0) + vec3(0.34, 0.33, 0.29) * pow(s, 70.0) + vec3(0.75, 0.71, 0.62) * pow(s, 420.0) + vec3(2.4, 2.25, 1.95) * pow(s, 2600.0) + vec3(5.0, 4.7, 4.1) * smoothstep(0.99962, 0.99992, s);
   float up = asin(clamp(h, 0.0, 1.0));
   vec4 cloud = texture2D(uClouds, vec2(turn / 6.2831853 + 0.5 + uTime * 0.00022, sqrt(up / 1.5707963)));
   float thin = 1.0 - smoothstep(0.02, 0.16, h);
