@@ -1,0 +1,16 @@
+{
+  "island": { "concept": "02-island", "url": "/?ui=crowd&look=island" },
+  "rooftops": { "concept": "03-rooftops", "url": "/?ui=crowd&look=rooftops" },
+  "lane": { "concept": "04-lane", "url": "/?ui=crowd&look=lane" },
+  "roll": { "concept": "05-roll", "url": "/?ui=match&look=roll" },
+  "build": { "concept": "06-build", "url": "/?ui=crowd&look=build" },
+  "robber": { "concept": "07-robber", "url": "/?ui=robber" },
+  "town": { "concept": "08-town", "url": "/?ui=crowd&look=town" },
+  "trade": { "concept": "09-trade", "url": "/?ui=trade" },
+  "harbour": { "concept": "10-harbour", "url": "/?ui=crowd&look=harbour" },
+  "win": { "concept": "11-win", "url": "/?ui=summary" },
+  "phone": { "concept": "12-phone", "url": "/?ui=crowd&look=island" },
+  "title": { "concept": "ui-title", "url": "/" },
+  "board": { "concept": "ui-board", "url": "/?ui=rules" },
+  "cards": { "concept": "ui-cards", "url": "/?ui=cards" }
+}

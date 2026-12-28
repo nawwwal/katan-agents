@@ -24,6 +24,7 @@
     "test": "npm run check:board && npm run check:engine && npm run check:integrity && npm run check:rules && npm run check:simulation && npm run check:rooms && npm run check:mcp && npm run check:hosted-mcp && npm run check:budget && npm run check:qa-rules && npm run check:qa-assets && npm run check:invite && npm run check:dice-fairness && npm run check:agent",
     "qa": "tsx scripts/qa/run.ts",
     "mates": "tsx scripts/qa/mates.ts",
+    "look": "python3 scripts/qa/look.py",
     "qa:visual": "tsx scripts/qa/visual.ts",
     "typecheck": "tsc -b",
     "lint": "oxlint src server",
