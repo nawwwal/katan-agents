@@ -43,7 +43,7 @@ export const gardens = (land: Land, heightAt: HeightAt, ink: Ink, game: Pick<Gam
         if (!open(x, z, 0.9, 0.05)) continue
         const slant = (heightAt(x + Math.sin(yaw), z + Math.cos(yaw)) - heightAt(x - Math.sin(yaw), z - Math.cos(yaw))) / 2
         if (Math.abs(slant) > 0.8) continue
-        stock.hedges.push({ x, y: heightAt(x, z) - 0.06, z, yaw, size: 0.92 + roll() * 0.22, tint: 0.35 + roll() * 0.3, leaf: 1.6 + along, hedge: 10 + slant, bloom: petals })
+        stock.hedges.push({ x, y: heightAt(x, z) - 0.06, z, yaw, size: 0.68 + roll() * 0.18, tint: 0.35 + roll() * 0.3, leaf: 1.4, hedge: 10 + slant, bloom: petals })
       }
     }
     for (const side of [-1, 1]) {
