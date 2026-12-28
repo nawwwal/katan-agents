@@ -26,3 +26,5 @@
 .frame .hang:hover:not(:disabled) { transform: rotate(-1.6deg) translateY(3px); }
 .frame .hang:active:not(:disabled) { transform: translateY(6px) scale(.97); }
 @media (prefers-reduced-motion: reduce) { .frame .hang { transition: none; } }
+.place .slab, .journey .slab { padding: 34px 46px; }
+.title .slab { padding: 22px 30px; }
