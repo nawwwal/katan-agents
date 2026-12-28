@@ -190,7 +190,10 @@ void main() {
     face = mix(face, vec3(0.36, 0.36, 0.38), seam * 0.62 * (1.0 - smoothstep(120.0, 500.0, dist) * 0.92));
     float weep = texture2D(uNoise, vec2((q.x - q.y) * 0.05, vWorld.y * 0.006)).g;
     face = mix(face, vec3(0.62, 0.60, 0.50), smoothstep(0.56, 0.78, weep) * mix(0.40, 0.16, uRise));
-    float sod = vWorld.y + torn * 4.5 + (weep - 0.5) * mix(4.0, 7.0, uRise);
+    float lobes = texture2D(uNoise, vec2((q.x - q.y) * 0.019, vWorld.y * 0.012 + 0.3)).r;
+    float cleft = smoothstep(0.50, 0.30, texture2D(uNoise, vec2((q.x - q.y) * 0.034 + 0.2, vWorld.y * 0.009)).g);
+    face *= mix(vec3(1.0), vec3(0.62, 0.68, 0.80), cleft * mix(0.45, 0.85, uRise));
+    float sod = vWorld.y + mix(torn * 4.5 + (weep - 0.5) * 4.0, (lobes - 0.42) * 15.0 + (small - 0.5) * 1.6, uRise);
     face *= 1.0 - 0.34 * smoothstep(31.6, 34.0, sod);
     face = mix(face, turf * 0.90, smoothstep(33.4, 34.2, sod));
   }
