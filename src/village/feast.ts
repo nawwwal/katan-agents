@@ -22,10 +22,10 @@ const SHIRTS: Rgb[] = [[0.70, 0.69, 0.64], [0.06, 0.13, 0.34], [0.05, 0.24, 0.30
 const TROUSERS: Rgb[] = [[0.07, 0.10, 0.19], [0.36, 0.28, 0.19], [0.16, 0.17, 0.19], [0.60, 0.54, 0.44], [0.17, 0.24, 0.36]]
 const SPAN = 2.5
 const SEATS = [-0.84, 0, 0.84]
-const GROWN = 1.6
-const LAWN = { left: -15, right: 26, near: -18, far: 19 }
+const GROWN = 1.75
+const LAWN = { left: -11.5, right: 19.5, near: -13.5, far: 13 }
 const ASIDE = 26
-const AHEAD = 46
+const AHEAD = 41
 
 const at = (geometry: THREE.BufferGeometry, x: number, y: number, z: number, yaw = 0) => {
   geometry.rotateY(yaw)
@@ -103,6 +103,7 @@ export const createFeast = (things: Things, light: boolean) => {
   let bunting: Flag[] = []
   let walks: Walk[] = []
   let paint: Rgb = LINEN
+  let dye: Rgb = LINEN
   let hedges: Plant[] = []
   let onLawn = (_x: number, _z: number, _more: number) => false
   let drawn = false
@@ -136,7 +137,7 @@ export const createFeast = (things: Things, light: boolean) => {
           let bank = 0
           for (const across of [-0.3, 0, 0.3]) for (const reach of [16, 26, 38, 52, 70, 90]) bank = Math.max(bank, heightAt(x + (sx + sz * across) * reach, z + (sz - sx * across) * reach) - middle - reach * 0.42)
           const cost = rough * 3 + bank * 6 + ring * 0.3 - behind * 0.6 - near.length * 1.2 - (x * sx + z * sz) * 0.16 + Math.abs(swing) * 4
-          if (!best || cost < best.cost) best = { x: x - sx * AHEAD + sz * ASIDE, z: z - sz * AHEAD - sx * ASIDE, yaw, d: 150, turn: Math.atan2(cx - x, cz - z), cost, green: { x, z } }
+          if (!best || cost < best.cost) best = { x: x - sx * AHEAD + sz * ASIDE, z: z - sz * AHEAD - sx * ASIDE, yaw, d: 134, turn: Math.atan2(cx - x, cz - z), cost, green: { x, z } }
         }
       }
     }
@@ -189,6 +190,7 @@ export const createFeast = (things: Things, light: boolean) => {
     const pale = Math.min(...wash)
     const deep = Math.max(...wash) - pale > 0.3 ? pale * 0.65 : 0
     paint = [(wash[0] - deep) * 0.8, (wash[1] - deep) * 0.8, (wash[2] - deep) * 0.8]
+    dye = deep ? [Math.max(0.004, wash[0] - pale * 1.02) * 0.5, Math.max(0.004, wash[1] - pale * 1.02) * 0.5, Math.max(0.004, wash[2] - pale * 1.02) * 0.5] : paint
     const pick = <T,>(list: T[]) => list[Math.floor(roll() * list.length)]
     const outfit = () => {
       const child = roll() < 0.16
@@ -221,7 +223,7 @@ export const createFeast = (things: Things, light: boolean) => {
       for (const right of [...places, ...wing]) {
         const { x, z } = local(right, back)
         const y = heightAt(x, z)
-        if (Math.abs(heightAt(x + ux * 2, z + uz * 2) - heightAt(x - ux * 2, z - uz * 2)) > 0.9 || crowdedBy(x, z, 3) || byLane(x, z, 6)) continue
+        if (Math.abs(heightAt(x + ux * 2, z + uz * 2) - heightAt(x - ux * 2, z - uz * 2)) > 1.8 || crowdedBy(x, z, 1.5) || byLane(x, z, 6)) continue
         laid.push({ x, z })
         tables.put(served++, x, y, z, yaw, GROWN, 0, 0, 0, 0, 0.5, paint)
         for (const dx of SEATS) for (const side of [-1, 1]) {
@@ -234,10 +236,10 @@ export const createFeast = (things: Things, light: boolean) => {
         }
       }
     }
-    for (let group = 0; group < (light ? 9 : 34); group += 1) {
+    for (let group = 0; group < (light ? 9 : 40); group += 1) {
       const angle = roll() * Math.PI * 2
-      const reach = 9.5 + roll() * 6
-      const { x, z } = local(3.4 + Math.cos(angle) * reach * 1.4, Math.sin(angle) * reach)
+      const reach = 4 + roll() * 8.5
+      const { x, z } = local(4 + Math.cos(angle) * reach * 1.15, Math.sin(angle) * reach)
       if (crowdedBy(x, z, 1.4) || laid.some((one) => Math.hypot(one.x - x, one.z - z) < 3.6)) continue
       const turn = roll() * Math.PI
       const size = roll() < 0.55 ? 2 : 3
@@ -256,7 +258,7 @@ export const createFeast = (things: Things, light: boolean) => {
 
     bunting = []
     const lines: number[][] = []
-    const posts = [[-13.5, -9], [24, -8], [-13.5, 7], [24, 12]].map(([right, back], index): Point => {
+    const posts = [[-11, -7], [19, -10], [-11, 8], [19, 7]].map(([right, back], index): Point => {
       const { x, z } = local(right, back)
       const y = heightAt(x, z)
       masts.put(index, x, y, z, 0, 8, 0, 0, 0, 0, 0.5)
@@ -320,13 +322,13 @@ export const createFeast = (things: Things, light: boolean) => {
       let last = border(0, 0.2 + row)
       let along = 0
       for (let step = 1; step <= 1400; step += 1) {
-        const { x, z } = border((step / 1400) * Math.PI * 2, 0.2 + row)
+        const { x, z } = border((step / 1400) * Math.PI * 2, 0.5 + row * 0.75 + Math.sin(step * 0.031) * 0.35 + Math.sin(step * 0.083) * 0.2)
         if (Math.hypot(x - last.x, z - last.z) < 1.05) continue
         const yaw = Math.atan2(x - last.x, z - last.z)
         last = { x, z }
         along += 1.05
         if (byLane(x, z, 5.5) || crowdedBy(x, z, -1.5)) continue
-        hedges.push({ x, y: heightAt(x, z) - 0.06, z, yaw, size: 1.35 + roll() * 0.35, tint: 0.35 + roll() * 0.3, leaf: 1.6 + along, hedge: 10, bloom })
+        hedges.push({ x, y: heightAt(x, z) - 0.06, z, yaw, size: 1.35 + roll() * 0.35, tint: 0.35 + roll() * 0.3, leaf: 1.6 + along, hedge: row ? 30 : 10, bloom })
       }
     }
 
@@ -375,7 +377,7 @@ export const createFeast = (things: Things, light: boolean) => {
     let shown = 0
     for (const flag of bunting) {
       const sway = calm ? 0.12 : Math.sin(clock * 2.1 + flag.phase) * 0.34 + Math.sin(clock * 0.7 + flag.phase * 0.31) * 0.2
-      flags.put(shown++, flag.x, flag.y, flag.z, flag.yaw + sway, 2.7, 0, 0, 0, 0, 0.5, paint)
+      flags.put(shown++, flag.x, flag.y, flag.z, flag.yaw + sway, 2.7, 0, 0, 0, 0, 0.5, dye)
     }
     flags.show(shown)
     let out = 0
@@ -396,11 +398,11 @@ export const createFeast = (things: Things, light: boolean) => {
     for (let bird = 0; bird < 11; bird += 1) {
       const angle = bird * 1.7 + clock * (0.10 + (bird % 3) * 0.03)
       const reach = 5 + (bird % 4) * 5
-      const ahead = 136 - (46 + (bird % 5) * 24)
-      const aside = (bird % 3 ? -0.30 : 0.22) * (136 - ahead)
+      const ahead = 121 - (46 + (bird % 5) * 24)
+      const aside = (bird % 3 ? -0.30 : 0.22) * (121 - ahead)
       const x = site.x + Math.sin(site.yaw) * ahead + Math.cos(site.yaw) * aside + Math.cos(angle) * reach
       const z = site.z + Math.cos(site.yaw) * ahead - Math.sin(site.yaw) * aside + Math.sin(angle) * reach
-      gulls.put(bird, x, 92 + (bird % 4) * 3 + Math.sin(clock * 0.5 + bird) * 1.5, z, -angle, 2, 0, 0, 0, 0, (bird * 0.31) % 1)
+      gulls.put(bird, x, 86 + (bird % 4) * 3 + Math.sin(clock * 0.5 + bird) * 1.5, z, -angle, 1.5, 0, 0, 0, 0, (bird * 0.31) % 1)
     }
     gulls.show(11)
   }
