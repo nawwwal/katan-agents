@@ -27,7 +27,9 @@ export function TradeTable({ game, humanId, onClose, onAction }: TradeProps) {
   const answer = !outgoing && game.tradeResolution && game.tradeResolution.id !== read && game.tradeResolution.fromPlayerId === humanId ? game.tradeResolution : undefined
   const accepted = answer?.outcome === 'accepted'
   const refused = outgoing?.declinedBy ?? answer?.declinedBy ?? []
-  const edit = (change: () => void) => { setRead(game.tradeResolution?.id); change() }
+  const [sent, setSent] = useState<{ revision: number; line: string }>()
+  const swapped = sent && game.revision > sent.revision ? sent.line : undefined
+  const edit = (change: () => void) => { setRead(game.tradeResolution?.id); setSent(undefined); change() }
 
   const swaps = game.legalActions.filter((action): action is Extract<GameAction, { type: 'maritime-trade' }> => action.type === 'maritime-trade')
   const rate = (resource: Resource) => swaps.filter((action) => action.give === resource).map((action) => action.ratio).sort((a, b) => a - b)[0]
@@ -42,12 +44,13 @@ export function TradeTable({ game, humanId, onClose, onAction }: TradeProps) {
   const legalAll = game.legalActions.some((action) => action.type === 'broadcast-trade')
   const offer = (id: string) => { edit(() => {}); onAction({ type: 'offer-trade', trade: { fromPlayerId: humanId, toPlayerId: id, give, receive: get } }) }
   const offerAll = () => { edit(() => {}); onAction({ type: 'broadcast-trade', trade: { fromPlayerId: humanId, give, receive: get } }) }
-  const doSwap = () => { if (swap && onAction(swap)) edit(() => { setGive(emptyResources()); setGet(emptyResources()) }) }
+  const doSwap = () => { if (swap && onAction(swap)) edit(() => { setGive(emptyResources()); setGet(emptyResources()); setSent({ revision: game.revision, line: `Swapped. You have 1 more ${RESOURCE_LABEL[swap.receive].toLowerCase()}.` }) }) }
 
   const line = outgoing ? outgoing.toPlayerIds.length > 1 ? 'Everyone is thinking about it.' : `${nameOf(outgoing.toPlayerIds[0])} is thinking about it.`
     : accepted ? `Done. ${nameOf(answer.acceptedBy)} said yes.`
       : answer?.outcome === 'no-takers' ? 'Nobody wants that. Change it, or use the harbour.'
         : answer?.outcome === 'declined' ? `${nameOf(answer.declinedBy.at(-1))} said no. Try someone else, or change it.`
+          : swapped ? swapped
           : !resourceTotal(held) ? 'You have nothing to trade yet.'
             : swapReady && swap ? `The harbour gives 1 ${RESOURCE_LABEL[swap.receive].toLowerCase()} for ${swap.ratio} ${RESOURCE_LABEL[swap.give].toLowerCase()}.`
               : swap && from ? `The harbour wants ${swap.ratio} ${RESOURCE_LABEL[from].toLowerCase()}. Players can say yes to anything.`
@@ -55,7 +58,7 @@ export function TradeTable({ game, humanId, onClose, onAction }: TradeProps) {
                   : giving || getting ? 'Now put something on the other cloth.' : 'Put goods on both cloths.'
 
   const seat = (id: string) => game.players.find((candidate) => candidate.id === id)?.color
-  return <Place title="Trade" className="trading" onClose={outgoing ? undefined : onClose} closeLabel="Never mind" acts={outgoing
+  return <Place title="Trade" className="trading" onClose={outgoing ? undefined : onClose} closeLabel={swapped ? 'Done' : 'Never mind'} acts={outgoing
     ? outgoing.toPlayerIds.map((id) => <Tag key={id} tint={seat(id)} disabled>{nameOf(id)}{refused.includes(id) ? ' said no' : ' is thinking'}</Tag>)
     : <>
       <Tag disabled={!ready || !legalAll || accepted} onClick={offerAll}>Ask everyone</Tag>

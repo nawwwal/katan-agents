@@ -520,8 +520,13 @@ export const createWorld = (host: HTMLElement) => {
     under.click()
   }
   const away = () => { resting = false }
+  let press = { x: 0, y: 0 }
+  const pressed = (event: PointerEvent) => { press = { x: event.clientX, y: event.clientY } }
+  const tapped = (event: PointerEvent) => { if (Math.hypot(event.clientX - press.x, event.clientY - press.y) < 10) stirred = air.uTime.value }
   for (const name of ['pointermove', 'pointerdown', 'focusin']) shell?.addEventListener(name, stir, true)
   shell?.addEventListener('pointerleave', away)
+  shell?.addEventListener('pointerdown', pressed, true)
+  shell?.addEventListener('pointerup', tapped, true)
 
   const hands = createHands(host, view, {
     heightAt: (x, z) => ground(x, z),
@@ -594,6 +599,8 @@ export const createWorld = (host: HTMLElement) => {
       hands.dispose()
       for (const name of ['pointermove', 'pointerdown', 'focusin']) shell?.removeEventListener(name, stir, true)
       shell?.removeEventListener('pointerleave', away)
+      shell?.removeEventListener('pointerdown', pressed, true)
+      shell?.removeEventListener('pointerup', tapped, true)
       bed.dispose()
       terrain?.dispose()
       homes.dispose()
