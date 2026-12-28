@@ -167,6 +167,11 @@ export const layStreet = (land: Land, heightAt: HeightAt, game: Pick<GameDisplay
     return Math.abs(along - info.gate) < 2.3 + half
   }
 
+  const hedged = (lane: Lane, along: number) => {
+    const [near, far] = board.edges[lane.edgeId].vertices.map((id) => (game.buildings[id] ? 9 : 5.5))
+    return Boolean(game.roadOwners[lane.edgeId]) && along > near && along < lane.length - far
+  }
+
   const stage = (roll: Roll, lane: Lane, forward: boolean, along0: number, side: 1 | -1) => {
     const dir = forward ? 1 : -1
     const along = forward ? along0 : lane.length - along0
@@ -209,7 +214,7 @@ export const layStreet = (land: Land, heightAt: HeightAt, game: Pick<GameDisplay
       beast(roll, 'dog', d.x, d.z, d.camera + side * 0.3, roll() < 0.6 ? POSE.sit : POSE.stand)
     } else if (scene === 'gardener') {
       const a = frame(0, 0.35)
-      soul(roll, a.x, a.z, a.outward, POSE.work, roll() < 0.5 ? WEAR.cap : 0)
+      soul(roll, a.x, a.z, a.outward, hedged(lane, along) ? POSE.work : POSE.stand, roll() < 0.5 ? WEAR.cap : 0)
     } else if (scene === 'biker') {
       put('bike', 0.2, 0.5, 'along', pick(roll, PAINT), 0.06)
       const a = frame(-0.9, 0.2)
@@ -581,11 +586,11 @@ export const layStreet = (land: Land, heightAt: HeightAt, game: Pick<GameDisplay
   street.souls = street.souls.filter((item) => reach(item.x, item.z) >= 7.5)
   street.beasts = street.beasts.filter((item) => reach(item.x, item.z) >= 7)
   for (const item of street.souls) {
-    if (item.pose === POSE.sit) continue
+    if (item.pose === POSE.sit || item.pose === POSE.work) continue
     const eye = cameras.find((spot) => Math.hypot(spot.x - item.x, spot.z - item.z) < 12)
     if (!eye) continue
     item.yaw = Math.atan2(item.x - eye.x, item.z - eye.z) + (item.seed - 0.5) * 0.7
-    item.pose = item.seed < 0.6 ? POSE.work : POSE.stand
+    item.pose = item.seed < 0.4 ? POSE.chat : POSE.stand
   }
 
   return street
