@@ -159,6 +159,8 @@ function Goods({ game, humanId, layout }: { game: GameDisplayState; humanId: str
   </div>
 }
 
+const takeIdleFocus = (button: HTMLButtonElement | null) => { if (button && document.activeElement === document.body) button.focus({ preventScroll: true }) }
+
 const TOOL_NAME = ['Road', 'House', 'Town', 'Card', 'Trade']
 const costLine = (kind: keyof typeof BUILD_COSTS) => describeResources(BUILD_COSTS[kind])
 
@@ -243,7 +245,7 @@ export function Hud(props: HudProps) {
         })}
         {!layout.phone && shown !== undefined && TOOLS[shown] !== 'trade' ? <span className="prop cost" data-prop="slate" style={{ left: layout.tools[shown] }}>{costLine(TOOLS[shown] as keyof typeof BUILD_COSTS)}</span> : null}
       </div>
-      <button className={`dice ${roll ? 'live' : ''}`} data-weight="deep" disabled={!roll} onClick={() => roll && onAction(roll)} style={{ left: layout.dice - (layout.phone ? 34 : 58), width: layout.phone ? 68 : 116 }} aria-label={roll ? 'Roll the dice' : game.lastRoll ? `Last roll ${game.lastRoll[0] + game.lastRoll[1]}` : 'Dice'}><span className="prop hang tag" data-prop="tag" data-tint={roll ? 'berry' : undefined}>Roll</span></button>
+      <button ref={roll ? takeIdleFocus : null} className={`dice ${roll ? 'live' : ''}`} data-weight="deep" disabled={!roll} onClick={() => roll && onAction(roll)} style={{ left: layout.dice - (layout.phone ? 34 : 58), width: layout.phone ? 68 : 116 }} aria-label={roll ? 'Roll the dice' : game.lastRoll ? `Last roll ${game.lastRoll[0] + game.lastRoll[1]}` : 'Dice'}><span className="prop hang tag" data-prop="tag" data-tint={roll ? 'berry' : undefined}>Roll</span></button>
       <button className={`bell ${end ? 'live' : ''}`} data-weight="deep" disabled={!end} onClick={() => end && onAction(end)} style={{ left: layout.bell - (layout.phone ? 28 : 54), width: layout.phone ? 54 : 108 }}><span className="prop hang tag" data-prop="tag" data-tint={end ? 'berry' : undefined}>{layout.phone ? (end?.type === 'finish-road-building' ? 'Done' : 'End') : bell}</span></button>
     </div>
     {error ? <div className="prop toast" data-prop="slate" role="alert">{inVillageWords(error)}</div> : null}

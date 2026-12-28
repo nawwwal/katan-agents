@@ -405,7 +405,7 @@ export const createWorld = (host: HTMLElement) => {
     if (low && !settled) stirred = air.uTime.value
     settled = low
     const asked = mine && told.game.phase !== 'action'
-    const leaving = low && !asked && !table.open && !told.pendingAction && bed.clear() < 0.05 && !resting && air.uTime.value - stirred > 5
+    const leaving = low && !asked && !table.open && !told.pendingAction && bed.clear() < 0.05 && !resting && air.uTime.value - stirred > 5 && !document.activeElement?.matches('.hud button:focus-visible')
     bed.sink(table.open || (!low && mine) || Boolean(told.pendingAction) || bed.clear() > 0.05 ? 0 : low ? (mine && !leaving ? 0 : leaving ? 1.9 : 1) : 0.45)
     if (air.uTime.value >= holdUntil) lay()
     bed.step(dt)
