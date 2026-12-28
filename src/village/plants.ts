@@ -425,13 +425,13 @@ void main() {
       if (blooming) c = mix(c, vBloom * 0.95, smoothstep(0.50, 0.58, texture2D(uNoise, vWorld.xz * 0.9 + vWorld.y * 0.7).g) * 0.9 * smoothstep(0.24, 0.29, vInfo.y));
       vec2 face = abs(n.y) > 0.62 ? vWorld.xz : abs(n.x) > abs(n.z) ? vWorld.zy : vWorld.xy;
       vec2 wrap = face * 1.9;
-      wrap *= 1.0 + 1.6 * step(0.5, vLook.w);
+      wrap *= 2.6;
       vec4 twig = textureGrad(uLeaf, vec2(0.02, 0.52) + fract(wrap) * 0.46, dFdx(wrap) * 0.46, dFdy(wrap) * 0.46);
       vec3 view = cameraPosition - vWorld;
       float beside = 1.0 - smoothstep(16.0, 34.0, length(view));
       float rim = 1.0 - smoothstep(0.30, 0.62, abs(dot(normalize(n), normalize(view))));
       if (beside * rim > 0.02 && twig.r < beside * rim * 0.9) discard;
-      c = mix(deep * mix(0.45, 0.85, beside), c * (0.62 + 0.62 * twig.g), smoothstep(0.3, 0.6, twig.r));
+      c = mix(mix(deep * 0.45, mix(deep, crisp, 0.34), beside), mix(c, crisp, beside * 0.30) * (0.62 + 0.62 * twig.g), smoothstep(0.3, 0.6, twig.r));
       ao = (0.42 + 0.52 * h) * (0.78 + 0.44 * dapple);
       c *= 1.0 - 0.5 * step(0.5, vLook.w) * (1.0 - smoothstep(20.0, 60.0, length(cameraPosition - vWorld)));
       n = normalize(n + vec3(dapple - 0.5, 0.0, clump - 0.5) * 0.9);
