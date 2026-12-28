@@ -446,8 +446,9 @@ export const layStreet = (land: Land, heightAt: HeightAt, game: Pick<GameDisplay
     }
     if (turn % 3 !== 1) {
       const hung = place(roll, pivot.x, pivot.z, 7, 26, 1.8, BEYOND, [2.7, 0.3])
-      if (hung) keep(() => {
-        street.lines.push({ x: hung.x, y: ground(hung.x, hung.z), z: hung.z, yaw: hung.yaw, seed: roll(), tint: top(roll), cloth: [0.84, 0.83, 0.78] })
+      const ends = hung ? [-2.6, 0, 2.6].map((along) => ground(hung.x + Math.cos(hung.yaw) * along, hung.z - Math.sin(hung.yaw) * along)) : []
+      if (hung && Math.max(...ends) - Math.min(...ends) < 0.5) keep(() => {
+        street.lines.push({ x: hung.x, y: Math.min(...ends), z: hung.z, yaw: hung.yaw, seed: roll(), tint: top(roll), cloth: [0.84, 0.83, 0.78] })
         soul(roll, hung.x + Math.sin(hung.yaw) * 0.7, hung.z + Math.cos(hung.yaw) * 0.7, hung.yaw + Math.PI, POSE.work)
       })
     }

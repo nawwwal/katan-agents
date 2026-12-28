@@ -216,10 +216,11 @@ void main() {
     c = mix(c, laid, stone);
   }
   float roughCut = (mid.g - 0.5) * 0.05 + ((fine.g - 0.5) * 0.34 + (grit.g - 0.5) * 0.30) * close;
-  float track = smoothstep(mix(0.44, 0.24, uRise), mix(0.56, 0.36, uRise), ink.r + roughCut);
+  float lofty = smoothstep(15.0, 30.0, dist);
+  float track = smoothstep(mix(mix(0.44, 0.30, lofty), 0.24, uRise), mix(mix(0.56, 0.42, lofty), 0.36, uRise), ink.r + roughCut * (1.0 - 0.6 * lofty));
   float worn = smoothstep(0.10, 0.36, ink.r + roughCut);
   c = mix(c, mix(turf, vec3(0.56, 0.52, 0.38), 0.5), worn * 0.8 * (1.0 - cliff));
-  float crown = smoothstep(0.872, 0.900, ink.r + (fine.g - 0.5) * 0.030 + (grit.g - 0.5) * 0.030) * close;
+  float crown = smoothstep(0.872, 0.900, ink.r + (fine.g - 0.5) * 0.030 + (grit.g - 0.5) * 0.030) * close * (1.0 - lofty);
   float wheel = smoothstep(0.82, 0.845, ink.r) * (1.0 - smoothstep(0.858, 0.88, ink.r)) * close;
   vec3 way = mix(vec3(0.755, 0.738, 0.690), vec3(0.670, 0.645, 0.590), smoothstep(0.35, 0.7, far.r));
   float near = 1.0 - smoothstep(5.0, 34.0, dist);
@@ -230,6 +231,7 @@ void main() {
   way *= 1.0 - 0.13 * wheel;
   way = mix(way, vec3(0.80, 0.78, 0.73), smoothstep(0.62, 0.72, pebble * 0.5 + flint * 0.5) * near * (0.8 - 0.4 * uReal));
   way = mix(way, way * vec3(0.74, 0.70, 0.62), smoothstep(0.60, 0.78, ink.r) * (1.0 - smoothstep(0.80, 0.92, ink.r)) * close * 0.35);
+  way = mix(way, vec3(0.900, 0.845, 0.735) * (0.92 + 0.16 * fine.g), lofty * 0.8);
   way = mix(way, turf, crown * 0.94);
   c = mix(c, way, track);
   c = mix(c, turf * 1.12, smoothstep(0.12, 0.34, ink.b) * 0.8 * (1.0 - track));
@@ -272,6 +274,7 @@ void main() {
     ao *= mix(1.0, clamp(0.72 + grown.z * 1.3, 0.45, 1.12), hold * flatly);
   }
   if (uReal > 0.0 && handy > 0.01 && max(cliff, stony) > 0.02) bump += wallRelief(2, n, cliff > stony ? 0.62 : 0.8) * 1.1 * max(cliff, stony) * handy;
+  c *= 1.0 + vec3(1.75, 1.55, 1.10) * smoothstep(0.40, -0.08, dot(n, uSun)) * (1.0 - cliff) * (1.0 - rock) * (1.0 - track);
   n = normalize(n + bump);
   gl_FragColor = finish(light(c, n, ao, 0.18, 0.0));
 }`
@@ -321,7 +324,7 @@ export const createGround = (land: Land, air: Air, ink: THREE.Texture, giant: Gi
     field[cell + 1] = pack(terrain === 'grain' ? smooth(5, 7, depth) : 0)
     field[cell + 2] = pack(terrain === 'lumber' ? k : 0)
     field[cell + 3] = pack(hush * (terrain === 'desert' ? 1 + k : terrain === 'wool' ? 1 : terrain === 'ore' ? flat : 1 - k))
-    kinds.push(terrain === 'grain' ? k : 0, terrain === 'lumber' ? k : 0, terrain === 'brick' ? k : 0, terrain === 'ore' ? k : 0)
+    kinds.push(terrain === 'grain' ? k : 0, terrain === 'lumber' ? k : 0, terrain === 'brick' ? smooth(13, 18, depth + wobble * 0.8) : 0, terrain === 'ore' ? k : 0)
     more.push(terrain === 'desert' ? k : 0, 1 - smooth(5, 12, depth + wobble * 0.4), smooth(-4, -9, depth) * (1 - smooth(0.1, 0.6, land.coveAt(x, z).strength)), smooth(0.3, 0.8, land.coveAt(x, z).strength) * smooth(-4, -9, depth))
   }
   for (let j = 0; j < count - 1; j += 1) for (let i = 0; i < count - 1; i += 1) {
