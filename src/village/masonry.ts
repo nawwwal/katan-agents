@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { noise2, smooth } from './land'
 
-export const PART = { wall: 0, thatch: 1, timber: 2, glass: 3, brick: 4, painted: 5, flint: 6, iron: 7, cloth: 8, tile: 9, plain: 10, solar: 11, sedge: 12, plate: 13, lamp: 14, leaf: 15, bloom: 16, grain: 17, stack: 18, lean: 19, zinc: 20 } as const
+export const PART = { wall: 0, thatch: 1, timber: 2, glass: 3, brick: 4, painted: 5, flint: 6, iron: 7, cloth: 8, tile: 9, plain: 10, solar: 11, sedge: 12, plate: 13, lamp: 14, leaf: 15, bloom: 16, grain: 17, stack: 18, lean: 19, zinc: 20, olive: 23 } as const
 export type Part = keyof typeof PART
 
 export const VARIANTS = { long: 3, small: 3, barn: 2, hall: 2, church: 1 } as const
@@ -972,6 +972,35 @@ const fittings = (b: Builder, doorAt: number, doorWidth: number, face: number, r
   b.pop()
 }
 
+const olive = (b: Builder, x: number, z: number, size: number, far: boolean, seed: number) => {
+  const r = 0.27 * size
+  b.tube(x, z, FOOT, 0.02, r * 0.72, r * 0.72, far ? 5 : 10, 'brick', false)
+  b.tube(x, z, 0.02, 0.44 * size, r * 0.72, r, far ? 5 : 10, 'brick', false)
+  b.tube(x, z, 0.40 * size, 0.50 * size, r * 1.12, r * 1.12, far ? 5 : 10, 'brick')
+  b.tube(x, z, 0.45 * size, 1.05 * size, 0.035, 0.024, 5, 'timber', false)
+  const crown = 0.42 * size
+  const count = far ? 44 : 240
+  for (let index = 0; index < count; index += 1) {
+    const up = 1 - ((index + 0.5) / count) * 1.8
+    const ring = Math.sqrt(1 - up * up)
+    const angle = index * 2.39996 + seed
+    const deep = 0.55 + 0.52 * noise2(index * 3.7 + seed * 5, 1.3)
+    const out = new THREE.Vector3(Math.cos(angle) * ring, up, Math.sin(angle) * ring)
+    const at = out.clone().multiplyScalar(crown * deep).add(new THREE.Vector3(x, 1.32 * size, z))
+    const long = far ? 0.13 * size : 0.060 + 0.045 * noise2(index * 1.9, seed)
+    const along = new THREE.Vector3(-Math.sin(angle * 1.7), 0.5 + up * 0.4, Math.cos(angle * 1.7)).normalize()
+    const wide = new THREE.Vector3().crossVectors(along, out).normalize().multiplyScalar(long * (far ? 0.6 : 0.24))
+    const tip = (t: number, w: number): Vec => [at.x + along.x * long * t + wide.x * w, at.y + along.y * long * t + wide.y * w, at.z + along.z * long * t + wide.z * w]
+    const points = [tip(-1, 0), tip(0, 1), tip(1, 0), tip(0, -1)]
+    const n: Vec = [out.x, out.y * 0.8 + 0.2, out.z]
+    const shade = 0.55 + 0.45 * Math.min(1, deep) * (0.7 + 0.3 * up)
+    for (const side of [1, -1]) {
+      const slots = (side > 0 ? points : [...points].reverse()).map((point) => b.vertex(point, n, 'olive', point[0], point[1], shade))
+      b.indices.push(slots[0], slots[1], slots[2], slots[0], slots[2], slots[3])
+    }
+  }
+}
+
 type Extras = {
   annex?: Block & { x: number; z: number }
   sunroom?: { z: number; deep: number; wide: number }
@@ -985,6 +1014,7 @@ export const cottage = (spec: Block, extras: Extras = {}, far = false, shift = 0
   block(b, spec, far)
   const face = spec.width / 2
   if (extras.deck) deck(b, extras.deck.at, face + PROUD + 0.01, extras.deck.length, extras.deck.depth, far)
+  if (extras.door) for (const side of far ? [-1] : [-1, 1]) olive(b, extras.door[0] + side * (extras.door[1] / 2 + 0.55), face + 0.62, side < 0 ? 1 : 0.72, far, spec.seed + side)
   if (extras.door && !far) fittings(b, extras.door[0], extras.door[1], face, spec.length / 2)
   if (extras.annex) {
     b.push(extras.annex.x, 0, extras.annex.z)

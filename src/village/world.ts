@@ -167,8 +167,9 @@ export const createWorld = (host: HTMLElement) => {
     const stock = plantOut(terrain.land, terrain.heightAt, ink, game, village)
     const eyes = told?.word ? [] : Object.keys(game.buildings).map((vertexId) => {
       const door = doorLane(terrain!.land, terrain!.heightAt, game, vertexId)
-      return { x: door.near.x + Math.sin(door.yaw) * 14, z: door.near.z + Math.cos(door.yaw) * 14 }
+      return { x: door.near.x + Math.sin(door.yaw) * 14, z: door.near.z + Math.cos(door.yaw) * 14, yaw: door.yaw }
     })
+    const clear = (item: { x: number; z: number }) => eyes.every((eye) => { const x = item.x - eye.x, z = item.z - eye.z, ahead = -x * Math.sin(eye.yaw) - z * Math.cos(eye.yaw); return ahead < 0 || ahead > 80 || Math.abs(x * Math.cos(eye.yaw) - z * Math.sin(eye.yaw)) > 3 + ahead * 0.14 })
     const apart = (reach: number) => (item: { x: number; z: number }) => eyes.every((eye) => Math.hypot(eye.x - item.x, eye.z - item.z) > reach)
     const inView = (tall: number) => (plant: Plant) => {
       let room = 1e9
@@ -180,8 +181,8 @@ export const createWorld = (host: HTMLElement) => {
       const size = Math.min(plant.size, room / tall)
       return size === plant.size ? plant : size < 0.3 ? [] : { ...plant, size }
     }
-    stock.trees = stock.trees.filter(apart(7)).flatMap(inView(8.5))
-    stock.pines = stock.pines.filter(apart(6)).flatMap(inView(14))
+    stock.trees = stock.trees.filter(apart(7)).filter(clear).flatMap(inView(8.5))
+    stock.pines = stock.pines.filter(apart(6)).filter(clear).flatMap(inView(14))
     stock.shrubs = stock.shrubs.filter(apart(3))
     plants.sync(stock)
     for (const kind of Object.keys(props) as Prop[]) props[kind].fill((stock.props.get(kind) ?? []).filter(apart(kind === 'terrace' || kind === 'bus' ? 6.5 : 3.2)))

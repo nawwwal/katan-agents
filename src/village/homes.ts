@@ -39,7 +39,7 @@ export const WASH: Record<PlayerColor, [number, number, number]> = {
 const LIME: Record<PlayerColor, [number, number, number]> = {
   coral: [0.860, 0.265, 0.175],
   blue: [0.165, 0.375, 0.720],
-  amber: [0.880, 0.520, 0.135],
+  amber: [0.900, 0.545, 0.115],
   ivory: [0.880, 0.860, 0.800],
 }
 
@@ -369,6 +369,9 @@ void main() {
   } else if (part == 15) {
     c = mix(vec3(0.075, 0.165, 0.038), vec3(0.200, 0.330, 0.080), texture2D(uNoise, q * 4.1).g);
     soft = 0.5;
+  } else if (part == 23) {
+    c = mix(vec3(0.150, 0.205, 0.105), vec3(0.330, 0.390, 0.245), texture2D(uNoise, q * 5.3).g);
+    soft = 0.5;
   } else if (part == 16) {
     float petal = texture2D(uNoise, q * 3.7).g;
     c = vSign * vec3(0.98, 0.80, 0.70) * (0.62 + 0.62 * petal) + 0.018;
@@ -500,7 +503,7 @@ export const createHomes = (air: Air) => {
         set.spot.setXYZW(index, home.x, home.y, home.z, home.yaw)
         set.home.setXYZW(index, home.pivot.x, home.pivot.z, home.scale, home.seed)
         const scheme = schemes.get(home) ?? 0
-        const wash = scheme === 1 ? LIME[home.color].map((tone) => tone * 0.80 + 0.17) : LIME[home.color]
+        const wash = scheme === 1 ? LIME[home.color].map((tone) => tone * 0.90 + 0.075) : LIME[home.color]
         const lift = 0.95 + ((home.seed * 13.7) % 1) * 0.1
         const lean = (((home.seed * 29.3) % 1) - 0.5) * 0.1
         set.wash.setXYZ(index, wash[0] * lift * (1 + lean), wash[1] * lift, wash[2] * lift * (1 - lean))
