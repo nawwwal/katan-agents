@@ -130,10 +130,16 @@ export const settle = (land: Land, heightAt: HeightAt, game: Pick<GameDisplaySta
     const hand = random() < 0.5 ? -1 : 1
     if (city) {
       const downhill = [...gaps].sort((left, right) => Math.sin(left) - Math.sin(right))
-      for (const angle of downhill) if (put('hall', pivot.x + Math.cos(angle) * 16.5, pivot.z + Math.sin(angle) * 16.5, facing(-Math.cos(angle), -Math.sin(angle)))) break
-      for (const angle of [...downhill].reverse()) if (put('church', pivot.x + Math.cos(angle) * 11, pivot.z + Math.sin(angle) * 11, facing(-Math.cos(angle), -Math.sin(angle)))) break
+      const stand = (kind: HomeKind, gapsOf: number[], swings: number[], radii: number[]) => {
+        for (const swing of swings) for (const radius of radii) for (const gap of gapsOf) {
+          const angle = gap + swing
+          if (put(kind, pivot.x + Math.cos(angle) * radius, pivot.z + Math.sin(angle) * radius, facing(-Math.cos(angle), -Math.sin(angle)))) return
+        }
+      }
+      stand('hall', downhill, [0.42 * hand, -0.42 * hand, 0], [16.5, 19])
+      stand('church', [...downhill].reverse(), [0.56 * hand, -0.56 * hand, 0.4 * hand, -0.4 * hand], [21, 18, 15])
       beside(15, 3.5, ['long', 'small'], hand)
-      ring(17, ['long'], 0.1)
+      ring(17, ['long'], 0.52 * hand)
       line(17, 5, ['long', 'small'])
       line(30, 5.2, ['small', 'long', 'barn'])
       line(43, 5, ['small', 'barn'])

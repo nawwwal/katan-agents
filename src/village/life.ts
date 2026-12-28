@@ -69,16 +69,17 @@ export const createLife = (things: Things) => {
   const vanTint: Rgb = [0.72, 0.73, 0.74]
   const trailerTint: Rgb = [0.72, 0.52, 0.16]
 
-  const lay = (route: string[]): Track => {
+  const lay = (route: string[], [first, last] = [0, route.length * 72]): Track => {
     const board = land!.board
     const each = 72
-    const points = new Float32Array((route.length * each + 1) * 3)
+    const points = new Float32Array((last - first + 1) * 3)
     let at = 0
     let length = 0
     route.forEach((edgeId, index) => {
       const edge = board.edges[edgeId]
       const flip = route.length > 1 && (index < route.length - 1 ? board.edges[route[index + 1]].vertices.includes(edge.vertices[0]) : board.edges[route[index - 1]].vertices.includes(edge.vertices[1]))
       for (let step = index ? 1 : 0; step <= each; step += 1) {
+        if (index * each + step < first || index * each + step > last) continue
         const t = step / each
         const point = lanePoint(board, edgeId, flip ? 1 - t : t)
         if (at) length += Math.hypot(point.x - points[at - 3], point.z - points[at - 1])
@@ -88,7 +89,7 @@ export const createLife = (things: Things) => {
         at += 3
       }
     })
-    return { points, steps: route.length * each, length }
+    return { points, steps: last - first, length }
   }
 
   const on = (track: Track, metres: number, off: number, out: Place) => {
@@ -230,7 +231,7 @@ export const createLife = (things: Things) => {
     flocks = []
     const roll = seeded(`${land.seed}/life`)
     street = layStreet(land, heightAt, game, homes, trees)
-    walkers = street.movers.map((mover) => ({ ...mover, track: lay(mover.route), cycle: (Math.PI * 2) / (1.44 * mover.size) }))
+    walkers = street.movers.map((mover) => ({ ...mover, track: lay(mover.route, mover.span), cycle: (Math.PI * 2) / (1.44 * mover.size) }))
     drivers = street.vans.map((van) => ({ track: lay(van.route), metres: van.start + lately * van.pace, pace: van.pace, rate: van.pace, shy: false }))
     blocks = bake(street.stills, street.wires)
     shown = []
