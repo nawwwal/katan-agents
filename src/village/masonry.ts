@@ -458,15 +458,31 @@ const windowBox = (b: Builder, hole: Opening, hood: number | undefined) => {
   if (hood !== undefined && Math.abs(hole.at - hood) < 1.05 + hole.width / 2) return
   const y = hole.base - 0.17
   b.box(hole.at, y, 0.12, hole.width + 0.04, 0.17, 0.17, 'cloth', 0, true)
-  const count = Math.max(3, Math.round(hole.width / 0.2))
+  const count = Math.max(3, Math.round(hole.width / 0.16))
+  const top = y + 0.08
+  const any = (seed: number) => noise2(seed * 7.13 + hole.at * 3.7, seed * 3.31 + hole.base * 5.9)
   for (let index = 0; index < count; index += 1) {
     const x = hole.at - hole.width / 2 + ((index + 0.5) * hole.width) / count
-    const lift = noise2(x * 7.1, hole.base * 3.7)
-    const top = y + 0.085
-    b.quad([x - 0.11, top, 0.17], [x, top - 0.05, 0.215], [x + 0.11, top + 0.02, 0.17], [x, top + 0.09 + lift * 0.05, 0.13], 'leaf', [x, top, x + 0.1, top + 0.1])
-    const peak: Vec = [x, top + 0.07 + lift * 0.04, 0.215]
-    const ring: Vec[] = [[x - 0.045, peak[1] - 0.02, 0.18], [x + 0.045, peak[1] - 0.02, 0.18], [x, peak[1] + 0.045, 0.18]]
-    for (let i = 0; i < 3; i += 1) b.face([ring[i], ring[(i + 1) % 3], peak], 'bloom', [[x, top], [x + 0.05, top], [x, top + 0.05]])
+    for (let leaf = 0; leaf < 6; leaf += 1) {
+      const seed = index * 11 + leaf * 1.7
+      const turn = (leaf / 6 + any(seed) * 0.5) * Math.PI * 2
+      const long = 0.055 + any(seed + 40) * 0.05
+      const cx = x + Math.cos(turn) * 0.045
+      const cy = top + (leaf % 3) * 0.045 + (any(seed + 80) - 0.4) * 0.05
+      const cz = 0.13 + (leaf % 3 === 0 ? 0.075 : 0.03)
+      const lx = Math.cos(turn) * long
+      const ly = Math.abs(Math.sin(turn)) * long * (leaf % 3 === 0 ? -0.8 : 1)
+      b.quad([cx - lx * 0.3, cy - ly * 0.3, cz], [cx - ly * 0.34, cy + lx * 0.34, cz + 0.028], [cx + lx, cy + ly, cz + 0.035], [cx + ly * 0.34, cy - lx * 0.34, cz + 0.006], 'leaf', [cx, cy, cx + long, cy + long], [0.7, 0.95, 1.1, 0.9])
+    }
+    for (let bloom = 0; bloom < 2; bloom += 1) {
+      const seed = index * 5.3 + bloom * 2.9 + 200
+      const size = 0.026 + any(seed) * 0.022
+      const fx = x + (any(seed + 20) - 0.5) * 0.16
+      const fy = top + 0.03 + any(seed + 60) * 0.13
+      const fz = 0.21 + any(seed + 90) * 0.03
+      const ring = Array.from({ length: 5 }, (_, i): Vec => [fx + Math.cos((i / 5) * Math.PI * 2 + seed) * size, fy + Math.sin((i / 5) * Math.PI * 2 + seed) * size, fz])
+      for (let i = 0; i < 5; i += 1) b.face([ring[i], ring[(i + 1) % 5], [fx, fy, fz + size * 0.55]], 'bloom', [[fx, fy], [fx + size, fy], [fx, fy + size]])
+    }
   }
 }
 
