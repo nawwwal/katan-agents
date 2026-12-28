@@ -96,7 +96,7 @@ export const createView = (heightAt: (x: number, z: number) => number, obstacles
       const front = at(next, 0, -26, 318)
       const back = at(next, 0, 8, -308)
       const side = at(next, 330, -10, 90)
-      if (back.y - front.y < room * 0.985 && side.x < (aspect < 1 ? 1.06 : 0.94)) break
+      if (back.y - front.y < room * 0.985 && side.x < (aspect < 1 ? 0.99 : 0.94)) break
       next += 4
     }
     const front = at(next, 0, -26, 318).y

@@ -98,6 +98,8 @@ attribute vec4 aSign;
 attribute vec4 aShift;
 varying vec2 vUv;
 varying float vSail;
+varying float vFlat;
+varying vec2 vFace;
 uniform float uBar;
 uniform float uFloor;
 void main() {
@@ -135,6 +137,16 @@ void main() {
   float c = cos(turn), s = sin(turn);
   vWorld = aSpot.xyz + vec3(p.x * c + p.z * s, p.y, -p.x * s + p.z * c);
   vNormalW = vec3(s, 0.12, c);
+  vFlat = vSail * smoothstep(0.54, 0.62, normalize(cameraPosition - aSpot.xyz).y) * smoothstep(440.0, 560.0, cameraPosition.y);
+  vFace = position.xy * 2.0;
+  if (vFlat > 0.0) {
+    float swell = (1.0 + uRise * aSign.w) * 1.6;
+    vec3 right = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);
+    vec3 up = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
+    vec3 facing = aSpot.xyz + normalize(cameraPosition - aSpot.xyz) * 64.0 + right * position.x * aSign.x * swell + up * (position.y + 0.42) * aSign.y * swell * 0.94;
+    vWorld = mix(vWorld, facing, vFlat);
+    vNormalW = mix(vNormalW, vec3(0.0, 1.0, 0.0), vFlat);
+  }
   gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
 }`
 
@@ -142,8 +154,15 @@ const SIGN_FRAGMENT = `
 uniform sampler2D uSigns;
 varying vec2 vUv;
 varying float vSail;
+varying float vFlat;
+varying vec2 vFace;
 void main() {
   vec4 ink = texture2D(uSigns, vUv);
+  if (vFlat > 0.5) {
+    vec2 corner = max(abs(vFace) - 0.80, 0.0);
+    if (length(corner) > 0.19) discard;
+    ink = vec4(mix(vec3(0.94, 0.92, 0.85), ink.rgb, ink.a), 1.0);
+  }
   if (ink.a < 0.4) discard;
   gl_FragColor = finish(light(ink.rgb * (vSail > 0.5 ? 0.8 : 1.0), normalize(vNormalW), 1.0, 0.5, vSail * 0.4));
 }`
