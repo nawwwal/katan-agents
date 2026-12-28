@@ -49,6 +49,10 @@ export const TRIM: Record<PlayerColor, [number, number, number]> = {
   ivory: [0.10, 0.17, 0.20],
 }
 
+const PALE: Array<[number, number, number]> = [[0.790, 0.750, 0.640], [0.820, 0.810, 0.755], [0.760, 0.700, 0.575]]
+
+const MIX = [0, 1, 2, 0, 1, 3]
+
 export type HeightAt = (x: number, z: number) => number
 
 const HOME_VERTEX = `
@@ -60,7 +64,7 @@ attribute vec4 aSpot;
 attribute vec4 aHome;
 attribute vec3 aWash;
 attribute vec3 aTrim;
-attribute vec3 aSign;
+attribute vec4 aSign;
 attribute float aBorn;
 varying vec3 vLocal;
 varying vec2 vCoord;
@@ -72,6 +76,7 @@ varying vec3 vTrim;
 varying float vRaise;
 varying vec4 vPane;
 varying vec3 vSign;
+varying float vScheme;
 void main() {
   float c = cos(aSpot.w), s = sin(aSpot.w);
   float size = aHome.z * (1.0 + uRise * 0.72);
@@ -91,7 +96,8 @@ void main() {
   vSeed = aHome.w;
   vWash = aWash;
   vTrim = aTrim;
-  vSign = aSign;
+  vSign = aSign.rgb;
+  vScheme = aSign.a;
   vRaise = grown;
   gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
 }`
@@ -118,6 +124,7 @@ varying vec3 vTrim;
 varying float vRaise;
 varying vec4 vPane;
 varying vec3 vSign;
+varying float vScheme;
 
 float lum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 
@@ -157,7 +164,11 @@ void main() {
   vec3 glow = vec3(0.0);
   vec3 bump = vec3(0.0);
   vec2 relief = vec2(0.0);
-  bool painted = part == 0;
+  bool walled = part == 0;
+  bool painted = walled || part == 19;
+  int scheme = int(vScheme + 0.5);
+  if (walled && scheme == 2) part = vPane.w > 0.5 && vPane.w - 1.0 < (fract(vCoord.y / 0.46) < 0.5 ? 0.36 : 0.21) ? 21 : 6;
+  if (walled && scheme == 3) part = fract(vSeed * 17.9) < 0.62 ? 21 : 22;
   if (part == 18) part = fract(vSeed * 5.3) < 0.62 ? 21 : 10;
   if (part == 19) {
     float kind = fract(vSeed * 11.7);
@@ -230,42 +241,62 @@ void main() {
     vec3 v = normalize(vWorld - cameraPosition);
     vec3 r = reflect(v, n);
     float ndv = max(dot(-v, n), 0.0);
-    float f = 0.24 + 0.70 * pow(1.0 - ndv, 4.0);
+    float f = 0.36 + 0.56 * pow(1.0 - ndv, 4.0);
     float id = fract(vPane.z + vSeed * 7.13);
     vec3 d = vec3(dot(v, T), dot(v, B), max(ndv, 0.2));
-    vec3 inner = vec3(0.028, 0.032, 0.040);
+    vec3 inner = vec3(0.150, 0.190, 0.240);
     if (vPane.w < 0.5) {
-      vec2 back = vCoord + d.xy / d.z * 1.5;
-      vec2 near = vCoord + d.xy / d.z * 0.12;
-      vec3 room = mix(vec3(0.150, 0.105, 0.070), vec3(0.070, 0.085, 0.095), step(0.55, fract(id * 5.3)));
-      room *= 0.55 + 0.45 * smoothstep(0.0, 2.2, back.y);
-      room = mix(room, vec3(0.050, 0.035, 0.022), 1.0 - smoothstep(-0.05, 0.05, back.y));
-      room *= 1.0 - 0.55 * smoothstep(vPane.x + 0.1, vPane.x + 0.8, abs(back.x));
-      float shelf = step(abs(back.y - 1.35), 0.025) * step(0.0, back.x * (fract(id * 8.7) - 0.5));
-      float book = step(1.37, back.y) * step(back.y, 1.52 + 0.1 * fract(floor(back.x * 17.0) * 0.37)) * step(0.0, back.x * (fract(id * 8.7) - 0.5)) * step(0.3, fract(floor(back.x * 17.0) * 0.61));
-      room = mix(room, vec3(0.22, 0.15, 0.09), shelf);
-      room = mix(room, mix(vec3(0.20, 0.07, 0.05), vec3(0.07, 0.13, 0.17), fract(floor(back.x * 17.0) * 0.29)), book);
+      vec2 slope = d.xy / d.z;
+      vec2 back = vCoord + slope * 1.7;
+      vec2 mid = vCoord + slope * 0.9;
+      vec2 near = vCoord + slope * 0.12;
+      vec3 room = mix(vec3(0.330, 0.270, 0.195), vec3(0.240, 0.285, 0.290), step(0.6, fract(id * 5.3)));
+      room *= 0.70 + 0.30 * smoothstep(0.0, 2.4, back.y);
+      room *= 1.0 - 0.40 * smoothstep(vPane.x + 0.2, vPane.x + 1.2, abs(back.x));
+      float u = back.x * sign(fract(id * 8.7) - 0.5);
+      if (vPane.x > 0.8) {
+        float tread = floor((u + 0.35) / 0.27) * 0.21;
+        float flight = step(-0.35, u) * step(back.y, tread) * step(tread - 0.34, back.y) * step(back.y, 2.45);
+        room = mix(room, vec3(0.180, 0.105, 0.055), flight);
+        float rail = step(abs(back.y - (u + 0.35) * 0.78 - 0.88), 0.03) * step(-0.35, u) * step(back.y, 3.3);
+        room = mix(room, vec3(0.070, 0.050, 0.040), rail);
+      } else {
+        float rows = step(abs(back.y - 1.35), 0.025) + step(abs(back.y - 1.80), 0.025);
+        float spine = floor(back.x * 17.0);
+        float held = step(1.37, back.y) * step(back.y, 1.54 + 0.1 * fract(spine * 0.37)) * step(0.3, fract(spine * 0.61));
+        room = mix(room, vec3(0.200, 0.130, 0.075), min(rows, 1.0) * step(0.0, u));
+        room = mix(room, mix(vec3(0.260, 0.080, 0.055), vec3(0.075, 0.150, 0.200), fract(spine * 0.29)), held * step(0.0, u));
+      }
+      if (vPane.y > 3.0) room = mix(room, vec3(0.170, 0.115, 0.070), step(abs(back.y - 2.62), 0.085));
       float seatX = (fract(id * 2.3) - 0.5) * vPane.x;
-      room = mix(room, vec3(0.045, 0.040, 0.045), step(abs(back.x - seatX), 0.55) * step(back.y, 0.68) * step(0.0, back.y));
-      vec2 lamp = back - vec2((fract(id * 3.7) - 0.5) * vPane.x * 1.5, 1.05);
-      float on = step(0.35, fract(id * 11.3));
-      room += vec3(0.55, 0.30, 0.10) * exp(-dot(lamp, lamp) * 5.0) * 0.5 * on;
-      float shade = step(abs(lamp.x), 0.12 - lamp.y * 0.3) * step(abs(lamp.y), 0.11);
-      room = mix(room, mix(vec3(0.25, 0.20, 0.14), vec3(0.95, 0.62, 0.27), on), shade);
-      room = mix(room, vec3(0.03, 0.025, 0.02), step(abs(lamp.x), 0.018) * step(lamp.y, -0.11) * step(0.0, back.y));
-      float cw = vPane.x * (0.20 + 0.28 * fract(id * 9.1));
-      float drape = smoothstep(vPane.x - cw - 0.015, vPane.x - cw + 0.015, abs(near.x) + 0.04 * sin(near.y * 2.1 + id * 30.0)) * step(fract(id * 2.9), 0.8);
-      vec3 cloth = mix(vec3(0.34, 0.31, 0.25), vec3(0.23, 0.26, 0.27), step(0.6, fract(id * 6.1))) * (0.72 + 0.28 * sin(near.x * 46.0));
-      inner = mix(vec3(0.075, 0.065, 0.055), mix(room, cloth, drape), 0.25 + 0.75 * close);
+      room = mix(room, mix(vec3(0.090, 0.110, 0.125), vec3(0.185, 0.075, 0.050), step(0.6, fract(id * 4.7))), step(abs(back.x - seatX), 0.55) * step(back.y, 0.66) * step(0.0, back.y));
+      room = mix(room, vec3(0.600, 0.560, 0.470), step(abs(back.y - 0.05), 0.045));
+      if (back.y < 0.0) {
+        float plank = vCoord.x - d.x * vCoord.y / min(d.y, -0.001);
+        room = vec3(0.230, 0.140, 0.070) * (0.82 + 0.18 * step(0.5, fract(plank * 3.5)));
+      }
+      vec2 lamp = mid - vec2((fract(id * 3.7) - 0.5) * vPane.x * 0.9, min(vPane.y - 0.34, 2.15));
+      room += vec3(0.750, 0.430, 0.150) * exp(-dot(lamp, lamp) * 4.5) * 0.55;
+      room = mix(room, vec3(0.040, 0.032, 0.026), step(abs(lamp.x), 0.012) * step(0.12, lamp.y));
+      room = mix(room, vec3(1.000, 0.700, 0.330), step(abs(lamp.x), 0.19 - lamp.y * 0.8) * step(-0.01, lamp.y) * step(lamp.y, 0.14));
+      float cw = vPane.x * (0.16 + 0.20 * fract(id * 9.1));
+      float drape = smoothstep(vPane.x - cw - 0.015, vPane.x - cw + 0.015, abs(near.x) + 0.035 * sin(near.y * 2.1 + id * 30.0));
+      vec3 cloth = mix(vec3(0.500, 0.450, 0.350), vec3(0.300, 0.370, 0.400), step(0.6, fract(id * 6.1))) * (0.74 + 0.26 * sin(near.x * 46.0));
+      inner = mix(vec3(0.190, 0.200, 0.215), mix(room, cloth, drape), 0.2 + 0.8 * close);
     }
     vec2 cell = floor(vec2(vCoord.x / 0.55 + 4.0, vCoord.y / 0.72));
     vec2 tilt = fract(sin(vec2(dot(cell, vec2(12.9, 78.2)), dot(cell, vec2(39.3, 11.1))) + id * 19.0) * 4375.5) - 0.5;
     r = normalize(r + T * tilt.x * 0.20 + B * tilt.y * 0.16);
     float cloud = texture2D(uNoise, r.xz * 0.35 / (abs(r.y) + 0.35) + vSeed).r;
-    vec3 sky = mix(uFogCol, uSkyCol * vec3(0.8, 0.95, 1.1), smoothstep(0.02, 0.6, r.y));
-    sky = mix(sky, vec3(0.85, 0.87, 0.90), smoothstep(0.52, 0.72, cloud) * 0.6);
-    vec3 land = mix(vec3(0.085, 0.115, 0.055), vec3(0.30, 0.34, 0.30), smoothstep(-0.25, 0.0, r.y));
-    vec3 seen = mix(land, sky, smoothstep(-0.02, 0.05, r.y));
+    float high = vPane.w < 0.5 ? vCoord.y / max(vPane.y, 0.6) : 0.9;
+    float ridge = texture2D(uNoise, vec2(vCoord.x * 0.11 + r.x * 0.45 + vSeed, 0.37)).r;
+    float crown = texture2D(uNoise, vec2(vCoord.x * 0.55 + r.x * 1.7 + vSeed * 3.0, 0.71)).g;
+    float over = high + r.y * 0.55 + tilt.y * 0.09 - 0.36 - (ridge - 0.5) * 0.45;
+    vec3 sky = mix(uFogCol * 0.86, uSkyCol * vec3(0.72, 0.92, 1.12), smoothstep(0.05, 0.75, over));
+    sky = mix(sky, vec3(0.70, 0.74, 0.80), smoothstep(0.52, 0.72, cloud) * 0.6);
+    vec3 land = mix(vec3(0.150, 0.215, 0.165), vec3(0.290, 0.385, 0.430), smoothstep(-0.2, -0.02, over));
+    land = mix(land, vec3(0.085, 0.130, 0.080), smoothstep(-0.015, 0.015, (crown - 0.5) * 0.3 - over - 0.1) * close);
+    vec3 seen = mix(land, sky, smoothstep(-0.015, 0.03, over));
     glow = inner * (1.0 - f) + seen * f;
     c = vec3(0.004);
     ao = 1.0;
@@ -276,7 +307,7 @@ void main() {
   } else if (part == 7) {
     c = vec3(0.055, 0.062, 0.070);
   } else if (part == 8) {
-    vec3 door = vSign * (0.56 + 0.14 * fract(vSeed * 9.1));
+    vec3 door = vSign * (lum(vSign) > 0.7 ? 1.0 : 0.66 + 0.12 * fract(vSeed * 9.1));
     float plank = fract(vCoord.x * 6.5);
     c = door * (0.92 + 0.12 * fine.g) * mix(1.0, 0.75 + 0.25 * smoothstep(0.0, 0.08, plank), close);
   } else if (part == 9) {
@@ -330,6 +361,11 @@ void main() {
   } else {
     c = vec3(0.30, 0.23, 0.13);
     glow = vec3(0.42, 0.27, 0.11);
+  }
+  if (walled && scheme == 3 && part == 21) c = mix(vec3(0.290, 0.112, 0.070), c, 0.55);
+  if (walled && scheme > 1) {
+    float gap = vPane.w > 0.5 ? vPane.x : 9.0;
+    c *= (part == 6 ? 0.86 : 1.0) * (1.0 - 0.30 * (1.0 - smoothstep(0.08, 0.70, gap))) * (1.0 - 0.25 * (vPane.w > 0.5 ? vPane.z : 0.0));
   }
   if (part == 1 || part == 12 || part == 6) c = mix(c, vSign * (0.62 + 0.4 * lum(c)), uRise * 0.66);
   if (painted) c = mix(c, vSign * (0.9 + 0.1 * vAo), smoothstep(0.1, 0.9, uRise) * 0.85);
@@ -394,7 +430,7 @@ export const createHomes = (air: Air) => {
     const wash = attribute(3)
     const trim = attribute(3)
     const born = attribute(1)
-    const sign = attribute(3)
+    const sign = attribute(4)
     geometry.setAttribute('aSpot', spot)
     geometry.setAttribute('aHome', home)
     geometry.setAttribute('aWash', wash)
@@ -417,6 +453,18 @@ export const createHomes = (air: Air) => {
   let closeBy = ''
   const eye = new THREE.Vector3(0, 1e5, 0)
 
+  const schemes = new Map<Home, number>()
+  const paintStreets = () => {
+    const counts = new Map<string, number>()
+    schemes.clear()
+    for (const home of standing) {
+      if (home.kind === 'church') continue
+      const at = counts.get(home.vertexId) ?? [...home.vertexId].reduce((sum, letter) => sum + letter.charCodeAt(0), 0)
+      counts.set(home.vertexId, at + 1)
+      schemes.set(home, MIX[at % MIX.length])
+    }
+  }
+
   const isNear = (home: Home) => Math.hypot(home.x - eye.x, home.y - eye.y, home.z - eye.z) < reach
 
   const fill = (force: boolean) => {
@@ -428,11 +476,12 @@ export const createHomes = (air: Air) => {
       members.forEach((home, index) => {
         set.spot.setXYZW(index, home.x, home.y, home.z, home.yaw)
         set.home.setXYZW(index, home.pivot.x, home.pivot.z, home.scale, home.seed)
-        const wash = LIME[home.color]
+        const scheme = schemes.get(home) ?? 0
+        const wash = scheme === 1 ? PALE[Math.floor(((home.seed * 19.1) % 1) * PALE.length)] : LIME[home.color]
         const lift = 0.95 + ((home.seed * 13.7) % 1) * 0.1
         const lean = (((home.seed * 29.3) % 1) - 0.5) * 0.1
         set.wash.setXYZ(index, wash[0] * lift * (1 + lean), wash[1] * lift, wash[2] * lift * (1 - lean))
-        set.sign.setXYZ(index, ...WASH[home.color])
+        set.sign.setXYZW(index, ...WASH[home.color], scheme)
         set.trim.setXYZ(index, ...TRIM[home.color])
         set.born.setX(index, seen.get(keyOf(home))!)
       })
@@ -465,6 +514,7 @@ export const createHomes = (air: Air) => {
     for (const key of seen.keys()) if (!keys.has(key)) seen.delete(key)
     first = false
     standing = [...homes]
+    paintStreets()
     fill(true)
   }
 

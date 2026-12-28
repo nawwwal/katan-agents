@@ -13,6 +13,7 @@ const NEAR: Record<number, { file: string; slot: number; tall: number }> = {
 const FAR_VERTEX = `
 attribute vec4 aSpot;
 attribute vec4 aLook;
+uniform vec3 uSun;
 varying vec2 vUvA;
 varying vec2 vUvB;
 varying vec3 vTree;
@@ -36,7 +37,7 @@ void main() {
   vec3 world = aSpot.xyz + side * position.x * aLook.x * 0.96 + lift * (position.y - 0.045) * aLook.x;
   vec3 g = gust(aSpot.xyz);
   world += g * position.y * position.y * aLook.x * 0.035;
-  vWorld = world;
+  vWorld = world + uSun * aLook.x * 0.42;
   vHigh = position.y;
   vSide = side;
   vUp = lift;

@@ -134,7 +134,7 @@ export const plantOut = (land: Land, heightAt: HeightAt, ink: Ink, game: Pick<Ga
           if (gated(along) && verge !== 'cliff') continue
           const { x, z, yaw } = lane.at(along, (2.52 + Math.sin(along * 0.31 + side * 2 + lane.angle * 9) * 0.24) * side)
           if (heightAt(x, z) < 8 || clearance(homes, x, z) < 0.7) continue
-          stock.hedges.push({ x, y: heightAt(x, z) - 0.06, z, yaw, size: 0.86 + Math.sin(along * 0.52 + side) * 0.10 + roll() * 0.16, tint: 0.35 + roll() * 0.3, leaf: 1, hedge: 1, bloom: BLOSSOM[color] })
+          stock.hedges.push({ x, y: heightAt(x, z) - 0.06, z, yaw, size: 0.86 + Math.sin(along * 0.52 + side) * 0.10 + roll() * 0.16, tint: 0.35 + roll() * 0.3, leaf: 1, hedge: 10 + Math.min(2, Math.max(-2, (heightAt(x + Math.sin(yaw), z + Math.cos(yaw)) - heightAt(x - Math.sin(yaw), z - Math.cos(yaw))) / 2)), bloom: BLOSSOM[color] })
         }
       }
       if (verge !== 'cliff' && verge !== 'heather') {

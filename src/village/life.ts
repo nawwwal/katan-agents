@@ -220,13 +220,13 @@ export const createLife = (things: Things) => {
     for (const item of street.lines) if (within(item.x, item.z, FAR)) washes.put(standing.washes++, item.x, item.y, item.z, item.yaw, 1, 0, 0, 0, 0, item.seed, item.tint, item.cloth)
   }
 
-  const sync = (next: Land, height: HeightAt, ink: Ink, game: Pick<GameDisplayState, 'roadOwners' | 'buildings' | 'players'>, homes: Home[]) => {
+  const sync = (next: Land, height: HeightAt, ink: Ink, game: Pick<GameDisplayState, 'roadOwners' | 'buildings' | 'players'>, homes: Home[], trees: Array<{ x: number; z: number; size: number }>) => {
     land = next
     heightAt = height
     ploughers = []
     flocks = []
     const roll = seeded(`${land.seed}/life`)
-    street = layStreet(land, heightAt, game, homes)
+    street = layStreet(land, heightAt, game, homes, trees)
     walkers = street.movers.map((mover) => ({ ...mover, track: lay(mover.route), cycle: (Math.PI * 2) / (1.44 * mover.size) }))
     drivers = street.vans.map((van) => ({ track: lay(van.route), start: van.start, pace: van.pace }))
     blocks = bake(street.stills, street.wires)

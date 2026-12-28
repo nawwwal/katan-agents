@@ -297,7 +297,7 @@ const wallRun = (b: Builder, run: Run) => {
         const vertex = (u: number, y: number) => {
           const x = base ? (u <= 0 ? -PROUD : u >= width ? width + PROUD : u) : u
           const z = bulge(u, y) + (base ? PROUD : 0)
-          b.pane = [Math.max(0, top(u) - y), stain(u, y), hooded(u, y), 1]
+          b.pane = [Math.max(0, top(u) - y), stain(u, y), hooded(u, y), 1 + Math.max(0, Math.min(u, width - u))]
           const slot = b.vertex([x, y, z], normalAt(u, y), part, x + shift, y, shadeAt(u, y))
           b.pane = [0, 0, 0, 0]
           return slot
@@ -433,7 +433,7 @@ const joinery = (b: Builder, hole: Opening, seed: number) => {
   if (!gable) b.box(hole.at, hole.top + 0.095, 0.004, hole.width + 0.2, 0.16, 0.052, 'plain', 0, true)
 }
 
-const shutters = (b: Builder, hole: Opening, holes: Opening[], width: number, hood: number | undefined) => {
+const shutters = (b: Builder, hole: Opening, holes: Opening[], width: number, hood: number | undefined, far: boolean) => {
   if (hole.kind !== 'window' || hole.width > 2) return
   const wide = Math.min(0.42, hole.width * 0.45)
   for (const side of [-1, 1]) {
@@ -444,8 +444,29 @@ const shutters = (b: Builder, hole: Opening, holes: Opening[], width: number, ho
     if (l < 0.12 || r > width - 0.12) continue
     if (hood !== undefined && r > hood - 1.05 && l < hood + 1.05 && hole.base < 2.6) continue
     if (holes.some((other) => other !== hole && r > other.at - other.width / 2 - 0.06 && l < other.at + other.width / 2 + 0.06 && hole.top > other.base && hole.base < other.top)) continue
+    if (far) {
+      slab(b, l, r, hole.base, hole.top, 0.1, 'cloth')
+      continue
+    }
     b.box((l + r) / 2, (hole.base + hole.top) / 2, 0.045, r - l, hole.top - hole.base, 0.045, 'cloth', 0, true)
     for (const y of [hole.base + 0.16, hole.top - 0.16]) slab(b, l + 0.02, r - 0.02, y - 0.035, y + 0.035, 0.074, 'cloth', 0.75)
+  }
+}
+
+const windowBox = (b: Builder, hole: Opening, hood: number | undefined) => {
+  if (hole.kind !== 'window' || hole.width > 2.4 || hole.base > 1.4) return
+  if (hood !== undefined && Math.abs(hole.at - hood) < 1.05 + hole.width / 2) return
+  const y = hole.base - 0.17
+  b.box(hole.at, y, 0.12, hole.width + 0.04, 0.17, 0.17, 'cloth', 0, true)
+  const count = Math.max(3, Math.round(hole.width / 0.2))
+  for (let index = 0; index < count; index += 1) {
+    const x = hole.at - hole.width / 2 + ((index + 0.5) * hole.width) / count
+    const lift = noise2(x * 7.1, hole.base * 3.7)
+    const top = y + 0.085
+    b.quad([x - 0.11, top, 0.17], [x, top - 0.05, 0.215], [x + 0.11, top + 0.02, 0.17], [x, top + 0.09 + lift * 0.05, 0.13], 'leaf', [x, top, x + 0.1, top + 0.1])
+    const peak: Vec = [x, top + 0.07 + lift * 0.04, 0.215]
+    const ring: Vec[] = [[x - 0.045, peak[1] - 0.02, 0.18], [x + 0.045, peak[1] - 0.02, 0.18], [x, peak[1] + 0.045, 0.18]]
+    for (let i = 0; i < 3; i += 1) b.face([ring[i], ring[(i + 1) % 3], peak], 'bloom', [[x, top], [x + 0.05, top], [x, top + 0.05]])
   }
 }
 
@@ -592,14 +613,14 @@ const seam = (b: Builder, spec: Block, far: boolean) => {
       if (end > 0) points.reverse()
       const out = Math.sign(end) * 0.035
       const moved = points.map((p): Vec => [p[0] + out, p[1], p[2]])
-      b.face(moved, far ? 'tile' : 'painted', moved.map((p): Pair => [p[2], p[1]]))
+      b.face(moved, 'cloth', moved.map((p): Pair => [p[2], p[1]]))
       if (far) continue
       const inner = points.map((p): Vec => [p[0] - out, p[1], p[2]]).reverse()
-      b.face(inner, 'painted', inner.map((p): Pair => [p[2], p[1]]), [0.6, 0.6, 0.6, 0.6])
+      b.face(inner, 'cloth', inner.map((p): Pair => [p[2], p[1]]), [0.6, 0.6, 0.6, 0.6])
       const foot: Vec[] = [[end - Math.abs(out), low - thick - 0.05, halfW], [end - Math.abs(out), ridge - thick - 0.05, 0], [end + Math.abs(out), ridge - thick - 0.05, 0], [end + Math.abs(out), low - thick - 0.05, halfW]]
-      b.face(foot, 'painted', foot.map((p): Pair => [p[0], p[2]]), [0.6, 0.6, 0.6, 0.6])
+      b.face(foot, 'cloth', foot.map((p): Pair => [p[0], p[2]]), [0.6, 0.6, 0.6, 0.6])
       const cap: Vec[] = [[end - Math.abs(out), low - thick - 0.05, halfW], [end + Math.abs(out), low - thick - 0.05, halfW], [end + Math.abs(out), low + 0.03, halfW], [end - Math.abs(out), low + 0.03, halfW]]
-      b.face(cap, 'painted', cap.map((p): Pair => [p[0], p[1]]))
+      b.face(cap, 'cloth', cap.map((p): Pair => [p[0], p[1]]))
       const top: Vec[] = [[end - Math.abs(out), low + 0.03, halfW], [end + Math.abs(out), low + 0.03, halfW], [end + Math.abs(out), ridge + 0.03, 0], [end - Math.abs(out), ridge + 0.03, 0]]
       b.face(top, 'tile', top.map((p): Pair => [p[0], p[2]]))
     }
@@ -851,14 +872,19 @@ const block = (b: Builder, spec: Block, far: boolean) => {
         b.quad([u0, FOOT, PROUD], [u1, FOOT, PROUD], [u1, PLINTH, PROUD], [u0, PLINTH, PROUD], 'flint', [u0, FOOT, u1, PLINTH])
         b.quad([u0, PLINTH, 0], [u1, PLINTH, 0], [u1, side.top(u1), 0], [u0, side.top(u0), 0], spec.body ?? 'wall', [u0, PLINTH, u1, side.top(u1)], [0.95, 0.95, 0.75, 0.75])
       }
-      for (const hole of side.holes) stub(b, hole, 0.09)
+      for (const hole of side.holes) {
+        stub(b, hole, 0.09)
+        if (index === 0) shutters(b, hole, side.holes, side.width, spec.hood !== undefined ? spec.hood + halfL : undefined, true)
+      }
     } else {
       const pipes = spec.ends?.filter((item) => item.side === (index === 2 ? 'right' : 'left') && index > 1 && item.pipe !== undefined).map((item) => item.pipe!)
       const hood = index === 0 && spec.hood !== undefined ? spec.hood + halfL : undefined
       wallRun(b, { width: side.width, top: side.top, holes: side.holes, rows: marks, seed: spec.seed + index * 7.3, shift: index * 3.7, clad, body: spec.body, pipes, hood })
       for (const hole of side.holes) {
         joinery(b, hole, spec.seed)
-        if (index === 0) shutters(b, hole, side.holes, side.width, hood)
+        if (index !== 0) continue
+        shutters(b, hole, side.holes, side.width, hood, false)
+        windowBox(b, hole, hood)
       }
     }
     const end = spec.ends?.find((item) => item.side === (index === 2 ? 'right' : 'left'))
@@ -898,12 +924,12 @@ const porch = (b: Builder, at: number, face: number, roof: Part, far: boolean) =
     const edge: Vec[] = [[side * half, eave - t, out], [side * half, eave - t, -0.05], [side * half, eave, -0.05], [side * half, eave, out]]
     if (side < 0) edge.reverse()
     b.face(edge, roof, edge.map((p): Pair => [p[2], p[1]]), [0.6, 0.6, 0.8, 0.8])
-    b.box(side * (half - 0.14), (eave - t + FOOT) / 2, out - 0.16, 0.11, eave - t - FOOT, 0.11, 'painted')
-    if (!far) b.beam([side * (half - 0.14), 1.75, out - 0.16], [side * (half - 0.45), eave - t - 0.02, out - 0.16], 0.07, 0.07, 'painted')
+    b.box(side * (half - 0.14), (eave - t + FOOT) / 2, out - 0.16, 0.11, eave - t - FOOT, 0.11, 'cloth')
+    if (!far) b.beam([side * (half - 0.14), 1.75, out - 0.16], [side * (half - 0.45), eave - t - 0.02, out - 0.16], 0.07, 0.07, 'cloth')
   }
   const tie = eave - t * 0.6
   b.face([[-half + 0.14, tie, out - 0.16], [half - 0.14, tie, out - 0.16], [0, ridge - t, out - 0.16]], 'wall', [[0, tie], [1.7, tie], [0.85, ridge - t]])
-  if (!far) b.box(0, tie, out - 0.135, half * 2 - 0.2, 0.09, 0.07, 'painted', 0, true)
+  if (!far) b.box(0, tie, out - 0.135, half * 2 - 0.2, 0.09, 0.07, 'cloth', 0, true)
   b.pop()
 }
 

@@ -74,11 +74,11 @@ type Scene = 'chat' | 'walkies' | 'gardener' | 'biker' | 'family' | 'builders'
 
 const DOORSTEP: Scene[] = ['walkies', 'gardener', 'chat', 'biker', 'family']
 
-export const layStreet = (land: Land, heightAt: HeightAt, game: Pick<GameDisplayState, 'roadOwners' | 'buildings' | 'players'>, homes: Home[]): Street => {
+export const layStreet = (land: Land, heightAt: HeightAt, game: Pick<GameDisplayState, 'roadOwners' | 'buildings' | 'players'>, homes: Home[], trees: Array<{ x: number; z: number; size: number }> = []): Street => {
   const street: Street = { stills: [], souls: [], beasts: [], lines: [], movers: [], wires: [], vans: [] }
   const board = land.board
   const lanes = new Map(layLanes(land).map((lane) => [lane.edgeId, lane]))
-  const taken: Array<{ x: number; z: number; r: number }> = []
+  const taken: Array<{ x: number; z: number; r: number }> = trees.map((tree) => ({ x: tree.x, z: tree.z, r: 0.5 + tree.size * 1.5 }))
   const room = (x: number, z: number, r: number) => taken.every((spot) => Math.hypot(spot.x - x, spot.z - z) > spot.r + r)
 
   const ground = (x: number, z: number) => heightAt(x, z)

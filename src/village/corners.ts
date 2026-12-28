@@ -48,8 +48,17 @@ export const settle = (land: Land, heightAt: HeightAt, game: Pick<GameDisplaySta
       }
       return false
     })
-    const put = (kind: HomeKind, x: number, z: number, yaw: number) => {
+    const put = (kind: HomeKind, nearX: number, nearZ: number, yaw: number) => {
       const print = FOOTPRINT[kind]
+      const cramped = (back: number) => kind === 'long' && [-1, -0.5, 0, 0.5, 1].some((along) => {
+        const lx = (along * print.length) / 2
+        const lz = print.width / 2 + 2.2 - back
+        return onLane(nearX + lx * Math.cos(yaw) + lz * Math.sin(yaw), nearZ - lx * Math.sin(yaw) + lz * Math.cos(yaw), 3.0)
+      })
+      const back = [0, 0.7, 1.4, 2.1, 2.8].find((step) => !cramped(step))
+      if (back === undefined) return false
+      const x = nearX - back * Math.sin(yaw)
+      const z = nearZ - back * Math.cos(yaw)
       const spots = [-1, 0, 1].flatMap((sx) => [-1, 1].map((sz) => {
         const lx = (sx * print.length) / 2
         const lz = (sz * print.width) / 2
@@ -61,6 +70,15 @@ export const settle = (land: Land, heightAt: HeightAt, game: Pick<GameDisplaySta
       if (low < 11 || high - low > 3.4) return false
       if (spots.some((spot) => onLane(spot.x, spot.z, 3.1) || clearance(homes, spot.x, spot.z) < 2.2)) return false
       if (homes.some((home) => Math.hypot(home.x - x, home.z - z) < (FOOTPRINT[home.kind].length + print.length) * 0.40)) return false
+      const inside = homes.some((home) => {
+        const other = FOOTPRINT[home.kind]
+        return [-1, 0, 1].some((sx) => [-1, 1].some((sz) => {
+          const ox = home.x + (sx * other.length * Math.cos(home.yaw) + sz * other.width * Math.sin(home.yaw)) / 2 - x
+          const oz = home.z + (sz * other.width * Math.cos(home.yaw) - sx * other.length * Math.sin(home.yaw)) / 2 - z
+          return Math.abs(ox * Math.cos(yaw) - oz * Math.sin(yaw)) < print.length / 2 + 1.4 && Math.abs(ox * Math.sin(yaw) + oz * Math.cos(yaw)) < print.width / 2 + 1.4
+        }))
+      })
+      if (inside) return false
       homes.push({ kind, vertexId, playerId: building.playerId, color, x, z, y: Math.max(low + 0.25, high - 1.2), yaw, scale: 0.96 + random() * 0.12, seed: random(), pivot })
       return true
     }

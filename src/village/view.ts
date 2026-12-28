@@ -67,6 +67,8 @@ export const createView = (heightAt: (x: number, z: number) => number, obstacles
   let calm = false
   let climb = 0
 
+  const tilt = (d: number) => pitchAt(d) + (aspect < 1 ? smooth(1, 0.62, aspect) * 23 * smooth(120, 520, d) : 0)
+
   const spring = (value: number, velocity: number, to: number, omega: number, dt: number) => {
     const offset = value - to
     const exp = Math.exp(-omega * dt)
@@ -78,7 +80,7 @@ export const createView = (heightAt: (x: number, z: number) => number, obstacles
     aspect = width / Math.max(1, height)
     shelf = bottom / Math.max(1, height)
     const fov = (fovAt(640) * Math.PI) / 180
-    const slope = (pitchAt(640) * Math.PI) / 180
+    const slope = (tilt(640) * Math.PI) / 180
     const t = Math.tan(fov / 2)
     const at = (d: number, x: number, y: number, z: number) => {
       const depth = d - y * Math.sin(slope) - z * Math.cos(slope)
@@ -106,7 +108,7 @@ export const createView = (heightAt: (x: number, z: number) => number, obstacles
   const place = () => {
     const level = now.d
     const lane = 1 - smooth(16, 70, level)
-    const pitch = (pitchAt(level) * Math.PI) / 180 + now.look * (0.25 + 0.75 * lane) + climb
+    const pitch = (tilt(level) * Math.PI) / 180 + now.look * (0.25 + 0.75 * lane) + climb
     const flat = Math.cos(pitch)
     const ground = heightAt(now.x, now.z)
     target.set(now.x, floor + liftAt(level), now.z)
@@ -157,7 +159,7 @@ export const createView = (heightAt: (x: number, z: number) => number, obstacles
       const top = heightAt(now.x + Math.sin(now.yaw) * along, now.z + Math.cos(now.yaw) * along) + 3.5
       steepest = Math.max(steepest, Math.atan2(top - from, along))
     }
-    return Math.min(0.7, Math.max(0, steepest - (pitchAt(now.d) * Math.PI) / 180)) * gate
+    return Math.min(0.7, Math.max(0, steepest - (tilt(now.d) * Math.PI) / 180)) * gate
   }
 
   const step = (dt: number) => {

@@ -99,14 +99,16 @@ void main() {
 
   vec3 turf = turfColour(q, far);
   turf *= mix(1.0, 0.88 + 0.24 * fine.g, close * 0.5) * stuff(0, q, 0.4);
-  float ranging = smoothstep(14.0, 60.0, dist) * (1.0 - smoothstep(260.0, 900.0, dist));
+  float ranging = smoothstep(14.0, 60.0, dist) * (1.0 - smoothstep(200.0, 480.0, dist));
   if (ranging > 0.0) {
     float rank = smoothstep(0.40, 0.62, texture2D(uNoise, q * 0.013 + 0.21).b);
-    float here = texture2D(uNoise, q * 0.21).g;
-    float sunward = texture2D(uNoise, (q + vec2(-0.55, 0.42)) * 0.21).g;
-    float tuft = smoothstep(0.50, 0.66, here) * (0.35 + 0.65 * rank);
+    vec2 askew = vec2(q.x * 0.83 + q.y * 0.56, q.y * 0.83 - q.x * 0.56);
+    float here = texture2D(uNoise, q * 0.067).g * 0.5 + texture2D(uNoise, askew * 0.109 + 0.3).r * 0.5;
+    vec2 lean = vec2(-0.55, 0.42);
+    float sunward = texture2D(uNoise, (q + lean) * 0.067).g * 0.5 + texture2D(uNoise, (askew + lean) * 0.109 + 0.3).r * 0.5;
+    float tuft = smoothstep(0.49, 0.60, here) * (0.35 + 0.65 * rank);
     turf *= 1.0 + ranging * (-0.26 * tuft + clamp((here - sunward) * 2.6, -0.16, 0.26) * (0.4 + 0.6 * rank));
-    float bloom = smoothstep(0.66, 0.72, texture2D(uNoise, q * 0.83 + 0.13).r) * smoothstep(0.55, 0.66, texture2D(uNoise, q * 0.019 + 0.7).g);
+    float bloom = smoothstep(0.69, 0.75, texture2D(uNoise, askew * 0.93 + 0.13).r) * smoothstep(0.55, 0.66, texture2D(uNoise, q * 0.019 + 0.7).g);
     turf = mix(turf, vec3(0.72, 0.70, 0.52), bloom * 0.34 * ranging);
   }
   float tread = smoothstep(0.55, 0.98, sin(vWorld.y * 4.4 + mid.r * 7.0 + far.g * 9.0)) * smoothstep(0.018, 0.07, steep) * (1.0 - smoothstep(120.0, 420.0, dist));

@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { paint, type Air } from './light'
+import { seeded } from './noise'
 
 type Rgb = [number, number, number]
 
@@ -1158,11 +1159,35 @@ const boulder = (rx: number, ry: number, rz: number, x: number, y: number, z: nu
 
 export const stone = () => bind([boulder(0.46, 0.50, 0.36, -0.04, 0.22, 0, 1), boulder(0.27, 0.24, 0.30, 0.34, 0.06, 0.14, 4)])
 
-export const walling = () => bind([
-  { geometry: box(0.42, 0.62, 2.12, 0, 0.28, 0), tone: [0.52, 0.51, 0.47] },
-  ...[-0.86, -0.43, 0, 0.43, 0.86].map((z, index): Piece => ({ geometry: lump(0.27, 0.17, 0.25, 0, 0.64, z, index * 1.9), tone: index % 2 ? [0.62, 0.61, 0.57] : [0.54, 0.53, 0.49] })),
-  ...[-0.8, -0.2, 0.4, 0.95].flatMap((z, index): Piece[] => [-1, 1].map((side) => ({ geometry: lump(0.1, 0.16, 0.27, side * 0.21, 0.28 + (index % 2) * 0.16, z, index * 2.7 + side), tone: [0.60, 0.59, 0.55] }))),
-])
+export const walling = () => {
+  const roll = seeded('walling')
+  const pieces: Piece[] = [{ geometry: box(0.30, 0.66, 2.12, 0, 0.18, 0), tone: [0.15, 0.15, 0.13] }]
+  const limestone = (): Rgb => {
+    const light = roll() < 0.12 ? 0.30 : 0.42 + roll() * 0.20
+    const warm = roll() * 0.05
+    return [light + warm * 0.4, light, light * 0.90 - warm * 0.3]
+  }
+  let low = -0.18
+  for (let row = 0; row < 5; row += 1) {
+    const course = 0.118 + roll() * 0.046
+    let at = -1.06 - roll() * 0.12
+    while (at < 1.04) {
+      const long = 0.15 + roll() * roll() * 0.28
+      const from = Math.max(-1.06, at)
+      const to = Math.min(1.08, at + long)
+      at += long
+      if (to - from > 0.05) pieces.push({ geometry: box(0.46 - row * 0.022 + (roll() - 0.5) * 0.05, course - 0.013 + (roll() - 0.5) * 0.018, to - from - 0.016, (roll() - 0.5) * 0.024, low + course / 2, (from + to) / 2, (roll() - 0.5) * 0.05, (roll() - 0.5) * 0.07), tone: limestone() })
+    }
+    low += course
+  }
+  for (let at = -1.04; at < 1.02;) {
+    const thick = 0.075 + roll() * 0.05
+    const high = 0.15 + roll() * 0.07
+    pieces.push({ geometry: box(0.36 + roll() * 0.06, high, thick - 0.012, (roll() - 0.5) * 0.03, low + high * 0.42, at + thick / 2, 0.16 + (roll() - 0.5) * 0.16, (roll() - 0.5) * 0.08), tone: limestone() })
+    at += thick
+  }
+  return bind(pieces)
+}
 
 export const rail = () => bind([
   { geometry: box(0.13, 1.25, 0.13, 0, 0.55, 0), tone: OAK },
@@ -1450,13 +1475,16 @@ void main() {
     c = mix(vec3(0.090, 0.110, 0.125), vec3(0.016, 0.018, 0.020), inside);
     glow = mix(uFogCol, uSkyCol, smoothstep(0.0, 0.5, abs(r.y))) * (0.07 + 0.75 * pow(1.0 - max(dot(-v, n), 0.0), 4.0));
   } else if (slot == 11) {
-    vec3 p = vTone * 1.0 + vec3(fract(vSeed * 17.0) * 3.0, 0.0, 0.0);
-    float a = sin(p.x * 11.0 + sin(p.z * 7.0) * 2.0) * sin(p.y * 13.0 + sin(p.x * 5.0) * 1.6) * sin(p.z * 10.0 + p.y * 4.0);
-    float b = sin(p.z * 19.0 + sin(p.y * 9.0) * 2.0) * sin(p.x * 17.0 + p.z * 6.0) * sin(p.y * 21.0 + p.x * 3.0);
-    c = vec3(0.47, 0.45, 0.39) * (1.0 + 0.16 * b + 0.10 * sin(p.y * 31.0 + p.x * 9.0));
-    c = mix(c, vec3(0.66, 0.67, 0.56), smoothstep(0.16, 0.30, a));
-    c = mix(c, vec3(0.50, 0.36, 0.07), smoothstep(0.34, 0.46, b) * step(0.25, vTone.y));
-    c *= mix(vec3(0.34, 0.37, 0.28), vec3(1.0), smoothstep(0.02, 0.30, vTone.y + 0.05 * b));
+    vec2 roam = vec2(fract(vSeed * 17.0), fract(vSeed * 29.0));
+    vec3 weigh = abs(n) / (abs(n.x) + abs(n.y) + abs(n.z));
+    vec3 wide = texture2D(uNoise, vTone.zy * 0.42 + roam).rgb * weigh.x + texture2D(uNoise, vTone.xz * 0.42 + roam).rgb * weigh.y + texture2D(uNoise, vTone.xy * 0.42 + roam).rgb * weigh.z;
+    vec3 grit = texture2D(uNoise, vTone.zy * 2.3 + roam).rgb * weigh.x + texture2D(uNoise, vTone.xz * 2.3 + roam).rgb * weigh.y + texture2D(uNoise, vTone.xy * 2.3 + roam).rgb * weigh.z;
+    c = mix(vec3(0.300, 0.295, 0.265), vec3(0.500, 0.485, 0.430), smoothstep(0.30, 0.68, wide.r * 0.6 + grit.g * 0.4));
+    c *= 0.70 + 0.60 * grit.r;
+    c = mix(c, vec3(0.500, 0.505, 0.430), smoothstep(0.54, 0.66, wide.b * 0.65 + grit.b * 0.35) * 0.55);
+    c = mix(c, vec3(0.370, 0.290, 0.100), smoothstep(0.60, 0.70, wide.g * 0.6 + grit.r * 0.4) * 0.45 * smoothstep(0.15, 0.4, vTone.y));
+    c = mix(c, vec3(0.150, 0.190, 0.070), smoothstep(0.34, 0.02, vTone.y + (wide.r - 0.5) * 0.35) * 0.75);
+    n = normalize(n + (grit - 0.5) * 0.7 + (wide - 0.5) * 0.4);
     soft = 0.1;
   }
   vec3 lit = light(c, n, 0.75 + 0.25 * smoothstep(0.0, 0.5, vHigh), soft, through);

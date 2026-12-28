@@ -388,7 +388,7 @@ void main() {
     if (length(aSpot.xz - uLay.xy - lay * clamp(t, 0.0, 1.0)) < 11.0) size *= smoothstep(t + 0.02, t + 0.16, uLaid * 1.16);
   }
   vec3 local = position * size * vec3(rise, rise, 1.0);
-  vec3 world = vec3(aSpot.x + local.x * c + local.z * s, aSpot.y + local.y, aSpot.z - local.x * s + local.z * c);
+  vec3 world = vec3(aSpot.x + local.x * c + local.z * s, aSpot.y + local.y + local.z * hedge * (aLook.w - 10.0), aSpot.z - local.x * s + local.z * c);
   vec3 g = gust(aSpot.xyz);
   float h = max(local.y, 0.0);
   world += g * h * h * 0.0046 * aInfo.z * mix(1.0, 7.0, hedge);
