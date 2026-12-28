@@ -56,7 +56,7 @@ float giantLine(vec2 world) {
 }
 
 vec3 skin(int kind, vec2 q, float chroma, float need) {
-  float near = need * (1.0 - smoothstep(360.0, 560.0, length(cameraPosition - vWorld)));
+  float near = need * (1.0 - smoothstep(280.0, 420.0, length(cameraPosition - vWorld)));
   return near < 0.01 ? vec3(1.0) : mix(vec3(1.0), stuff(kind, q, chroma), near);
 }
 
@@ -107,6 +107,7 @@ void main() {
   vec2 northWall = vec2(vWorld.z + 31.0, vWorld.y * 1.15);
   float broad = mix(texture2D(uNoise, q * 0.052).g, mix(texture2D(uNoise, eastWall * 0.052).g, texture2D(uNoise, northWall * 0.052).g, facing), upright);
   float small = mix(texture2D(uNoise, q * 0.21 + 0.37).r, mix(texture2D(uNoise, eastWall * 0.21 + 0.37).r, texture2D(uNoise, northWall * 0.21 + 0.37).r, facing), upright);
+  float handy = 1.0 - smoothstep(300.0, 440.0, dist);
   float torn = (broad - 0.5) * 0.62 + (small - 0.5) * 0.44 * (1.0 - smoothstep(140.0, 420.0, dist) * 0.8);
 
   vec3 turf = turfColour(q, far);
@@ -150,7 +151,7 @@ void main() {
   vec3 crag = mix(vec3(0.200, 0.205, 0.225), vec3(0.440, 0.430, 0.415), smoothstep(0.32, 0.66, beds));
   crag *= (0.86 + 0.28 * mid.g);
   float stony = rock * (1.0 - smoothstep(0.835, 0.885, n.y + torn * 0.30) * smoothstep(55.0, 45.0, vWorld.y + torn * 9.0) * 0.96);
-  if (stony > 0.01) crag *= mix(vec3(1.0), wallStuff(2, n, 0.8, 0.15), 0.9);
+  if (stony > 0.01 && handy > 0.01) crag *= mix(vec3(1.0), wallStuff(2, n, 0.8, 0.15), 0.9 * handy);
   crag = mix(crag, turf * 0.92, 1.0 - stony / max(rock, 0.001));
   
   vec3 shingle = heathColour(far, mid);
@@ -169,8 +170,7 @@ void main() {
   float fold = texture2D(uNoise, vec2((q.x - q.y) * 0.016, vWorld.y * 0.004)).r;
   vec3 face = vec3(0.930, 0.920, 0.890) * (0.86 + 0.18 * fold);
   if (cliff > 0.01) {
-    vec3 worn2 = wallStuff(2, n, 0.62, 0.10);
-    face *= mix(vec3(1.0), worn2, 0.44);
+    if (handy > 0.01) face *= mix(vec3(1.0), wallStuff(2, n, 0.62, 0.10), 0.44 * handy);
     float bed2 = vWorld.y + (mid.r - 0.5) * 1.1 + (q.x + q.y) * 0.006;
     float seam = smoothstep(0.90, 0.985, sin(bed2 * 2.35)) * smoothstep(0.42, 0.62, fine.r * 0.4 + mid.b * 0.6);
     face = mix(face, vec3(0.36, 0.36, 0.38), seam * 0.62 * (1.0 - smoothstep(120.0, 700.0, dist) * 0.7));
@@ -239,7 +239,7 @@ void main() {
     bump += vec3(grown.x, 0.0, -grown.y) * 0.85 * hold * flatly * (1.0 - 0.72 * clay);
     ao *= mix(1.0, clamp(0.72 + grown.z * 1.3, 0.45, 1.12), hold * flatly);
   }
-  if (uReal > 0.0 && max(cliff, stony) > 0.02) bump += wallRelief(2, n, cliff > stony ? 0.62 : 0.8) * 1.1 * max(cliff, stony) * (1.0 - smoothstep(300.0, 900.0, dist) * 0.6);
+  if (uReal > 0.0 && handy > 0.01 && max(cliff, stony) > 0.02) bump += wallRelief(2, n, cliff > stony ? 0.62 : 0.8) * 1.1 * max(cliff, stony) * handy;
   n = normalize(n + bump);
   gl_FragColor = finish(light(c, n, ao, 0.18, 0.0));
 }`
