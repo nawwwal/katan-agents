@@ -10,6 +10,6 @@ export const grain: Block = {
     if (variant === 1) sow.tree(0.44, -0.42, 1.15)
     if (variant === 2) sow.scatter(13, 14, 60, (u, v) => { sow.prop('bale', u, v, sow.roll() * 6.28) })
     sow.prop('tractor', 0.40, -0.12, 0.6 + sow.roll(), 1.4)
-    sow.scatter(20, 3.5, 6.5, (u, v) => { sow.tree(u, v, 0.48 + sow.roll() * 0.36) })
+    sow.scatter(20, 3.5, 6.5, (u, v) => { sow.tree(u, v, 0.62 + sow.roll() * 0.4) })
   },
 }

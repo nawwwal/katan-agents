@@ -18,7 +18,7 @@ export const ore: Block = {
   dress: (sow, variant) => {
     if (variant === 2) for (const [u, v] of [[0.56, -0.34], [0.62, -0.10]]) sow.prop('turbine', u, v, 0.4)
     if (variant === 1) sow.prop('digger', 0.48, 0.06, 2.4, 1.3)
-    sow.scatter(18, 4, 9, (u, v) => { sow.tree(u, v, 0.46 + sow.roll() * 0.4) })
+    sow.scatter(18, 4, 9, (u, v) => { sow.tree(u, v, 0.65 + sow.roll() * 0.4) })
     sow.scatter(24, 8, 44, (u, v) => { sow.prop('stone', u, v, sow.roll() * 6.28, 0.8 + sow.roll() * 1.6) })
     sow.scatter(6, 14, 40, (u, v) => { if (v > 0) sow.prop('sheep', u, v, sow.roll() * 6.28, 1.2) })
   },

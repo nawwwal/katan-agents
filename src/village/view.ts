@@ -99,7 +99,7 @@ export const createView = (heightAt: (x: number, z: number) => number, obstacles
         return { x: x / (depth * t * aspect), y: (y * Math.cos(slope) - z * Math.sin(slope)) / (depth * t) }
       }
       for (let d = 420; d < next; d += 5) {
-        const near = Math.min(at(d, 0, -44, 316).y, at(d, 190, -44, 306).y)
+        const near = Math.min(at(d, 0, -44, 326).y, at(d, 190, -44, 312).y)
         const rear = at(d, 0, 6, -300).y
         if (rear - near > roof - front || at(d, 334, -24, 40).x > 1) continue
         next = d

@@ -23,7 +23,7 @@ export const wool: Block = {
       }
       sow.prop('cabin', 0.45, -0.5, 0.5, 1, [0.34, 0.27, 0.19])
     }
-    sow.scatter(26, 4, 10, (u, v) => { sow.tree(u, v, 0.55 + sow.roll() * 0.4) })
+    sow.scatter(26, 4, 10, (u, v) => { sow.tree(u, v, 0.75 + sow.roll() * 0.45) })
     sow.scatter(12, 4, 12, (u, v) => { sow.shrub(u, v, 0.4 + sow.roll() * 0.6) })
     sow.prop('trough', 0.36, -0.36, sow.roll() * 6)
     sow.scatter(flock[variant], 12, 60, (u, v) => { sow.prop('sheep', u, v, sow.roll() * 6.28, 1.25 + sow.roll() * 0.3) })

@@ -154,15 +154,15 @@ export const plantOut = (land: Land, heightAt: HeightAt, ink: Ink, game: Pick<Ga
         }
       }
       if (!color) {
-        for (let along = 5; along < lane.length - 5; along += 1.9) {
-          const { x, z } = lane.at(along, (3.5 + roll() * 0.5) * side)
+        for (let along = 5; along < lane.length - 5; along += 1.8) {
+          const { x, z } = lane.at(along, (3.9 + roll() * 0.5) * side)
           const pick = roll()
           const size = roll()
           const lush = fbm2(x * 0.03 + 17, z * 0.03 + 51, 2)
           const bloom = fbm2(x * 0.05 + 3, z * 0.05 + 77, 2)
           if ((gated(along, 2.4) && verge !== 'cliff') || lush < 0.33 || heightAt(x, z) < 12 || !free(x, z, 1.1, 1)) continue
-          stock.shrubs.push(plant(x, z, 0.66 + size * 0.34, pick, 1, bloom > 0.56 && pick < 0.5 ? GORSE : bloom < 0.40 && pick < 0.36 ? MAY : NONE))
-          if (pick > 0.955) { const tree = lane.at(along, 5.6 * side); if (free(tree.x, tree.z, 1.8)) stock.trees.push(plant(tree.x, tree.z, 0.55 + size * 0.4, pick)) }
+          stock.shrubs.push(plant(x, z, 0.95 + size * 0.5, pick, 1, bloom > 0.52 && pick < 0.6 ? GORSE : bloom < 0.42 && pick < 0.4 ? MAY : NONE))
+          if (pick > 0.93) { const tree = lane.at(along, 5.6 * side); if (free(tree.x, tree.z, 1.8)) stock.trees.push(plant(tree.x, tree.z, 0.80 + size * 0.45, pick)) }
         }
       }
       const gap = verge === 'headland' ? 1.5 : 2.2

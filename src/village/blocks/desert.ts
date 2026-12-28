@@ -9,7 +9,7 @@ export const desert: Block = {
       const angle = (stone / 9) * Math.PI * 2
       sow.prop('stone', 0.58 + Math.cos(angle) * 0.09, -0.40 + Math.sin(angle) * 0.09, -angle, 1.5 + sow.roll() * 0.8)
     }
-    sow.scatter(20, 4, 9, (u, v) => { sow.tree(u, v, 0.55 + sow.roll() * 0.4) })
+    sow.scatter(20, 4, 9, (u, v) => { sow.tree(u, v, 0.75 + sow.roll() * 0.45) })
     sow.scatter(16, 4, 14, (u, v) => { sow.shrub(u, v, 0.5 + sow.roll() * 0.5) })
   },
 }

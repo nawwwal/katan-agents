@@ -14,9 +14,9 @@ export type Giant = ReturnType<typeof createGiant>
 
 const GROUND_VERTEX = `
 attribute vec4 aKind;
-attribute vec3 aMore;
+attribute vec4 aMore;
 varying vec4 vKind;
-varying vec3 vMore;
+varying vec4 vMore;
 void main() {
   vKind = aKind;
   vMore = aMore;
@@ -32,7 +32,7 @@ uniform vec4 uLay;
 uniform float uLaid;
 uniform vec2 uGiantJoint[12];
 varying vec4 vKind;
-varying vec3 vMore;
+varying vec4 vMore;
 
 float bone(vec2 p, vec2 a, vec2 b) {
   vec2 pa = p - a, ba = b - a;
@@ -140,10 +140,11 @@ void main() {
   vec3 pit = mix(vec3(0.440, 0.120, 0.066), vec3(0.560, 0.185, 0.105), smoothstep(0.3, 0.75, far.r));
   pit = mix(pit, vec3(0.270, 0.066, 0.040), smoothstep(0.10, 0.45, steep) * 0.7);
   float layer = vWorld.y * 0.62 + (mid.r - 0.5) * 0.9;
+  layer = mix(layer, vWorld.y * 0.19 + (mid.r - 0.5) * 0.35, uRise);
   float seams = smoothstep(0.62, 0.95, fract(layer)) * smoothstep(0.06, 0.24, steep);
   pit = mix(pit, pit * vec3(1.42, 1.62, 1.70), (1.0 - smoothstep(0.10, 0.34, fract(layer))) * smoothstep(0.06, 0.24, steep) * 0.45);
   pit *= 1.0 - 0.38 * seams;
-  float ruts = smoothstep(0.70, 0.96, abs(sin((q.x * 0.36 + q.y * 0.93) * 0.62 + far.r * 5.0))) * (1.0 - smoothstep(0.04, 0.16, steep));
+  float ruts = (1.0 - uRise) * smoothstep(0.70, 0.96, abs(sin((q.x * 0.36 + q.y * 0.93) * 0.62 + far.r * 5.0))) * (1.0 - smoothstep(0.04, 0.16, steep));
   pit *= 1.0 - 0.16 * ruts;
   pit *= mix(1.0, 0.94 + 0.12 * fine.g, close) * skin(1, q * 0.3, 0.1, 0.5 * step(0.01, clay));
 
@@ -182,7 +183,7 @@ void main() {
   }
   face = mix(face, vec3(0.42, 0.47, 0.36), smoothstep(3.4, 0.6, vWorld.y + (mid.g - 0.5) * 1.8) * 0.72);
   c = mix(c, face, cliff);
-  float strand = vMore.z * smoothstep(6.4, 3.6, vWorld.y + (mid.r - 0.5) * 3.0) * (1.0 - cliff);
+  float strand = max(vMore.z, vMore.w) * smoothstep(mix(6.4, 11.0, vMore.w), mix(3.6, 6.0, vMore.w), vWorld.y + (mid.r - 0.5) * 3.0) * (1.0 - cliff);
   c = mix(c, mix(vec3(0.66, 0.565, 0.40), vec3(0.42, 0.39, 0.30), smoothstep(1.3, 0.1, vWorld.y)) * skin(4, q, 0.35, step(0.01, strand)), strand);
 
   float roughCut = (mid.g - 0.5) * 0.05 + ((fine.g - 0.5) * 0.34 + (grit.g - 0.5) * 0.30) * close;
@@ -290,7 +291,7 @@ export const createGround = (land: Land, air: Air, ink: THREE.Texture, giant: Gi
     field[cell + 2] = pack(terrain === 'lumber' ? k : 0)
     field[cell + 3] = pack(hush * (terrain === 'desert' ? 1 + k : terrain === 'wool' ? 1 : terrain === 'ore' ? flat : 1 - k))
     kinds.push(terrain === 'grain' ? k : 0, terrain === 'lumber' ? k : 0, terrain === 'brick' ? k : 0, terrain === 'ore' ? k : 0)
-    more.push(terrain === 'desert' ? k : 0, 1 - smooth(5, 12, depth + wobble * 0.4), smooth(-4, -9, depth))
+    more.push(terrain === 'desert' ? k : 0, 1 - smooth(5, 12, depth + wobble * 0.4), smooth(-4, -9, depth) * (1 - smooth(0.1, 0.6, land.coveAt(x, z).strength)), smooth(0.3, 0.8, land.coveAt(x, z).strength) * smooth(-4, -9, depth))
   }
   for (let j = 0; j < count - 1; j += 1) for (let i = 0; i < count - 1; i += 1) {
     const a = slots[j * count + i]
@@ -305,7 +306,7 @@ export const createGround = (land: Land, air: Air, ink: THREE.Texture, giant: Gi
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
   geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3))
   geometry.setAttribute('aKind', new THREE.Float32BufferAttribute(kinds, 4))
-  geometry.setAttribute('aMore', new THREE.Float32BufferAttribute(more, 3))
+  geometry.setAttribute('aMore', new THREE.Float32BufferAttribute(more, 4))
   geometry.setIndex(indices)
   const { surface, depth } = paint({ air, vertex: GROUND_VERTEX, fragment: `${EARTH}\n${STUFF}\n${GROUND_FRAGMENT}`, uniforms: { uInk: { value: ink }, ...giant, ...scans.surfaces } })
   const mesh = new THREE.Mesh(geometry, surface)

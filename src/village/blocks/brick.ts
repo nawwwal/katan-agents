@@ -4,14 +4,14 @@ export const brick: Block = {
   variants: ['terraces', 'deep pit', 'brickworks'],
   bank: 4,
   shape: ({ x, z, u, v, depth, sx, sz }, variant) => {
-    const wobble = (fbm2(x * 0.045 + sx, z * 0.045 + sz, 2) - 0.5) * 0.34
+    const wobble = (fbm2(x * 0.04 + sx, z * 0.04 + sz, 2) - 0.5) * 0.30
     const steps = variant === 1 ? 4 : 3
-    const back = smooth(-0.10, -0.70, v + Math.abs(u) * 0.12 + wobble)
-    const sides = smooth(26, 4, depth + wobble * 22) * smooth(0.62, 0.05, v)
-    const spur = smooth(0.30, 0.02, Math.hypot(u - 0.44, (v - 0.30) * 0.8)) * 0.42
-    const step = Math.max(back, sides, spur) * steps
-    const ledge = (Math.floor(step) + smooth(0.62, 1, step - Math.floor(step))) / steps
-    return -8 - smooth(0.4, -0.3, v) * 6 + ledge * (15 + smooth(0, -0.7, v) * 6) + (fbm2(x * 0.09 + sz, z * 0.09, 2) - 0.5) * 1.6
+    const wall = smooth(38, 3, depth + wobble * 20 + smooth(0.0, 0.6, v) * 16)
+    const spur = smooth(0.34, 0.06, Math.hypot(u - 0.46, (v - 0.22) * 0.8)) * 0.36
+    const step = Math.max(wall, spur) * steps
+    const ledge = (Math.floor(step) + smooth(0.70, 1, step - Math.floor(step))) / steps
+    const lift = smooth(0.35, -0.65, v)
+    return -11 + ledge * (11 + lift * 13) + (fbm2(x * 0.09 + sz, z * 0.09, 2) - 0.5) * 1.2
   },
   dress: (sow, variant) => {
     sow.prop('digger', 0.10, -0.30, sow.roll() * 6.28, 1.5)
