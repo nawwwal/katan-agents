@@ -21,7 +21,9 @@ export type Plot = {
   sz: number
 }
 
-export type Cove = { edgeId: string; x: number; z: number; ox: number; oz: number; resource?: string; ratio: number }
+export type Cove = { edgeId: string; x: number; z: number; ox: number; oz: number; resource?: string; ratio: number; quay: boolean; hand: 1 | -1 }
+
+export const BAY = { along: 42, reach: 25, wall: 26, thick: 3.6, top: 4.2, from: -0.75, to: 2.3 }
 
 export const TERRAINS: Terrain[] = ['wool', 'grain', 'lumber', 'brick', 'ore', 'desert']
 
@@ -47,8 +49,10 @@ export const createLand = (board: Board) => {
     const x = ((a.x + b.x) / 2) * METRES
     const z = ((a.z + b.z) / 2) * METRES
     const length = Math.hypot(x - hex.x, z - hex.z) || 1
-    return { edgeId: harbor.edgeId, x, z, ox: (x - hex.x) / length, oz: (z - hex.z) / length, resource: harbor.resource, ratio: harbor.ratio }
+    return { edgeId: harbor.edgeId, x, z, ox: (x - hex.x) / length, oz: (z - hex.z) / length, resource: harbor.resource, ratio: harbor.ratio, quay: false, hand: 1 as 1 | -1 }
   })
+  const front = [...coves].sort((left, right) => right.z + right.x * 0.25 - left.z - left.x * 0.25)[0]
+  if (front) Object.assign(front, { quay: true, hand: front.ox >= 0 ? -1 : 1 })
 
   const inside = (plot: Plot, x: number, z: number) => {
     const dx = Math.abs(x - plot.x)
@@ -74,20 +78,23 @@ export const createLand = (board: Board) => {
   const coveAt = (x: number, z: number) => {
     let along = 0
     let strength = 0
+    let across = 0
+    let at: Cove | undefined
     for (const cove of coves) {
       const dx = x - cove.x
       const dz = z - cove.z
       const out = dx * cove.ox + dz * cove.oz
-      const side = Math.abs(-dx * cove.oz + dz * cove.ox)
-      if (out < -14 || out > 70 || side > 46) continue
-      const s = 1 - smooth(12, 34, side)
-      if (s > strength) { strength = s; along = out }
+      const over = -dx * cove.oz + dz * cove.ox
+      const side = Math.abs(over)
+      if (out < -18 || out > 78 || side > 46) continue
+      const s = 1 - smooth(14, 36, side)
+      if (s > strength) { strength = s; along = out; across = over; at = cove }
     }
-    return { strength, along }
+    return { strength, along, across, at }
   }
 
   const drift = seeded(`${seed}/shore`)() * 60
-  const margin = (x: number, z: number) => 24 + (fbm2(x * 0.012 + 3 + drift, z * 0.012 + 8, 2) - 0.5) * 34 + (fbm2(x * 0.045 + drift, z * 0.045 + 8, 3) - 0.5) * 15 - Math.abs(fbm2(x * 0.05 + drift, z * 0.05 + 3, 2) - 0.5) * 34 + (ridged(x * 0.10 + drift, z * 0.10 + 3, 2) - 0.45) * 7
+  const margin = (x: number, z: number) => 24 + (fbm2(x * 0.012 + 3 + drift, z * 0.012 + 8, 2) - 0.5) * 34 + Math.abs(fbm2(x * 0.034 + drift, z * 0.034 + 3, 2) - 0.5) * 62 - 8 + Math.abs(fbm2(x * 0.085 + drift, z * 0.085 + 8, 2) - 0.5) * 26 - 3
 
   const shore = seeded(`${seed}/stacks`)
   const stacks = Array.from({ length: 9 }, (_, slot) => {
@@ -112,14 +119,16 @@ export const createLand = (board: Board) => {
     let y = ground + (depth > 0 ? relief(plot, x, z, depth) : 0)
     const cove = coveAt(x, z)
     if (cove.strength > 0) {
-      const valley = ground * (1 - smooth(-12, 30, cove.along)) + 1.7 * smooth(-12, 30, cove.along)
+      const down = smooth(-16, 11, cove.along)
+      const off = Math.hypot(cove.along - BAY.along, cove.across)
+      const valley = ground * (1 - down) + Math.min(3, Math.max(-7, (off - BAY.reach) * 0.19)) * down
       y = y * (1 - cove.strength) + Math.min(y, valley) * cove.strength
     }
     if (outside > -4) {
-      const edge = margin(x, z) + cove.strength * 14
+      const edge = margin(x, z)
       const fall = Math.min(1, Math.max(0, (outside - edge) / (8 + cove.strength * 20)))
       const ledge = fall * 3 + (fbm2(x * 0.05, z * 0.05, 2) - 0.5) * 0.9
-      const drop = smooth(0, 1, fall + (smooth(0.35, 0.75, ledge - Math.floor(ledge)) - (ledge - Math.floor(ledge))) * 0.26 * (1 - cove.strength) * smooth(0, 0.2, fall) * smooth(1, 0.8, fall))
+      const drop = smooth(0, 1, fall + (smooth(0.35, 0.75, ledge - Math.floor(ledge)) - (ledge - Math.floor(ledge))) * 0.15 * (1 - cove.strength) * smooth(0, 0.2, fall) * smooth(1, 0.8, fall))
       const floor = -7 - Math.min(22, Math.max(0, outside - edge) * 0.14)
       const shelf = floor + 6 * (1 - smooth(edge + 6, edge + 26, outside))
       const boulder = Math.max(0, ridged(x * 0.09 + drift, z * 0.09, 2) - 0.52) * 34 * (1 - cove.strength) * smooth(edge + 24, edge + 9, outside)
@@ -130,6 +139,11 @@ export const createLand = (board: Board) => {
         const rough = (fbm2(x * 0.16, z * 0.16, 2) - 0.5) * 3
         y = Math.max(y, -8 + (stack.tall + 8) * smooth(stack.wide + 2.6 + rough, stack.wide - 1.6 + rough, away) + 3 * smooth(stack.wide + 8, stack.wide, away))
       }
+    }
+    if (cove.at?.quay && cove.along > 0) {
+      const off = Math.hypot(cove.along - BAY.along, cove.across)
+      const turn = Math.atan2(cove.across * cove.at.hand, cove.along - BAY.along)
+      if (turn > BAY.from && turn < BAY.to) y = Math.max(y, -7 + (7 + BAY.top) * smooth(BAY.thick + 1.6, BAY.thick, Math.abs(off - BAY.wall)))
     }
     return y
   }

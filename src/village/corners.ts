@@ -1,5 +1,6 @@
 import type { GameDisplayState } from '../game/types'
 import { FOOTPRINT, type HeightAt, type Home, type HomeKind } from './homes'
+import { numberAt } from './ink'
 import { edgePoints, lanePoint, seeded, vertexPoint, type Land } from './land'
 
 export const LAYOUTS = ['green', 'crossroads', 'row'] as const
@@ -30,6 +31,8 @@ export const clearance = (homes: Home[], x: number, z: number) => {
 
 export const settle = (land: Land, heightAt: HeightAt, game: Pick<GameDisplayState, 'buildings' | 'players'>): Home[] => {
   const homes: Home[] = []
+  const numbers = land.plots.filter((plot) => plot.tile.number).map((plot) => numberAt(land, game.buildings, plot))
+  const crowds = (x: number, z: number) => numbers.some((spot) => Math.abs(x - spot.x) < spot.wide / 2 + 3 && z - spot.z > -spot.high / 2 - 3 && z - spot.z < spot.high / 2 + 16)
   for (const [vertexId, building] of Object.entries(game.buildings)) {
     const color = game.players.find((player) => player.id === building.playerId)?.color ?? 'ivory'
     const pivot = vertexPoint(land.board, vertexId)
@@ -68,6 +71,7 @@ export const settle = (land: Land, heightAt: HeightAt, game: Pick<GameDisplaySta
       const low = Math.min(...levels)
       const high = Math.max(...levels)
       if (low < 11 || high - low > 3.4) return false
+      if (spots.some((spot) => crowds(pivot.x + (spot.x - pivot.x) * 1.36, pivot.z + (spot.z - pivot.z) * 1.36))) return false
       if (spots.some((spot) => onLane(spot.x, spot.z, 3.1) || clearance(homes, spot.x, spot.z) < 2.2)) return false
       if (homes.some((home) => Math.hypot(home.x - x, home.z - z) < (FOOTPRINT[home.kind].length + print.length) * 0.40)) return false
       const inside = homes.some((home) => {

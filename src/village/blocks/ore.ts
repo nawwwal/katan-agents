@@ -6,8 +6,11 @@ export const ore: Block = {
   shape: ({ x, z, u, v, depth, sx, sz }, variant) => {
     const bend = (fbm2(x * 0.05 + sx, z * 0.05 + sz, 2) - 0.5) * 0.14
     const low = Math.max(0, crags(u + bend, v - bend, sx, sz, variant === 1 ? 0.62 : 0.54, 0, variant === 1 ? 0.7 : 0.2))
-    const lean = Math.hypot((u - 0.03 + bend) * 1.0, (v + 0.44 - bend) * 0.9)
-    const spine = Math.max(0, 1 - lean / 0.33 + (ridged(x * 0.045 + sx, z * 0.045 + sz, 3) - 0.5) * 0.42)
+    const jag = (ridged(x * 0.045 + sx, z * 0.045 + sz, 3) - 0.5) * 0.42
+    const peak = (pu: number, pv: number, wide: number, tall: number) => Math.max(0, 1 - Math.hypot(u - pu + bend, (v - pv - bend) * 0.92) / wide + jag) * tall
+    const flip = variant === 2 ? -1 : 1
+    const crestline = Math.max(0, 1 - Math.abs(v + 0.42 + u * 0.10 * flip + bend) / 0.30) * smooth(0.74, 0.44, Math.abs(u)) * 0.52 + jag * 0.2 * smooth(0.7, 0.5, Math.abs(u))
+    const spine = Math.max(peak(0.05 * flip, -0.46, 0.34, 1), peak(-0.32 * flip, -0.36, 0.27, 0.66), peak(0.37 * flip, -0.42, 0.24, 0.55), Math.min(0.6, Math.max(0, crestline)))
     const rock = Math.max(low * 0.62, spine)
     const body = smooth(0, 0.14, rock)
     const rise = low * 21 + Math.pow(spine, 1.2) * 34 + (ridged(x * 0.08 + sx, z * 0.08 + sz, 3) - 0.5) * 7 * body
@@ -20,6 +23,6 @@ export const ore: Block = {
     if (variant === 1) sow.prop('digger', 0.48, 0.06, 2.4, 1.3)
     sow.scatter(18, 4, 9, (u, v) => { sow.tree(u, v, 0.65 + sow.roll() * 0.4) })
     sow.scatter(24, 8, 44, (u, v) => { sow.prop('stone', u, v, sow.roll() * 6.28, 0.8 + sow.roll() * 1.6) })
-    sow.scatter(6, 14, 40, (u, v) => { if (v > 0) sow.prop('sheep', u, v, sow.roll() * 6.28, 1.2) })
+    sow.scatter(6, 14, 40, (u, v) => { if (v > 0) sow.prop('sheep', u, v, sow.roll() * 6.28, 1) })
   },
 }

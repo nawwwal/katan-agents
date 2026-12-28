@@ -241,15 +241,18 @@ export const createLife = (things: Things) => {
     const signs: Sign[] = []
     const moored: Stand[] = []
     land.coves.forEach((cove, index) => {
-      const x = cove.x + cove.ox * 84
-      const z = cove.z + cove.oz * 84
+      const facing = cove.oz > 0.5
+      const far = facing ? 50 : 78
+      const beside = facing ? (cove.ox >= 0 ? -41 : 41) : 0
+      const x = cove.x + cove.ox * far - cove.oz * beside
+      const z = cove.z + cove.oz * far + cove.ox * beside
       const yaw = Math.PI / 2 * (index % 2 ? 1 : -1) + (roll() - 0.5) * 0.24
       const seed = Math.min(0.99, roll())
-      moored.push({ x, y: 0, z, yaw, pose: 4, seed, size: 2.15, cloth: [0.86, 0.85, 0.80] })
-      signs.push({ x, y: 0, z, yaw: yaw - Math.PI / 2 * (index % 2 ? 1 : -1), width: 4.4 * 2.15, height: 4.4 * 2.15, cell: RATE_CELL[cove.resource ?? 'any'], swell: 1.7, shift: [index % 2 ? 0.78 : -0.78, 4.6 * 2.15, 1.8], seed })
-      for (let small = 0; small < 1; small += 1) {
-        const off = roll() < 0.5 ? -1 : 1
-        const far = 54 + roll() * 8
+      moored.push({ x, y: 0, z, yaw, pose: 4, seed, size: 1.4, cloth: [0.86, 0.85, 0.80] })
+      signs.push({ x, y: 0, z, yaw: yaw - Math.PI / 2 * (index % 2 ? 1 : -1), width: 4.4 * 1.4, height: 4.4 * 1.4, cell: RATE_CELL[cove.resource ?? 'any'], swell: 1.7, shift: [index % 2 ? 0.51 : -0.51, 4.6 * 1.4, 1.17], seed })
+      for (let small = 0; small < (cove.quay ? 3 : 1); small += 1) {
+        const off = cove.quay ? [-0.9, 0.7, -0.15][small] : roll() < 0.5 ? -1 : 1
+        const far = cove.quay ? [34, 46, 52][small] : 54 + roll() * 8
         moored.push({ x: cove.x + cove.ox * far - cove.oz * off * 13, y: 0, z: cove.z + cove.oz * far + cove.ox * off * 13, yaw: roll() * 6.28, pose: 4, seed: roll(), size: 0.72 })
       }
       flocks.push({ x, z, r: 16 + roll() * 16, y: 22 + roll() * 14, phase: roll() * 6, pace: 0.14 + roll() * 0.08 })

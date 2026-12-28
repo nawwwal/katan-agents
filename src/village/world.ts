@@ -83,7 +83,7 @@ export const createWorld = (host: HTMLElement) => {
   const things = models.createThings(air)
   if (!only || only.includes('t')) scene.add(things.group)
   const props: Record<Prop, ReturnType<typeof things.crowd>> = {
-    sheep: things.crowd(models.sheep(), 260, 1.7), tractor: things.crowd(models.tractor(), 12, 1.3), trailer: things.crowd(models.trailer(), 12, 1.3),
+    sheep: things.crowd(models.sheep(), 260, 3.2), tractor: things.crowd(models.tractor(), 12, 1.3), trailer: things.crowd(models.trailer(), 12, 1.3),
     bale: things.crowd(models.bale(), 60, 0.9), logs: things.crowd(models.logs(), 24, 0.6), digger: things.crowd(models.digger(), 10, 1.0), dumper: things.crowd(models.dumper(), 10, 1.0),
     turbine: things.crowd(models.turbine(), 8, 0), bench: things.crowd(models.bench(), 60), cabin: things.crowd(models.cabin(), 12, 0.7), trough: things.crowd(models.trough(), 12, 0.5),
     gate: things.crowd(models.gate(), 160, 0.3), signpost: things.crowd(models.signpost(), 40, 0.4), bus: things.crowd(models.stop(), 8, 0.6), pallet: things.crowd(models.pallet(), 40, 0.6),
