@@ -88,13 +88,13 @@ export const createInk = (size: number) => {
         trace(points, 7, '#300000')
         trace(points, 5.8, '#580000')
         trace(points, 3.3, '#d40000')
-        trace(points, 0.55, '#ff0000')
+        trace(points, 0.8, '#ff0000')
         continue
       }
       trace(points, 7, '#260000')
       trace(points, 5.4, '#580000')
       trace(points, 2.7, '#d40000')
-      trace(points, 0.5, '#ff0000')
+      trace(points, 0.65, '#ff0000')
     }
     for (const plot of land.plots) {
       if (plot.terrain !== 'wool' && plot.terrain !== 'ore' && plot.terrain !== 'desert') continue
