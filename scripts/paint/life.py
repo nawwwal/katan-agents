@@ -72,13 +72,17 @@ wet = nd.gaussian_filter(wet.astype(np.float32), 2)
 small = Image.fromarray(grid).resize((WIDE, HIGH), 0)
 labels = np.asarray(small)
 inner = np.zeros((HIGH, WIDE), np.float32)
+sky = (yy < 60) & (bright > 100) | (yy >= 60) & (yy < 104) & (red > blue * 1.02) & (bright > 120)
+sky = nd.binary_opening(nd.binary_closing(sky, iterations=2), iterations=2) & (np.hypot(xx - 57, yy - 108) > 60)
+sky = nd.binary_erosion(sky, iterations=2, border_value=1)
 for value in range(1, 20): inner = np.maximum(inner, np.clip(nd.distance_transform_edt(labels == value) / 16, 0, 1))
 shore = nd.gaussian_filter((hull & (yy < 800)).astype(np.float32), 3)
+inner = np.maximum(inner, nd.gaussian_filter(sky.astype(np.float32), 1.5) * (yy < 108) * (labels == 0))
 stack = np.stack([sway, np.clip(0.5 + wet * 0.5 - shore * 0.5, 0, 1), inner], 2)
 Image.fromarray((stack * 255).clip(0, 255).astype(np.uint8)).resize((768, 512), Image.LANCZOS).save('public/paint/life-map.webp', quality=88, method=6)
 
 GAP = 10
-page, plan, down = Image.new('RGBA', (560, 1100)), {}, GAP
+page, plan, down = Image.new('RGBA', (560, 1800)), {}, GAP
 def shelf(pieces):
     global down
     across, tallest = GAP, 0
@@ -87,9 +91,13 @@ def shelf(pieces):
         page.paste(piece, (across, down)); plan[name] = [across, down, piece.width, piece.height]
         across += piece.width + GAP; tallest = max(tallest, piece.height)
     down += tallest + GAP
-def cut(sheet, box, scale):
+def cut(sheet, box, scale, lone=False):
     piece = sheet.crop(box); left, top, right, foot = piece.getchannel('A').point(lambda v: 255 if v > 20 else 0).getbbox()
     piece = piece.crop((left, top, right, foot))
+    if lone:
+        dots = np.asarray(piece).copy(); names, many = nd.label(dots[..., 3] > 30)
+        keep = nd.binary_dilation(names == 1 + np.argmax(nd.sum(names > 0, names, range(1, many + 1))), iterations=2)
+        dots[~keep] = 0; piece = Image.fromarray(dots)
     return piece.resize((round(piece.width * scale), round(piece.height * scale)), Image.LANCZOS), (box[0] + left, box[1] + top)
 kit = Image.open('art/plates/life/sheep.webp').convert('RGBA')
 shelf([(name, cut(kit, box, 0.29)[0]) for name, box in {'body': (90, 10, 912, 600), 'tail': (916, 160, 1010, 350), 'head': (1090, 130, 1480, 490), 'fore': (370, 625, 520, 990), 'hind': (1000, 595, 1190, 990)}.items()])
@@ -102,6 +110,15 @@ for index, (x, y) in enumerate(beaks):
 shelf(found)
 sky = Image.open('art/plates/life/clouds.webp').convert('RGBA')
 for index, box in enumerate(((0, 0, 900, 512), (900, 0, 1536, 512), (0, 512, 772, 1024), (772, 512, 1536, 1024))): shelf([(f'cloud{index}', cut(sky, box, 0.62)[0])])
+props = Image.open('art/plates/life/pieces.webp').convert('RGBA')
+clear = np.asarray(props).copy(); clear[clear[..., 3] < 12] = 0; props = Image.fromarray(clear)
+shelf([(name, cut(props, box, scale, True)[0]) for name, box, scale in (('bucket', (20, 205, 245, 430), 0.3), ('stick', (285, 125, 540, 415), 0.3), ('boom', (518, 75, 1008, 404), 0.3), ('digger', (1034, 126, 1512, 460), 0.3))])
+shelf([(f'boat{index}', cut(props, box, 0.34)[0]) for index, box in enumerate(((48, 432, 492, 964), (580, 460, 1000, 964), (1084, 525, 1484, 962)))])
+giant = Image.open('public/paint/giant.webp').convert('RGBA')
+staff = giant.crop((0, round(giant.height * 0.29), round(giant.width * 0.12), giant.height)).rotate(-82.6, expand=True, resample=Image.BICUBIC)
+box = staff.getchannel('A').point(lambda v: 255 if v > 200 else 0).getbbox()
+staff = staff.crop((box[0], (box[1] + box[3]) // 2 - 13 * giant.height // 700, box[2], (box[1] + box[3]) // 2 + 13 * giant.height // 700))
+shelf([('chalk', staff.resize((400, 20), Image.LANCZOS))])
 page.crop((0, 0, page.width, down)).save('public/paint/living.webp', quality=88, method=6)
 plan['page'] = [page.width, down]
 json.dump(plan, open('src/life/art.json', 'w'))

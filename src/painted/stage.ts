@@ -180,12 +180,16 @@ export const createStage = (host: HTMLElement) => {
     const viewer = props.game.players.find((player) => player.id === props!.viewerPlayerId)
     const pieces = islandPieces(props.game, goals, { pending: targetOf(props.pendingAction), hovered: table.hint ?? hovered, color: viewer?.color })
     layLand(pieces.filter((piece) => piece.kind === 'field'))
+    const { hexes, robberHexId } = props.game.board
+    const haunted = hexes.findIndex((tile) => tile.id === robberHexId)
+    const hill = shape.fields[robberHexId as keyof typeof shape.fields]
+    life?.haunt(haunted < 0 ? undefined : { index: haunted, ...hill })
     pen.setTransform(1, 0, 0, 1, 0, 0)
     pen.clearRect(0, 0, canvas.width, canvas.height)
     pen.imageSmoothingQuality = 'high'
     pen.setTransform(fit.scale * ratio, 0, 0, fit.scale * ratio, fit.left * ratio, fit.top * ratio)
     if (!life) pen.drawImage(land, 0, 0, WIDE, HIGH)
-    paint(pen, pieces.filter((piece) => piece.kind !== 'field'))
+    paint(pen, pieces.filter((piece) => piece.kind !== 'field' && !(life && piece.kind === 'cut' && piece.art === 'giant' && piece.x === hill?.at[0] && piece.y === hill.at[1])))
     if (art('island') && !drive.present) lift()
     if (!props.cinematic) paint(pen, truckPieces(props.game, viewer?.resources ?? emptyResources(), table.spend))
   }

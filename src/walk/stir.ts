@@ -143,7 +143,7 @@ export const createStir = (first: Country) => {
       const ring = 13 + (i % 4) * 8
       const a = i * 1.9 + beat * (6.5 / ring) * (i % 2 ? 1 : -1)
       const way = i % 2 ? 1 : -1
-      const [x, z] = [nest.x + ahead[0] * 0 + Math.cos(a) * ring, nest.z + Math.sin(a) * ring]
+      const [x, z] = [nest.x + Math.cos(a) * ring, nest.z + Math.sin(a) * ring]
       const high = Math.max(0, under(nest.x, nest.z)) + 13 + (i % 3) * 4 + Math.sin(beat * 0.5 + i * 2) * 2
       const bird = grid(x, high, z, { yaw: Math.atan2(-Math.cos(a) * way, -Math.sin(a) * way), size: 1.25, roll: 0.35 * way })
       const beatUp = Math.sin(beat * 0.6 + i * 1.7) > 0 ? Math.sin(wing * 9 + i) * 0.55 : 0.12

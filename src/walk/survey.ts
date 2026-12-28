@@ -43,6 +43,40 @@ export const readHeight = (heights: Float32Array, x: number, z: number) => {
   return (heights[at] * (1 - p) + heights[at + 1] * p) * (1 - q) + (heights[at + CELLS] * (1 - p) + heights[at + CELLS + 1] * p) * q
 }
 
+const GRADE = 0.42
+const laneOf = (board: Layout['board'], id: string, parts: number) => Array.from({ length: parts + 1 }, (_, i) => { const { x, z } = lanePoint(board, id, i / parts); return [x, z] as [number, number] })
+
+const embank = (heights: Float32Array, board: Layout['board']) => {
+  const sum = new Float32Array(heights.length)
+  const share = new Float32Array(heights.length)
+  const near = new Float32Array(heights.length).fill(99)
+  for (const id of Object.keys(board.edges)) {
+    const path = laneOf(board, id, 48)
+    const base = path.map(([x, z]) => readHeight(heights, x, z))
+    const level = [...base]
+    const pace = path.map(([x, z], i) => (i ? Math.hypot(x - path[i - 1][0], z - path[i - 1][1]) * GRADE : 0))
+    for (let i = 1; i < level.length; i += 1) level[i] = Math.max(level[i], level[i - 1] - pace[i])
+    for (let i = level.length - 2; i >= 0; i -= 1) level[i] = Math.max(level[i], level[i + 1] - pace[i + 1])
+    if (level.every((y, i) => y - base[i] < 0.4)) continue
+    path.forEach(([x, z], k) => {
+      const [u, v] = [x / STEP + (CELLS - 1) / 2, z / STEP + (CELLS - 1) / 2]
+      for (let j = Math.ceil(v) - 6; j <= v + 6; j += 1) for (let i = Math.ceil(u) - 6; i <= u + 6; i += 1) {
+        const far = Math.hypot(i - u, j - v) * STEP
+        const at = j * CELLS + i
+        const w = Math.exp(-far * far * 0.3)
+        sum[at] += w * level[k]
+        share[at] += w
+        near[at] = Math.min(near[at], far + 60 / (0.5 + Math.min(k, 48 - k)) ** 3)
+      }
+    })
+  }
+  for (let at = 0; at < heights.length; at += 1) {
+    if (near[at] > 11 || !share[at]) continue
+    const far = Math.max(0, (near[at] - 3.6) / 7.4)
+    heights[at] += (sum[at] / share[at] - heights[at]) * (1 - far * far * (3 - 2 * far))
+  }
+}
+
 const drawMap = (land: Land, game: Layout) => {
   const canvas = new OffscreenCanvas(SHEET, SHEET)
   const pen = canvas.getContext('2d', { alpha: false, willReadFrequently: true })!
@@ -60,7 +94,7 @@ const drawMap = (land: Land, game: Layout) => {
     pen.stroke()
   }
   for (const edgeId of Object.keys(land.board.edges)) {
-    const points = Array.from({ length: 25 }, (_, i) => { const { x, z } = lanePoint(land.board, edgeId, i / 24); return [x, z] as [number, number] })
+    const points = laneOf(land.board, edgeId, 24)
     for (const [width, tone] of [[8.4, 40], [7, 90], [5.8, 150], [4.4, 212], [2.8, 255]]) trace(points, width, `rgb(${tone} 0 0)`)
   }
   for (const [vertexId, building] of Object.entries(game.buildings)) {
@@ -122,6 +156,7 @@ export const survey = (game: Layout): Country => {
     const [x, z] = [(i - (CELLS - 1) / 2) * STEP, (j - (CELLS - 1) / 2) * STEP]
     heights[j * CELLS + i] = Math.hypot(x, z) > 412 ? -24 : land.height(x, z)
   }
+  embank(heights, game.board)
   const heightAt = (x: number, z: number) => readHeight(heights, x, z)
   const fields = new Uint8Array(FIELDS * FIELDS)
   for (let j = 0; j < FIELDS; j += 1) for (let i = 0; i < FIELDS; i += 1) {
@@ -156,7 +191,7 @@ export const survey = (game: Layout): Country => {
     const { x, y } = chimneyOf(home)
     actors.push({ kind: 'chimney', x: home.x + x * Math.cos(home.yaw) * home.scale, y: home.y + y * home.scale, z: home.z - x * Math.sin(home.yaw) * home.scale, yaw: 0, size: 0.8, seed: Math.abs(Math.sin(home.x + home.z)) })
   }
-  return { actors, heights, fields, map: canvas.transferToImageBitmap(), solids: solid.finish(), foliage: foliage.finish(), homes, landings, walls: fence(homes, stock), lanes: Object.keys(game.board.edges).map((id) => Array.from({ length: 25 }, (_, i) => { const { x, z } = lanePoint(game.board, id, i / 24); return [x, z] as [number, number] })) }
+  return { actors, heights, fields, map: canvas.transferToImageBitmap(), solids: solid.finish(), foliage: foliage.finish(), homes, landings, walls: fence(homes, stock), lanes: Object.keys(game.board.edges).map((id) => laneOf(game.board, id, 24)) }
 }
 
 export { METRES }

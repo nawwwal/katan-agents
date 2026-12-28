@@ -17,7 +17,6 @@ uniform sampler2D map;
 uniform sampler2D fields;
 uniform sampler2D grain;
 const vec2 PAGE = vec2(1536.0, 1024.0);
-const vec3 BOATS[5] = vec3[5](vec3(290.0, 185.0, 34.0), vec3(148.0, 275.0, 60.0), vec3(1433.0, 250.0, 66.0), vec3(1282.0, 740.0, 62.0), vec3(1338.0, 705.0, 42.0));
 const vec3 SHADE = vec3(0.7, 0.62, 0.9);
 float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.547); }
 float drift(vec2 p) {
@@ -52,16 +51,23 @@ void main() {
   }
   if (kind > 0.5 && kind < 1.5) from.x -= mask.b * (sin(px.x * 0.05 + px.y * 0.11 - beat * 2.6) * 0.8 + gust * 2.6);
 
-  for (int i = 0; i < 5; i += 1) {
-    vec3 boat = BOATS[i];
-    vec2 off = px - boat.xy;
-    float hold = 1.0 - smoothstep(boat.z * 0.55, boat.z * 1.1, length(off + vec2(0.0, boat.z * 0.5)));
-    if (hold <= 0.0) continue;
-    float tip = sin(clock * (0.85 + 0.07 * float(i)) + float(i) * 2.1) * 0.06 * hold;
-    from = boat.xy + mat2(cos(tip), sin(tip), -sin(tip), cos(tip)) * off - vec2(0.0, sin(clock * 0.95 + float(i) * 1.7) * 1.3 * hold);
-  }
-
   vec3 colour = texture(land, from / PAGE).rgb;
+  if (px.y < 108.0 && id == 0 && mask.b > 0.02) {
+    vec2 away = px - vec2(57.0, 108.0);
+    vec2 along = normalize(mix(normalize(away), normalize(vec2(1.0, -0.2)), smoothstep(200.0, 900.0, px.x)));
+    float hair = texture(grain, vec2(dot(px, along) * 0.0011, dot(px, vec2(-along.y, along.x)) * 0.006)).r;
+    float pace = 0.075 + 0.03 * drift(vec2(px.y * 0.03, 2.0));
+    for (int i = 0; i < 2; i += 1) {
+      float turn = clock * pace + float(i) * 0.5;
+      float part = fract(turn);
+      vec2 back = px - along * (part - 0.5) * (44.0 + 30.0 * hair) + vec2(0.0, (hash(vec2(floor(turn), float(i))) - 0.5) * 8.0);
+      vec4 there = vec4(texture(map, back / PAGE).rgb, 1.0);
+      vec3 shard = texture(land, back / PAGE).rgb;
+      if (back.y > 104.0 || back.y < 1.0 || there.b < 0.6) shard = colour;
+      if (i == 0) colour = mix(colour, shard, mask.b);
+      else { float w = 1.0 - abs(part * 2.0 - 1.0); colour = mix(colour, shard, mask.b * smoothstep(hair - 0.07, hair + 0.07, w * 1.3 - 0.15)); }
+    }
+  }
   if (wet > 0.0) {
     float deep = max(0.0, px.y - 112.0);
     float rung = log(1.0 + deep * 0.0058) / 0.014;
@@ -83,8 +89,8 @@ void main() {
     float edge = breeze + (mark.g - 0.5) * 0.2;
     float sweep = smoothstep(0.55, 0.6, edge) * (1.0 - smoothstep(0.68, 0.76, edge)) * mask.b;
     colour *= 1.0 + sweep * (kind < 0.5 ? 0.0 : kind < 1.5 ? 0.2 : kind < 2.5 ? 0.13 : kind < 3.5 ? 0.12 : 0.0) * vec3(1.0, 0.94, 0.6);
-    float cover = drift(vec2(px.x * 0.0026 - clock * 0.021, px.y * 0.0056 + 4.0)) + (mark.r - 0.5) * 0.07;
-    colour *= mix(vec3(1.0), SHADE, smoothstep(0.6, 0.65, cover) * 0.62 * isle * smoothstep(780.0, 720.0, px.y));
+    float cover = drift(vec2(px.x * 0.0026 - clock * 0.021, px.y * 0.0056 + 4.0)) + (mark.r - 0.5) * 0.2;
+    colour *= mix(vec3(1.0), SHADE, smoothstep(0.54, 0.72, cover) * 0.6 * isle * smoothstep(780.0, 720.0, px.y));
   }
   ink = vec4(colour, 1.0);
 }`

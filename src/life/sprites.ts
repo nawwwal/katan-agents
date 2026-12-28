@@ -15,7 +15,7 @@ export const createSprites = (kit: Kit, slots: Record<string, number>) => {
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0]), gl.STATIC_DRAW)
   gl.enableVertexAttribArray(0)
   gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0)
-  const store = new Float32Array(400 * FLOATS)
+  const store = new Float32Array(900 * FLOATS)
   const buffer = gl.createBuffer()
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
   gl.bufferData(gl.ARRAY_BUFFER, store.byteLength, gl.DYNAMIC_DRAW)
@@ -26,7 +26,7 @@ export const createSprites = (kit: Kit, slots: Record<string, number>) => {
   }
   let count = 0
   const put: Put = (name, axes, at, tint, life = 1, flat = false) => {
-    if (count >= 400) return
+    if (count >= 900) return
     store.set([...cutout(name), ...axes, at[0], at[1], life, flat ? 1 : 0, ...tint], count * FLOATS)
     count += 1
   }

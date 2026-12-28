@@ -6,6 +6,7 @@ import { voyage } from '../painted/voyage'
 import { BEAT, createFlock, type Hill } from './flock'
 import { LAND_FRAGMENT, LAND_VERTEX } from './paint'
 import { drawClouds, drawGulls } from './sky'
+import { createGiant, drawBoats, drawDiggers } from './props'
 import { createSprites } from './sprites'
 
 const KINDS: Partial<Record<Terrain, number>> = { grain: 1, wool: 2, lumber: 3, ore: 4, brick: 5 }
@@ -32,6 +33,9 @@ export const createLife = async (canvas: HTMLCanvasElement, groundAt: (at: Point
   let full = { wide: 1, high: 1, view }
   let detail = 1
   let clock = 40
+  const giant = createGiant()
+  let blocked = -1
+  let since = 0
   let owed = 0
   let last = 0
   let slow = 0
@@ -51,7 +55,11 @@ export const createLife = async (canvas: HTMLCanvasElement, groundAt: (at: Point
     kinds.forEach((kind, index) => program.num(`kinds[${index}]`, kind))
     kit.draw(page)
     sprites.clear()
+    drawBoats(sprites.put, clock)
+    drawDiggers(sprites.put, country.terrains.flatMap((terrain, index) => terrain === 'brick' ? [index] : []), blocked, Math.floor(clock * 12))
     flock.draw(sprites.put)
+    giant.draw(sprites.put, clock, since)
+    since = 0
     drawClouds(sprites.put, country.hills.filter((hill) => country!.terrains[hill.index] === 'ore'), clock)
     drawGulls(sprites.put, clock)
     sprites.draw(view)
@@ -69,6 +77,7 @@ export const createLife = async (canvas: HTMLCanvasElement, groundAt: (at: Point
     if (drive.present || voyage.phase !== 'home' || calm.matches) { if (dirty) paint(); return }
     const step = Math.min(gap, 0.1)
     clock += step
+    since = step
     owed += step
     while (owed >= BEAT) { owed -= BEAT; flock.beat() }
     slow = gap > 0.024 && gap < 0.2 ? slow + 1 : Math.max(0, slow - 0.25)
@@ -87,6 +96,7 @@ export const createLife = async (canvas: HTMLCanvasElement, groundAt: (at: Point
     },
     size: (wide: number, high: number, left: number, top: number, scale: number) => { full = { wide, high, view: [left, top, scale] }; fitted() },
     look: flock.look,
+    haunt: (hill: Hill | undefined) => { blocked = hill?.index ?? -1; giant.haunt(hill && { x: hill.at[0], y: hill.at[1] }); dirty = true },
     portrait: (on: CanvasRenderingContext2D, wide: number) => {
       const scale = wide / WIDE
       view = [0, 0, scale]
