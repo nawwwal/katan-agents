@@ -2,6 +2,8 @@ import * as THREE from 'three'
 import type { PlayerColor } from '../game/types'
 import { seeded } from './noise'
 import { paint, type Air } from './light'
+import { createGrove } from './grove'
+import type { Scans } from './scans'
 
 const buildLeaves = () => {
   const size = 512
@@ -336,10 +338,15 @@ varying vec3 vInfo;
 varying vec4 vLook;
 varying vec3 vBloom;
 varying float vTall;
+varying vec4 vSpray;
 uniform vec4 uLay;
 uniform float uLaid;
 void main() {
   vUv = uv;
+  vec2 inner = fract(uv * 2.0);
+  float pick = fract(aSpot.w * 3.7 + aInfo.y * 23.0);
+  float kind = aLook.w > 0.5 ? (pick < 0.5 ? 1.0 : 3.0) : floor(pick * 3.99);
+  vSpray = vec4((kind + inner.x) / 4.0, (1.0 - inner.y) / 4.0, kind, 0.0);
   vInfo = aInfo;
   vLook = aLook;
   vBloom = aBloom;
@@ -366,14 +373,21 @@ void main() {
 
 const CUT = `
 uniform sampler2D uLeaf;
+uniform sampler2D uSprays;
+uniform float uSprayed;
 varying vec2 vUv;
 varying vec3 vInfo;
+varying vec4 vSpray;
 void cut() {
-  if (vInfo.x > 0.5 && vInfo.x < 1.5 && texture2D(uLeaf, vUv).r < 0.45) discard;
+  if (vInfo.x > 0.5 && vInfo.x < 1.5 && (uSprayed > 0.5 ? texture2D(uSprays, vSpray.xy).a : texture2D(uLeaf, vUv).r) < 0.45) discard;
 }`
 
 const PLANT_FRAGMENT = `
 uniform sampler2D uLeaf;
+uniform sampler2D uSprays;
+uniform float uSprayed;
+uniform vec3 uSprayMean[16];
+varying vec4 vSpray;
 varying vec2 vUv;
 varying vec3 vInfo;
 varying vec4 vLook;
@@ -410,11 +424,19 @@ void main() {
       through = 0.4;
     } else {
       vec4 leaf = texture2D(uLeaf, vUv);
+      vec3 grown = vec3(1.0);
+      if (uSprayed > 0.5) {
+        vec4 spray = texture2D(uSprays, vSpray.xy);
+        grown = clamp(spray.rgb / uSprayMean[int(vSpray.z + 0.5)], 0.0, 2.6);
+        float petals = blooming ? smoothstep(0.35, 0.65, leaf.b) * leaf.r : 0.0;
+        leaf = vec4(max(spray.a, petals), mix(0.5, leaf.g, petals), petals, 1.0);
+        grown = mix(mix(vec3(dot(grown, vec3(0.3, 0.5, 0.2))), grown, 0.45), vec3(1.0), petals);
+      }
       float width = max(fwidth(leaf.r), 0.0001);
       alpha = clamp((leaf.r - 0.42) / width + 0.5, 0.0, 1.0);
       if (alpha < 0.08) discard;
-      c = mix(deep, crisp, clamp((leaf.g - 0.5) * 0.7 + vInfo.y * 0.72 + (tint - 0.5) * 0.45 + (clump - 0.5) * 0.3, 0.0, 1.0));
-      if (blooming) c = mix(c, vBloom * (0.62 + 0.48 * leaf.g), smoothstep(0.35, 0.65, leaf.b));
+      c = mix(deep, crisp, clamp((leaf.g - 0.5) * 0.7 + vInfo.y * 0.72 + (tint - 0.5) * 0.45 + (clump - 0.5) * 0.3, 0.0, 1.0)) * grown;
+      if (blooming) c = mix(c, vBloom * mix(0.34, 1.12, leaf.g * vInfo.y + 0.25 * leaf.g) + 0.03, smoothstep(0.35, 0.65, leaf.b));
       else c = mix(c, crisp * 0.9, smoothstep(0.35, 0.65, leaf.b));
       ao = mix(0.46, 1.0, vInfo.y);
       through = 0.75;
@@ -437,10 +459,12 @@ export type Plant = { x: number; y: number; z: number; yaw: number; size: number
 
 export type Plants = ReturnType<typeof createPlants>
 
-export const createPlants = (air: Air) => {
+export const createPlants = (air: Air, scans: Scans, phone: boolean) => {
   const group = new THREE.Group()
+  const grove = createGrove(air, scans, phone)
+  group.add(grove.group)
   const leaf = buildLeaves()
-  const { surface, depth } = paint({ air, vertex: PLANT_VERTEX, fragment: PLANT_FRAGMENT, uniforms: { uLeaf: { value: leaf } }, cutout: CUT, side: THREE.DoubleSide, coverage: true })
+  const { surface, depth } = paint({ air, vertex: PLANT_VERTEX, fragment: PLANT_FRAGMENT, uniforms: { uLeaf: { value: leaf }, ...scans.sprays }, cutout: CUT, side: THREE.DoubleSide, coverage: true })
   const make = (near: THREE.BufferGeometry, far: THREE.BufferGeometry, capacity: number, close: number) => {
     const layer = (source: THREE.BufferGeometry, size: number) => {
       const geometry = new THREE.InstancedBufferGeometry()
@@ -499,7 +523,10 @@ export const createPlants = (air: Air) => {
   const climbers = [make(climber('climb-a'), climber('climb-a'), 160, 160)]
   const stands = [...pines, ...oaks, ...bushes, ...hedges, ...climbers]
   const seen = { x: 1e9, z: 0, reach: -1 }
+  let swapped = false
   const focus = (eye: THREE.Vector3, d: number) => {
+    grove.focus(eye, d)
+    if (grove.ready && !swapped) { swapped = true; for (const set of [...pines, ...oaks]) set.stock([]); seen.reach = -1 }
     const reach = d > 260 ? 0 : 115
     if (reach === seen.reach && (reach === 0 || Math.hypot(eye.x - seen.x, eye.z - seen.z) < 14)) return
     Object.assign(seen, { x: eye.x, z: eye.z, reach })
@@ -511,8 +538,11 @@ export const createPlants = (air: Air) => {
   }
 
   const sync = (stock: { pines: Plant[]; trees: Plant[]; shrubs: Plant[]; hedges: Plant[]; climbers: Plant[] }) => {
-    pines.forEach((set, index) => set.stock(stock.pines.filter((_, slot) => slot % 2 === index)))
-    oaks.forEach((set, index) => set.stock(stock.trees.filter((_, slot) => slot % 2 === index)))
+    grove.sync(stock)
+    if (!swapped) {
+      pines.forEach((set, index) => set.stock(stock.pines.filter((_, slot) => slot % 2 === index)))
+      oaks.forEach((set, index) => set.stock(stock.trees.filter((_, slot) => slot % 2 === index)))
+    }
     bushes[0].stock(stock.shrubs)
     hedges[0].stock(stock.hedges)
     climbers[0].stock(stock.climbers)
@@ -525,6 +555,7 @@ export const createPlants = (air: Air) => {
     sync,
     focus,
     dispose: () => {
+      grove.dispose()
       for (const stand of stands) for (const layer of stand.layers) { layer.geometry.dispose(); layer.source.dispose() }
       leaf.dispose()
       surface.dispose()

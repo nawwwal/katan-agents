@@ -9,11 +9,12 @@ import type { Prop } from './blocks/kit'
 import { createClouds } from './clouds'
 import { createLand, lanePoint, smooth, vertexPoint, type Land } from './land'
 import { createAir } from './light'
-import { createLife, gateSigns } from './life'
+import { createLife, fieldFlags, gateSigns } from './life'
 import { createSigns } from './signs'
 import { createMeadow } from './meadow'
 import { plantOut } from './plant'
 import { createPlants } from './plants'
+import { createScans } from './scans'
 import * as models from './things'
 import { createView } from './view'
 import { createSea, createSky } from './weather'
@@ -24,6 +25,7 @@ import { table } from './table'
 import { robberPose } from '../scene/motion/robber'
 import { currentActorId } from '../game/engine'
 import { visibleScore } from '../game/room'
+import { scape } from '../audio/scape'
 
 export type PlacementMode = 'road' | 'settlement' | 'city' | null
 
@@ -74,7 +76,8 @@ export const createWorld = (host: HTMLElement) => {
   if (!only || only.includes('k')) scene.add(sky.mesh)
   const homes = createHomes(air)
   if (!only || only.includes('h')) scene.add(homes.group)
-  const plants = createPlants(air)
+  const scans = createScans(renderer, tier.name === 'phone')
+  const plants = createPlants(air, scans, tier.name === 'phone')
   if (!only || only.includes('p')) scene.add(plants.group)
   const things = models.createThings(air)
   if (!only || only.includes('t')) scene.add(things.group)
@@ -134,7 +137,7 @@ export const createWorld = (host: HTMLElement) => {
     terrain?.dispose()
     const land = createLand(game.board)
     ink.draw(land, game, told?.word)
-    const mesh = createGround(land, air, ink.texture, giant, tier.step)
+    const mesh = createGround(land, air, ink.texture, giant, tier.step, scans)
     const sea = createSea(land, air)
     const group = new THREE.Group()
     if (!only || only.includes('g')) group.add(mesh)
@@ -157,7 +160,7 @@ export const createWorld = (host: HTMLElement) => {
     const stock = plantOut(terrain.land, terrain.heightAt, ink, game, village)
     plants.sync(stock)
     for (const kind of Object.keys(props) as Prop[]) props[kind].fill(stock.props.get(kind) ?? [])
-    signs.fill([...life.sync(terrain.land, terrain.heightAt, ink, game, village), ...(told?.word ? [] : gateSigns(terrain.land, terrain.heightAt, stock.gates))])
+    signs.fill([...life.sync(terrain.land, terrain.heightAt, ink, game, village), ...(told?.word ? [] : [...gateSigns(terrain.land, terrain.heightAt, stock.gates), ...fieldFlags(terrain.land, terrain.heightAt)])])
     renderer.shadowMap.needsUpdate = true
     if (import.meta.env.DEV) console.info('populate', Math.round(performance.now() - t0))
   }
@@ -239,6 +242,8 @@ export const createWorld = (host: HTMLElement) => {
 
   const step = (dt: number) => {
     air.uTime.value += dt
+    if (terrain && air.uTime.value > 0.15) scans.start()
+    scans.step(dt)
     if (terrain && clouds.bake()) sky.cloudy.value = Math.min(1, sky.cloudy.value + dt * 0.8)
     hands.step(dt)
     if (told?.cinematic && !reducing.matches) view.steer({ yaw: Math.sin(air.uTime.value * 0.07) * 0.10 }, 2)
@@ -249,6 +254,24 @@ export const createWorld = (host: HTMLElement) => {
     serve(dt)
     life.step(air.uTime.value, view.now.d < 240)
     if (view.now.d < 240) renderer.shadowMap.needsUpdate = true
+    listen(dt)
+  }
+
+  const heard = { x: 0, z: 0, d: 0, at: 0 }
+  const listen = (dt: number) => {
+    const moved = (Math.hypot(view.now.x - heard.x, view.now.z - heard.z) + Math.abs(view.now.d - heard.d)) / Math.max(dt, 0.001) / Math.max(20, view.now.d)
+    Object.assign(heard, { x: view.now.x, z: view.now.z, d: view.now.d })
+    scape.moving += (Math.min(1, moved) - scape.moving) * Math.min(1, dt * 5)
+    scape.distance = view.now.d
+    scape.awake = !told?.cinematic
+    if (air.uTime.value < heard.at || !terrain) return
+    heard.at = air.uTime.value + 0.4
+    const { plot, depth } = terrain.land.nearest(view.now.x, view.now.z)
+    scape.sea = smooth(110, -20, depth) * 0.6 + smooth(210, 330, Math.hypot(view.now.x, view.now.z)) * 0.4
+    scape.forest = plot.terrain === 'lumber' ? 1 : 0.25
+    scape.pasture = plot.terrain === 'wool' ? 1 : 0.2
+    const nearest = village.reduce((least, home) => Math.min(least, Math.hypot(home.x - view.now.x, home.z - view.now.z)), 400)
+    scape.village = 1 - smooth(15, 120, nearest)
   }
 
   const govern = (dt: number) => {
@@ -441,6 +464,7 @@ export const createWorld = (host: HTMLElement) => {
       terrain?.dispose()
       homes.dispose()
       plants.dispose()
+      scans.dispose()
       things.dispose()
       signs.dispose()
       sky.dispose()

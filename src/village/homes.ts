@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import type { PlayerColor } from '../game/types'
 import { paint, type Air } from './light'
-import { barn, church, hall, longCottage, smallCottage } from './masonry'
+import { barn, church, hall, longCottage, smallCottage, VARIANTS } from './masonry'
 
 export type HomeKind = 'long' | 'small' | 'barn' | 'hall' | 'church'
 
@@ -47,6 +47,7 @@ const HOME_VERTEX = `
 attribute float aPart;
 attribute vec2 aCoord;
 attribute float aShade;
+attribute vec4 aPane;
 attribute vec4 aSpot;
 attribute vec4 aHome;
 attribute vec3 aWash;
@@ -60,6 +61,7 @@ varying float vSeed;
 varying vec3 vWash;
 varying vec3 vTrim;
 varying float vRaise;
+varying vec4 vPane;
 void main() {
   float c = cos(aSpot.w), s = sin(aSpot.w);
   float size = aHome.z * (1.0 + uRise * 0.72);
@@ -73,6 +75,7 @@ void main() {
   vNormalW = vec3(normal.x * c + normal.z * s, normal.y, -normal.x * s + normal.z * c);
   vLocal = position;
   vCoord = aCoord;
+  vPane = aPane;
   vPart = aPart;
   vAo = aShade;
   vSeed = aHome.w;
@@ -83,6 +86,13 @@ void main() {
 }`
 
 const HOME_FRAGMENT = `
+uniform sampler2D uThatch;
+uniform sampler2D uThatchN;
+uniform sampler2D uPlaster;
+uniform sampler2D uPlasterN;
+uniform sampler2D uFlint;
+uniform sampler2D uFlintN;
+uniform float uScan;
 varying vec3 vLocal;
 varying vec2 vCoord;
 varying float vPart;
@@ -91,91 +101,220 @@ varying float vSeed;
 varying vec3 vWash;
 varying vec3 vTrim;
 varying float vRaise;
+varying vec4 vPane;
+
+float lum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+
+float stroke(vec2 p, vec2 a, vec2 b) {
+  vec2 pa = p - a, ba = b - a;
+  return 1.0 - smoothstep(0.035, 0.055, length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0)));
+}
+
+float digit(vec2 p, int d) {
+  float s = 0.0;
+  if (d != 1 && d != 4) s = max(s, stroke(p, vec2(-0.1, 0.24), vec2(0.1, 0.24)));
+  if (d != 1 && d != 2 && d != 3 && d != 7) s = max(s, stroke(p, vec2(-0.1, 0.24), vec2(-0.1, 0.0)));
+  if (d != 5 && d != 6) s = max(s, stroke(p, vec2(0.1, 0.24), vec2(0.1, 0.0)));
+  if (d != 0 && d != 1 && d != 7) s = max(s, stroke(p, vec2(-0.1, 0.0), vec2(0.1, 0.0)));
+  if (d == 0 || d == 2 || d == 6 || d == 8) s = max(s, stroke(p, vec2(-0.1, 0.0), vec2(-0.1, -0.24)));
+  if (d != 2) s = max(s, stroke(p, vec2(0.1, 0.0), vec2(0.1, -0.24)));
+  if (d != 1 && d != 4 && d != 7) s = max(s, stroke(p, vec2(-0.1, -0.24), vec2(0.1, -0.24)));
+  return s;
+}
+
 void main() {
   int part = int(vPart + 0.5);
   vec3 n = normalize(vNormalW);
   float dist = length(cameraPosition - vWorld);
   float close = 1.0 - smoothstep(16.0, 70.0, dist);
+  float detail = (1.0 - smoothstep(24.0, 80.0, dist)) * uScan;
   vec2 q = vCoord + vSeed * 37.0;
   vec3 broad = texture2D(uNoise, q * 0.045).rgb;
   vec3 fine = texture2D(uNoise, q * 0.33).rgb;
-  vec3 grit = close > 0.0 ? texture2D(uNoise, q * 1.9).rgb : vec3(0.5);
+  vec3 grit = texture2D(uNoise, q * 1.9).rgb;
+  vec3 across = cross(vec3(0.0, 1.0, 0.0), n);
+  vec3 T = dot(across, across) > 0.0004 ? normalize(across) : vec3(1.0, 0.0, 0.0);
+  vec3 B = cross(n, T);
   vec3 c = vec3(0.5);
   float ao = vAo;
   float soft = 0.12;
   vec3 glow = vec3(0.0);
   vec3 bump = vec3(0.0);
+  vec2 relief = vec2(0.0);
   if (part == 0 || part == 10) {
-    vec3 lime = part == 10 ? vec3(0.86, 0.86, 0.84) : vWash;
-    lime *= 0.95 + 0.10 * broad.r;
-    float low = 1.0 - smoothstep(0.05, 0.75, vCoord.y + (fine.r - 0.5) * 0.4);
-    c = mix(lime, lime * vec3(0.76, 0.75, 0.72), low * 0.5);
-    bump = (fine - 0.5) * 0.10 + (grit - 0.5) * 0.08 * close;
-  } else if (part == 1) {
+    vec3 lime = part == 10 ? vec3(0.84, 0.835, 0.80) : vWash;
+    lime *= 0.975 + 0.05 * broad.r;
+    float grain = lum(texture2D(uPlaster, q).rgb) / 0.2462;
+    lime *= mix(1.0, clamp(grain, 0.6, 1.4), 0.55 * detail);
+    lime *= 1.0 + (fine.g - 0.5) * 0.07 * (1.0 - detail * 0.5) * close;
+    float streak = texture2D(uNoise, vec2(q.x * 0.9, q.y * 0.06)).g;
+    lime *= 1.0 - 0.09 * smoothstep(0.55, 0.8, streak) * close;
+    float high = smoothstep(1.6, 4.6, vCoord.y);
+    lime = mix(lime, lime * 1.04 + 0.018, high * 0.55);
+    float damp = 1.0 - smoothstep(0.55, 1.25, vCoord.y + (fine.r - 0.5) * 0.9);
+    c = mix(lime, lime * vec3(0.74, 0.75, 0.68), damp * 0.55);
+#ifndef PHONE
+    relief = (texture2D(uPlasterN, q).rg * 2.0 - 1.0) * 0.55 * detail;
+#endif
+    bump = (fine - 0.5) * 0.07 + (grit - 0.5) * 0.05 * close;
+  } else if (part == 1 || part == 12) {
+    vec2 uv = part == 12 ? vec2(q.x, q.y * 1.3) / 1.9 : q / 2.5;
+    float reed = lum(texture2D(uThatch, uv).rgb) / 0.2732;
     float strand = texture2D(uNoise, vec2(q.x * 1.3, q.y * 0.07)).g;
-    float reed = close > 0.0 ? texture2D(uNoise, vec2(q.x * 5.1, q.y * 0.22)).g : 0.5;
-    c = mix(vec3(0.440, 0.285, 0.130), vec3(0.340, 0.235, 0.130), smoothstep(0.3, 0.7, broad.r * 0.6 + fract(vSeed * 7.7) * 0.4));
-    c *= 0.90 + 0.20 * strand;
-    c *= mix(1.0, 0.86 + 0.28 * reed, close);
+    float straw = texture2D(uNoise, vec2(q.x * 5.1, q.y * 0.22)).g;
+    c = mix(vec3(0.455, 0.305, 0.140), vec3(0.350, 0.245, 0.135), smoothstep(0.3, 0.7, broad.r * 0.6 + fract(vSeed * 7.7) * 0.4));
+    if (part == 12) c *= vec3(0.86, 0.83, 0.80);
+    c *= 0.92 + 0.16 * strand;
+    c *= mix(1.0, 0.88 + 0.24 * straw, close * (1.0 - detail * 0.6));
+    c *= mix(1.0, clamp(reed, 0.35, 1.8), 0.9 * detail);
+    c *= 1.0 - 0.05 * close * smoothstep(0.6, 1.0, fract(vCoord.y * 1.6 + fine.r * 0.7));
     c = mix(c, vWash * 0.62, 0.10 + 0.26 * uRise);
-    bump = vec3((strand - 0.5) * 0.35 + (reed - 0.5) * 0.3 * close, 0.0, (strand - 0.5) * 0.35);
+#ifndef PHONE
+    relief = (texture2D(uThatchN, uv).rg * 2.0 - 1.0) * 0.8 * detail;
+#endif
+    bump = vec3((strand - 0.5) * 0.3 + (straw - 0.5) * 0.25 * close, 0.0, (strand - 0.5) * 0.3) * (1.0 - detail * 0.5);
     soft = 0.3;
+  } else if (part == 6) {
+    vec3 stone = texture2D(uFlint, q / 2.0).rgb / vec3(0.2863, 0.2336, 0.1765);
+    c = vec3(0.565, 0.545, 0.495) * (0.94 + 0.12 * broad.r);
+    c *= mix(vec3(1.0 + (grit.r - 0.5) * 0.25 * close), clamp(mix(vec3(lum(stone)), stone, 0.55), 0.25, 1.9), detail);
+    c *= mix(vec3(1.0), vec3(0.80, 0.82, 0.72), (1.0 - smoothstep(0.02, 0.3, vLocal.y)) * 0.6);
+#ifndef PHONE
+    relief = (texture2D(uFlintN, q / 2.0).rg * 2.0 - 1.0) * 1.1 * detail;
+#endif
+    bump = (fine - 0.5) * 0.1;
   } else if (part == 2) {
     float board = fract(vCoord.x * 5.2);
     float gap = smoothstep(0.0, 0.06, board) * smoothstep(1.0, 0.94, board);
     float tone = fract(sin(floor(vCoord.x * 5.2) * 12.9) * 4375.5);
-    c = mix(vec3(0.360, 0.275, 0.190), vec3(0.455, 0.360, 0.255), tone * 0.7 + fine.g * 0.3);
+    float wood = texture2D(uNoise, vec2(q.x * 3.0, q.y * 0.12)).g;
+    c = mix(vec3(0.300, 0.215, 0.135), vec3(0.440, 0.330, 0.215), tone * 0.6 + wood * 0.4);
     c *= mix(1.0, 0.55 + 0.45 * gap, close);
   } else if (part == 3) {
     vec3 v = normalize(vWorld - cameraPosition);
     vec3 r = reflect(v, n);
-    float f = 0.16 + 0.84 * pow(1.0 - max(dot(-v, n), 0.0), 4.0);
-    float room = texture2D(uNoise, vec2(vCoord.x * 0.13 + vSeed * 3.0, vSeed)).r;
-    c = mix(vec3(0.050, 0.060, 0.068), vec3(0.24, 0.185, 0.125), smoothstep(0.35, 0.75, room) * 0.7);
-    float drape = smoothstep(0.60, 0.66, texture2D(uNoise, vec2(vCoord.x * 0.21 + vSeed * 7.0, 0.4 + vSeed)).g);
-    c = mix(c, vec3(0.50, 0.49, 0.46) * (0.8 + 0.2 * sin(vCoord.x * 34.0)), drape * 0.8);
-    glow = mix(uFogCol, uSkyCol * 0.75, smoothstep(0.0, 0.5, abs(r.y))) * f * (0.75 + 0.3 * broad.r);
+    float ndv = max(dot(-v, n), 0.0);
+    float f = 0.10 + 0.82 * pow(1.0 - ndv, 4.0);
+    float id = fract(vPane.z + vSeed * 7.13);
+    vec3 d = vec3(dot(v, T), dot(v, B), max(ndv, 0.2));
+    vec3 inner = vec3(0.028, 0.032, 0.040);
+    if (vPane.w < 0.5) {
+      vec2 back = vCoord + d.xy / d.z * 1.5;
+      vec2 near = vCoord + d.xy / d.z * 0.12;
+      vec3 room = mix(vec3(0.150, 0.105, 0.070), vec3(0.070, 0.085, 0.095), step(0.55, fract(id * 5.3)));
+      room *= 0.55 + 0.45 * smoothstep(0.0, 2.2, back.y);
+      room = mix(room, vec3(0.050, 0.035, 0.022), 1.0 - smoothstep(-0.05, 0.05, back.y));
+      room *= 1.0 - 0.55 * smoothstep(vPane.x + 0.1, vPane.x + 0.8, abs(back.x));
+      float shelf = step(abs(back.y - 1.35), 0.025) * step(0.0, back.x * (fract(id * 8.7) - 0.5));
+      float book = step(1.37, back.y) * step(back.y, 1.52 + 0.1 * fract(floor(back.x * 17.0) * 0.37)) * step(0.0, back.x * (fract(id * 8.7) - 0.5)) * step(0.3, fract(floor(back.x * 17.0) * 0.61));
+      room = mix(room, vec3(0.22, 0.15, 0.09), shelf);
+      room = mix(room, mix(vec3(0.20, 0.07, 0.05), vec3(0.07, 0.13, 0.17), fract(floor(back.x * 17.0) * 0.29)), book);
+      float seatX = (fract(id * 2.3) - 0.5) * vPane.x;
+      room = mix(room, vec3(0.045, 0.040, 0.045), step(abs(back.x - seatX), 0.55) * step(back.y, 0.68) * step(0.0, back.y));
+      vec2 lamp = back - vec2((fract(id * 3.7) - 0.5) * vPane.x * 1.5, 1.05);
+      float on = step(0.35, fract(id * 11.3));
+      room += vec3(0.55, 0.30, 0.10) * exp(-dot(lamp, lamp) * 5.0) * 0.5 * on;
+      float shade = step(abs(lamp.x), 0.12 - lamp.y * 0.3) * step(abs(lamp.y), 0.11);
+      room = mix(room, mix(vec3(0.25, 0.20, 0.14), vec3(0.95, 0.62, 0.27), on), shade);
+      float cw = vPane.x * (0.20 + 0.28 * fract(id * 9.1));
+      float drape = smoothstep(vPane.x - cw - 0.015, vPane.x - cw + 0.015, abs(near.x) + 0.04 * sin(near.y * 2.1 + id * 30.0)) * step(fract(id * 2.9), 0.8);
+      vec3 cloth = mix(vec3(0.42, 0.39, 0.32), vec3(0.30, 0.33, 0.34), step(0.6, fract(id * 6.1))) * (0.72 + 0.28 * sin(near.x * 46.0));
+      inner = mix(vec3(0.075, 0.065, 0.055), mix(room, cloth, drape), 0.25 + 0.75 * close);
+    }
+    float cloud = texture2D(uNoise, r.xz * 0.35 / (abs(r.y) + 0.35) + vSeed).r;
+    vec3 sky = mix(uFogCol, uSkyCol * 0.95, smoothstep(0.02, 0.6, r.y));
+    sky = mix(sky, vec3(0.85, 0.87, 0.90), smoothstep(0.52, 0.72, cloud) * 0.6);
+    vec3 land = mix(vec3(0.085, 0.115, 0.055), vec3(0.30, 0.34, 0.30), smoothstep(-0.25, 0.0, r.y));
+    vec3 seen = mix(land, sky, smoothstep(-0.02, 0.05, r.y));
+    glow = inner * (1.0 - f) + seen * f;
+    c = vec3(0.004);
     ao = 1.0;
   } else if (part == 4) {
-    c = vec3(0.470, 0.205, 0.120) * (0.9 + 0.2 * fine.g);
+    c = vec3(0.500, 0.200, 0.110) * (0.85 + 0.3 * fine.g) * (0.92 + 0.16 * grit.r * close);
   } else if (part == 5) {
-    c = vTrim * (0.94 + 0.12 * fine.g);
-  } else if (part == 6) {
-    c = vec3(0.600, 0.585, 0.545) * (0.92 + 0.16 * broad.r);
+    c = vTrim * (0.95 + 0.10 * fine.g);
   } else if (part == 7) {
-    c = vec3(0.045, 0.050, 0.055);
+    c = vec3(0.055, 0.062, 0.070);
   } else if (part == 8) {
-    vec3 door = vSeed < 0.33 ? vec3(0.165, 0.240, 0.215) : vSeed < 0.66 ? vec3(0.085, 0.150, 0.215) : vec3(0.330, 0.345, 0.270);
-    c = door * (0.92 + 0.12 * fine.g);
+    vec3 door = vSeed < 0.33 ? vec3(0.165, 0.270, 0.225) : vSeed < 0.66 ? vec3(0.070, 0.140, 0.230) : vec3(0.330, 0.355, 0.265);
+    float plank = fract(vCoord.x * 6.5);
+    c = door * (0.92 + 0.12 * fine.g) * mix(1.0, 0.75 + 0.25 * smoothstep(0.0, 0.08, plank), close);
   } else if (part == 9) {
-    float seam = abs(fract(vCoord.x * 1.9) - 0.5);
-    float rib = smoothstep(0.42, 0.47, seam);
-    c = mix(vec3(0.120, 0.145, 0.170), vec3(0.150, 0.178, 0.205), broad.r);
-    c = mix(c, c * 1.35, rib * (0.3 + 0.7 * close));
+    float bay = floor(vCoord.x * 2.0);
+    float tone = fract(sin(bay * 17.3) * 437.5);
+    c = mix(vec3(0.118, 0.143, 0.170), vec3(0.158, 0.188, 0.215), tone * 0.5 + broad.r * 0.5);
+    c *= 1.0 + (texture2D(uNoise, vec2(q.x * 0.6, q.y * 0.05)).g - 0.5) * 0.18 * close;
     c = mix(c, vWash * 0.7, 0.10 + 0.26 * uRise);
-  } else if (part == 11) {
-    vec2 cell = abs(fract(vCoord * vec2(1.08, 1.0)) - 0.5);
-    float line = smoothstep(0.455, 0.485, max(cell.x, cell.y));
-    c = mix(vec3(0.022, 0.040, 0.085), vec3(0.28, 0.31, 0.35), line * (0.3 + 0.7 * close));
+    bump = vec3((tone - 0.5) * 0.06 * close);
     vec3 v = normalize(vWorld - cameraPosition);
-    glow = uSkyCol * (0.05 + 0.6 * pow(1.0 - max(dot(-v, n), 0.0), 4.0));
+    glow = uSkyCol * 0.22 * pow(1.0 - max(dot(-v, n), 0.0), 4.0);
+  } else if (part == 11) {
+    vec2 cell = abs(fract(vCoord * vec2(5.9, 5.75)) - 0.5);
+    float line = smoothstep(0.43, 0.48, max(cell.x, cell.y));
+    c = mix(vec3(0.020, 0.036, 0.085), vec3(0.20, 0.23, 0.28), line * 0.7 * close);
+    vec3 v = normalize(vWorld - cameraPosition);
+    glow = uSkyCol * (0.06 + 0.65 * pow(1.0 - max(dot(-v, n), 0.0), 4.0));
+  } else if (part == 13) {
+    vec2 p = (vCoord - 0.5) * vec2(1.28, 1.0);
+    int number = 2 + int(floor(fract(vSeed * 91.7) * 87.0));
+    float ink = number < 10 ? digit(p * 1.35, number) : max(digit((p + vec2(0.2, 0.0)) * 1.35, number / 10), digit((p - vec2(0.2, 0.0)) * 1.35, number - (number / 10) * 10));
+    c = mix(vec3(0.82, 0.81, 0.76), vec3(0.03, 0.05, 0.08), ink);
+  } else {
+    c = vec3(0.30, 0.23, 0.13);
+    glow = vec3(0.42, 0.27, 0.11);
   }
-  n = normalize(n + bump * (0.35 + 0.35 * close));
+  n = normalize(n + bump * (0.35 + 0.35 * close) + T * relief.x + B * relief.y);
   vec3 lit = light(c, n, ao, soft, 0.0);
   lit = mix(lit, lit + glow, 1.0 - uClay);
   gl_FragColor = finish(lit);
 }`
 
+const SCANS = ['thatch', 'plaster', 'flint'] as const
+
+let scans: ReturnType<typeof loadScans> | undefined
+
+const loadScans = () => {
+  const uScan = { value: 0 }
+  const uniforms: Record<string, THREE.IUniform> = { uScan }
+  const textures: THREE.Texture[] = []
+  let pending = 0
+  const root = `${import.meta.env?.BASE_URL ?? '/'}village/`
+  for (const name of SCANS) {
+    const key = `u${name[0].toUpperCase()}${name.slice(1)}`
+    for (const normal of [false, true]) {
+      const uniform: THREE.IUniform = { value: null }
+      uniforms[normal ? `${key}N` : key] = uniform
+      if (typeof document === 'undefined') continue
+      pending += 1
+      const texture = new THREE.TextureLoader().load(`${root}surface-${name}${normal ? '-n' : ''}.webp`, () => { pending -= 1 })
+      texture.wrapS = texture.wrapT = THREE.RepeatWrapping
+      texture.colorSpace = normal ? THREE.NoColorSpace : THREE.SRGBColorSpace
+      texture.anisotropy = 4
+      uniform.value = texture
+      textures.push(texture)
+    }
+  }
+  const step = () => { if (textures.length && pending === 0 && uScan.value < 1) uScan.value = Math.min(1, uScan.value + 0.04) }
+  return { uniforms, step, dispose: () => { for (const texture of textures) texture.dispose() } }
+}
+
 const CAPACITY: Record<HomeKind, number> = { long: 180, small: 220, barn: 70, hall: 20, church: 20 }
+const SHAPES: Record<HomeKind, (variant: number, far: boolean) => THREE.BufferGeometry> = { long: longCottage, small: smallCottage, barn, hall, church }
+
+const variantOf = (home: Home) => Math.floor(((home.seed * 7.31) % 1) * VARIANTS[home.kind])
 
 export type Homes = ReturnType<typeof createHomes>
 
 export const createHomes = (air: Air) => {
   const group = new THREE.Group()
-  const { surface, depth } = paint({ air, vertex: HOME_VERTEX, fragment: HOME_FRAGMENT })
-  const shapes: Record<HomeKind, THREE.BufferGeometry> = { long: longCottage(), small: smallCottage(), barn: barn(), hall: hall(), church: church() }
-  const sets = (Object.keys(shapes) as HomeKind[]).map((kind) => {
-    const source = shapes[kind]
+  const phone = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches
+  const reach = phone ? 48 : 85
+  const scan = scans ?? (scans = loadScans())
+  const { surface, depth } = paint({ air, vertex: HOME_VERTEX, fragment: HOME_FRAGMENT, uniforms: scan.uniforms, defines: phone ? { PHONE: 1 } : {} })
+  const shapes: THREE.BufferGeometry[] = []
+  const sets = (Object.keys(SHAPES) as HomeKind[]).flatMap((kind) => Array.from({ length: VARIANTS[kind] }, (_, variant) => [false, true].map((far) => {
+    const source = SHAPES[kind](variant, far)
+    shapes.push(source)
     const geometry = new THREE.InstancedBufferGeometry()
     for (const name of Object.keys(source.attributes)) geometry.setAttribute(name, source.attributes[name])
     geometry.setIndex(source.index)
@@ -195,34 +334,64 @@ export const createHomes = (air: Air) => {
     mesh.customDepthMaterial = depth
     mesh.castShadow = true
     mesh.frustumCulled = false
+    mesh.visible = false
     group.add(mesh)
-    return { kind, mesh, geometry, spot, home, wash, trim, born }
-  })
+    return { kind, variant, far, mesh, geometry, spot, home, wash, trim, born }
+  })).flat())
   const seen = new Map<string, number>()
+  const keyOf = (home: Home) => `${home.vertexId}-${home.playerId}-${home.kind}-${home.x.toFixed(1)}`
   let first = true
+  let standing: Home[] = []
+  let closeBy = ''
+  const eye = new THREE.Vector3(0, 1e5, 0)
 
-  const sync = (homes: Home[], now: number) => {
-    const keys = new Set<string>()
+  const isNear = (home: Home) => Math.hypot(home.x - eye.x, home.y - eye.y, home.z - eye.z) < reach
+
+  const fill = (force: boolean) => {
+    const near = standing.map((home) => (isNear(home) ? '1' : '0')).join('')
+    if (!force && near === closeBy) return
+    closeBy = near
     for (const set of sets) {
-      const members = homes.filter((home) => home.kind === set.kind).slice(0, CAPACITY[set.kind])
+      const members = standing.filter((home, index) => home.kind === set.kind && variantOf(home) === set.variant && (near[index] === '0') === set.far).slice(0, CAPACITY[set.kind])
       members.forEach((home, index) => {
-        const key = `${home.vertexId}-${home.playerId}-${home.kind}-${home.x.toFixed(1)}`
-        keys.add(key)
-        if (!seen.has(key)) seen.set(key, first ? -1 : now + (keys.size % 9) * 0.16)
         set.spot.setXYZW(index, home.x, home.y, home.z, home.yaw)
         set.home.setXYZW(index, home.pivot.x, home.pivot.z, home.scale, home.seed)
         const wash = WASH[home.color]
         const lift = 0.9 + home.seed * 0.2
         set.wash.setXYZ(index, wash[0] * lift, wash[1] * lift, wash[2] * lift)
         set.trim.setXYZ(index, ...TRIM[home.color])
-        set.born.setX(index, seen.get(key)!)
+        set.born.setX(index, seen.get(keyOf(home))!)
       })
       set.geometry.instanceCount = members.length
       set.mesh.visible = members.length > 0
       for (const item of [set.spot, set.home, set.wash, set.trim, set.born]) item.needsUpdate = true
     }
+  }
+
+  const watch = new THREE.BufferGeometry()
+  watch.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(9), 3))
+  const blind = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })
+  const sentinel = new THREE.Mesh(watch, blind)
+  sentinel.frustumCulled = false
+  sentinel.onBeforeRender = (_renderer, _scene, camera) => { eye.setFromMatrixPosition(camera.matrixWorld) }
+  group.add(sentinel)
+  group.updateMatrixWorld = (force?: boolean) => {
+    THREE.Object3D.prototype.updateMatrixWorld.call(group, force)
+    scan.step()
+    fill(false)
+  }
+
+  const sync = (homes: Home[], now: number) => {
+    const keys = new Set<string>()
+    for (const home of homes) {
+      const key = keyOf(home)
+      keys.add(key)
+      if (!seen.has(key)) seen.set(key, first ? -1 : now + (keys.size % 9) * 0.16)
+    }
     for (const key of seen.keys()) if (!keys.has(key)) seen.delete(key)
     first = false
+    standing = [...homes]
+    fill(true)
   }
 
   return {
@@ -231,9 +400,13 @@ export const createHomes = (air: Air) => {
     reset: () => { seen.clear(); first = true },
     dispose: () => {
       for (const set of sets) set.geometry.dispose()
-      for (const shape of Object.values(shapes)) shape.dispose()
+      for (const shape of shapes) shape.dispose()
+      watch.dispose()
+      blind.dispose()
       surface.dispose()
       depth.dispose()
+      scan.dispose()
+      scans = undefined
     },
   }
 }

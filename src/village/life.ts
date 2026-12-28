@@ -1,126 +1,219 @@
+import * as THREE from 'three'
 import type { GameDisplayState } from '../game/types'
-import { clearance } from './corners'
-import { FOOTPRINT, type HeightAt, type Home } from './homes'
+import type { HeightAt, Home } from './homes'
 import type { Ink } from './ink'
-import { edgePoints, lanePoint, METRES, seeded, vertexPoint, type Land } from './land'
+import { lanePoint, METRES, seeded, type Land } from './land'
 import { RATE_CELL, type Sign } from './signs'
-import type { Stand, Things } from './things'
+import { layStreet, POSE, STILLS, type Mover, type Still, type StillKind, type Street, type Wire } from './street'
+import type { Chunk, Stand, Things } from './things'
 import * as models from './things'
 
 type Rgb = [number, number, number]
 
-const SHIRTS: Rgb[] = [[0.80, 0.79, 0.75], [0.10, 0.20, 0.34], [0.72, 0.50, 0.16], [0.52, 0.12, 0.09], [0.18, 0.34, 0.28], [0.62, 0.66, 0.70], [0.36, 0.20, 0.30]]
-const TROUSERS: Rgb[] = [[0.10, 0.16, 0.28], [0.17, 0.25, 0.40], [0.40, 0.33, 0.22], [0.08, 0.085, 0.10], [0.44, 0.42, 0.38]]
-const FRAMES: Rgb[] = [[0.05, 0.22, 0.18], [0.50, 0.08, 0.05], [0.10, 0.24, 0.44]]
+const NEAR = 85
+const FAR = 135
+const BLOCK = 36
 
-type Walker = { route: string[]; along: number; side: number; pace: number; size: number; shirt: Rgb; trousers: Rgb; seed: number; bike: boolean; dog: boolean }
-type Driver = { route: string[]; along: number; pace: number }
+type Track = { points: Float32Array; steps: number; length: number }
+type Walker = Mover & { track: Track; cycle: number }
+type Place = { x: number; y: number; z: number; yaw: number; ease: number }
 type Plougher = { x: number; z: number; along: number; pace: number; ring: number; trailer: boolean }
+type Block = Chunk & { x: number; z: number; far: number }
+type Focus = { x: number; z: number }
+
+const CARRIED = new Set(['walk', 'child', 'dog'])
 
 export type Life = ReturnType<typeof createLife>
 
 export const createLife = (things: Things) => {
-  const people = things.crowd(models.person(), 140)
-  const dogs = things.crowd(models.dog(), 12)
-  const bikes = things.crowd(models.bicycle(), 24)
+  const people = things.crowd(models.person(), 72)
+  const dogs = things.crowd(models.dog(), 24)
+  const cats = things.crowd(models.cat(), 24)
+  const bikes = things.crowd(models.bicycle(), 14)
+  const prams = things.crowd(models.pram(), 6)
+  const barrows = things.crowd(models.barrow(), 6)
+  const washes = things.crowd(models.washing(), 16, 0.4)
   const vans = things.crowd(models.van(), 4, 1.5)
   const tractors = things.crowd(models.tractor(), 12, 1.5)
   const trailers = things.crowd(models.trailer(), 12, 1.5)
   const boats = things.crowd(models.boat(), 24, 1.7)
   const gulls = things.crowd(models.gull(), 26, 1.2, false)
+  const furniture = things.heap()
+  const templates = new Map<StillKind, THREE.BufferGeometry>(STILLS.map((kind) => [kind, ({
+    van: models.van, car: models.car, bins: models.bins, postbox: models.postbox, board: models.board, pole: models.pole, bench: models.bench, tubs: models.pots,
+    stall: models.stall, crates: models.crates, bike: models.bicycle, picnic: models.picnic, cone: models.cone, trestle: models.trestle, pram: models.pram, barrow: models.barrow,
+  })[kind]()]))
+
   let land: Land | undefined
   let heightAt: HeightAt = () => 20
-  let standing: Stand[] = []
+  let street: Street | undefined
   let walkers: Walker[] = []
-  let drivers: Driver[] = []
+  let drivers: Array<{ track: Track; start: number; pace: number }> = []
   let ploughers: Plougher[] = []
   let flocks: Array<{ x: number; z: number; r: number; y: number; phase: number; pace: number }> = []
+  let blocks: Block[] = []
+  let shown: Block[] = []
+  const seen = { x: 1e9, z: 0, near: false }
+  const standing = { people: 0, dogs: 0, cats: 0, washes: 0, bikes: 0, prams: 0, barrows: 0 }
+  const here: Place = { x: 0, y: 0, z: 0, yaw: 0, ease: 0 }
+  const beside: Place = { x: 0, y: 0, z: 0, yaw: 0, ease: 0 }
+  const vanAt: Place[] = Array.from({ length: 4 }, () => ({ x: 0, y: 0, z: 0, yaw: 0, ease: 0 }))
+  const vanTint: Rgb = [0.80, 0.74, 0.58]
+  const trailerTint: Rgb = [0.72, 0.52, 0.16]
 
-  const on = (route: string[], metres: number, off: number) => {
+  const lay = (route: string[]): Track => {
     const board = land!.board
-    const spans = route.map((id) => edgePoints(board, id).length)
-    const total = spans.reduce((sum, value) => sum + value, 0)
+    const each = 72
+    const points = new Float32Array((route.length * each + 1) * 3)
+    let at = 0
+    let length = 0
+    route.forEach((edgeId, index) => {
+      const edge = board.edges[edgeId]
+      const flip = route.length > 1 && (index < route.length - 1 ? board.edges[route[index + 1]].vertices.includes(edge.vertices[0]) : board.edges[route[index - 1]].vertices.includes(edge.vertices[1]))
+      for (let step = index ? 1 : 0; step <= each; step += 1) {
+        const t = step / each
+        const point = lanePoint(board, edgeId, flip ? 1 - t : t)
+        if (at) length += Math.hypot(point.x - points[at - 3], point.z - points[at - 1])
+        points[at] = point.x
+        points[at + 1] = heightAt(point.x, point.z)
+        points[at + 2] = point.z
+        at += 3
+      }
+    })
+    return { points, steps: route.length * each, length }
+  }
+
+  const on = (track: Track, metres: number, off: number, out: Place) => {
+    const total = track.length
     const lap = ((metres % (total * 2)) + total * 2) % (total * 2)
     const back = lap > total
-    let rest = Math.min(total - 0.01, back ? total * 2 - lap : lap)
-    let index = 0
-    while (index < spans.length - 1 && rest > spans[index]) { rest -= spans[index]; index += 1 }
-    const edge = board.edges[route[index]]
-    const flip = route.length > 1 ? (index < route.length - 1 ? board.edges[route[index + 1]].vertices.includes(edge.vertices[0]) : board.edges[route[index - 1]].vertices.includes(edge.vertices[1])) : false
-    const t = Math.min(0.999, Math.max(0.001, rest / spans[index]))
-    const at = lanePoint(board, route[index], flip ? 1 - t : t)
-    const next = lanePoint(board, route[index], flip ? 1 - t - 0.01 : t + 0.01)
-    const span = Math.hypot(next.x - at.x, next.z - at.z) || 1
-    const dx = ((next.x - at.x) / span) * (back ? -1 : 1)
-    const dz = ((next.z - at.z) / span) * (back ? -1 : 1)
-    const near = Math.min(rest, total - rest)
-    const ease = Math.min(1, near / 5)
-    return { x: at.x - dz * off * ease, z: at.z + dx * off * ease, yaw: Math.atan2(dx, dz), turn: ease }
+    const rest = Math.min(total - 0.01, back ? total * 2 - lap : lap)
+    const where = (rest / total) * track.steps
+    const index = Math.min(track.steps - 1, Math.floor(where))
+    const t = where - index
+    const p = track.points
+    const a = index * 3
+    const dx = p[a + 3] - p[a]
+    const dz = p[a + 5] - p[a + 2]
+    const span = (Math.hypot(dx, dz) || 1) * (back ? -1 : 1)
+    const ease = Math.min(1, Math.min(rest, total - rest) / 5)
+    out.x = p[a] + dx * t - (dz / span) * off * ease
+    out.y = p[a + 1] + (p[a + 4] - p[a + 1]) * t
+    out.z = p[a + 2] + dz * t + (dx / span) * off * ease
+    out.yaw = Math.atan2(dx / span, dz / span)
+    out.ease = ease
+    return out
+  }
+
+  const bake = (stills: Still[], wires: Wire[]) => {
+    const groups = new Map<string, { stills: Still[]; wires: Wire[]; x: number; z: number }>()
+    const group = (x: number, z: number) => {
+      const gx = Math.floor(x / BLOCK)
+      const gz = Math.floor(z / BLOCK)
+      const key = `${gx}/${gz}`
+      let found = groups.get(key)
+      if (!found) groups.set(key, found = { stills: [], wires: [], x: (gx + 0.5) * BLOCK, z: (gz + 0.5) * BLOCK })
+      return found
+    }
+    for (const still of stills) group(still.x, still.z).stills.push(still)
+    for (const wire of wires) group((wire[0] + wire[3]) / 2, (wire[2] + wire[5]) / 2).wires.push(wire)
+    return [...groups.values()].map((block): Block => {
+      let count = block.wires.length * 6 * 6 * 3
+      for (const still of block.stills) count += templates.get(still.kind)!.getAttribute('position').count
+      const position = new Float32Array(count * 3)
+      const normal = new Float32Array(count * 3)
+      const aTone = new Float32Array(count * 3)
+      const aSlot = new Float32Array(count)
+      let at = 0
+      for (const still of block.stills) {
+        const source = templates.get(still.kind)!
+        const from = source.getAttribute('position').array
+        const facing = source.getAttribute('normal').array
+        const tone = source.getAttribute('aTone').array
+        const slot = source.getAttribute('aSlot').array
+        const c = Math.cos(still.yaw)
+        const s = Math.sin(still.yaw)
+        for (let index = 0; index < slot.length; index += 1) {
+          const v = index * 3
+          const w = at * 3
+          const painted = slot[index] === models.SLOT.tint
+          position[w] = still.x + (from[v] * c + from[v + 2] * s) * still.size
+          position[w + 1] = still.y + from[v + 1] * still.size
+          position[w + 2] = still.z + (-from[v] * s + from[v + 2] * c) * still.size
+          normal[w] = facing[v] * c + facing[v + 2] * s
+          normal[w + 1] = facing[v + 1]
+          normal[w + 2] = -facing[v] * s + facing[v + 2] * c
+          aTone[w] = painted ? still.tint[0] : tone[v]
+          aTone[w + 1] = painted ? still.tint[1] : tone[v + 1]
+          aTone[w + 2] = painted ? still.tint[2] : tone[v + 2]
+          aSlot[at] = painted ? models.SLOT.fixed : slot[index]
+          at += 1
+        }
+      }
+      for (const [ax, ay, az, bx, by, bz] of block.wires) {
+        const length = Math.hypot(bx - ax, bz - az) || 1
+        const sx = (-(bz - az) / length) * 0.011
+        const sz = ((bx - ax) / length) * 0.011
+        const point = (t: number, side: number, rise: number) => [ax + (bx - ax) * t + sx * side, ay + (by - ay) * t - Math.sin(t * Math.PI) * 0.42 + rise, az + (bz - az) * t + sz * side]
+        for (let step = 0; step < 6; step += 1) for (const [side, rise, other, lift] of [[-1, 0, 1, 0], [1, 0, 0, 0.018], [0, 0.018, -1, 0]]) {
+          const a = point(step / 6, side, rise)
+          const b = point((step + 1) / 6, side, rise)
+          const d = point(step / 6, other, lift)
+          const e = point((step + 1) / 6, other, lift)
+          for (const vertex of [a, b, e, a, e, d]) {
+            position.set(vertex, at * 3)
+            normal.set([0, 1, 0], at * 3)
+            aTone.set([0.02, 0.022, 0.025], at * 3)
+            at += 1
+          }
+        }
+      }
+      return { position, normal, aTone, aSlot, x: block.x, z: block.z, far: 0 }
+    })
+  }
+
+  const byReach = (left: Block, right: Block) => left.far - right.far
+
+  const refocus = (focus: Focus | undefined, near: boolean) => {
+    seen.near = near
+    seen.x = focus?.x ?? 0
+    seen.z = focus?.z ?? 0
+    const within = (x: number, z: number, reach: number) => !focus || Math.hypot(x - focus.x, z - focus.z) < reach
+    let count = 0
+    if (near) for (const block of blocks) {
+      if (!within(block.x, block.z, FAR)) continue
+      block.far = focus ? Math.hypot(block.x - focus.x, block.z - focus.z) : 0
+      shown[count] = block
+      count += 1
+    }
+    shown.length = count
+    shown.sort(byReach)
+    furniture.pour(shown, count)
+    standing.people = standing.dogs = standing.cats = standing.washes = 0
+    if (!near || !street) return
+    if (focus) street.souls.sort((left, right) => Math.hypot(left.x - focus.x, left.z - focus.z) - Math.hypot(right.x - focus.x, right.z - focus.z))
+    for (const item of street.souls) if (standing.people < 52 && within(item.x, item.z, NEAR)) people.put(standing.people++, item.x, item.y, item.z, item.yaw, item.size, 0, 0, item.pose, item.wear, item.seed, item.top, item.bottom)
+    for (const item of street.beasts) {
+      if (!within(item.x, item.z, NEAR)) continue
+      if (item.kind === 'dog') dogs.put(standing.dogs++, item.x, item.y, item.z, item.yaw, item.size, 0, 0, item.pose, 0, item.seed)
+      else cats.put(standing.cats++, item.x, item.y, item.z, item.yaw, item.size, 0, 0, item.pose, 0, item.seed, item.tint)
+    }
+    for (const item of street.lines) if (within(item.x, item.z, FAR)) washes.put(standing.washes++, item.x, item.y, item.z, item.yaw, 1, 0, 0, 0, 0, item.seed, item.tint, item.cloth)
   }
 
   const sync = (next: Land, height: HeightAt, ink: Ink, game: Pick<GameDisplayState, 'roadOwners' | 'buildings' | 'players'>, homes: Home[]) => {
     land = next
     heightAt = height
-    standing = []
-    walkers = []
-    drivers = []
     ploughers = []
     flocks = []
-    const board = land.board
     const roll = seeded(`${land.seed}/life`)
-    const pick = <T,>(list: T[]) => list[Math.floor(roll() * list.length)]
-    const owned = Object.keys(game.roadOwners)
-    const joined = (from: string) => {
-      const route = [from]
-      for (let guard = 0; guard < 5; guard += 1) {
-        const tail = board.edges[route[route.length - 1]]
-        const used = new Set(route.flatMap((id) => (id === route[route.length - 1] ? [] : board.edges[id].vertices)))
-        const step = owned.find((id) => !route.includes(id) && board.edges[id].vertices.some((vertex) => tail.vertices.includes(vertex) && !used.has(vertex)) && !board.edges[id].vertices.some((vertex) => used.has(vertex)))
-        if (!step) break
-        route.push(step)
-      }
-      return route
-    }
-    owned.forEach((edgeId, index) => {
-      const route = joined(edgeId)
-      const count = index % 2 ? 1 : 2
-      for (let slot = 0; slot < count; slot += 1) {
-        const child = slot === 1
-        walkers.push({ route: child ? [edgeId] : route, along: roll() * 90, side: child ? 0.8 : 1.5, pace: child ? 2.3 : 1.15 + roll() * 0.4, size: child ? 0.68 : 0.96 + roll() * 0.1, shirt: pick(SHIRTS), trousers: pick(TROUSERS), seed: roll(), bike: !child && roll() < 0.4, dog: child })
-      }
-    })
-    const longest = owned.map(joined).sort((left, right) => right.length - left.length)[0]
-    if (longest) drivers.push({ route: longest, along: 14, pace: 4.4 })
-
-    for (const home of homes) {
-      const print = FOOTPRINT[home.kind]
-      const c = Math.cos(home.yaw)
-      const s = Math.sin(home.yaw)
-      const spot = (lx: number, lz: number) => ({ x: home.x + lx * c + lz * s, z: home.z - lx * s + lz * c })
-      if (home.kind === 'church' || roll() < 0.32) continue
-      const chore = roll()
-      const lx = (roll() - 0.5) * print.length * 0.7
-      const { x, z } = spot(lx, chore < 0.6 ? print.width / 2 + 1.5 : -print.width / 2 - 3)
-      if (clearance(homes, x, z) < 0.5 || heightAt(x, z) < 11) continue
-      standing.push({ x, y: Math.max(heightAt(x, z), home.y - 0.5), z, yaw: home.yaw + (chore < 0.4 ? Math.PI : roll() * 6.28), size: 0.94 + roll() * 0.12, tint: pick(SHIRTS), cloth: pick(TROUSERS), pose: chore < 0.5 ? 1 : chore > 0.9 ? 2 : 0, seed: roll() })
-    }
-    for (const [vertexId, building] of Object.entries(game.buildings)) {
-      const { x, z } = vertexPoint(board, vertexId)
-      const pairs = building.type === 'city' ? 4 : 1
-      for (let pair = 0; pair < pairs; pair += 1) {
-        const angle = roll() * 6.28
-        const far = 2 + roll() * 5
-        const cx = x + Math.cos(angle) * far
-        const cz = z + Math.sin(angle) * far
-        if (clearance(homes, cx, cz) < 1.2) continue
-        const turn = roll() * 6.28
-        for (const side of [-1, 1]) {
-          const px = cx + Math.sin(turn) * side * 0.5
-          const pz = cz + Math.cos(turn) * side * 0.5
-          standing.push({ x: px, y: heightAt(px, pz), z: pz, yaw: side > 0 ? turn + Math.PI : turn, size: 0.94 + roll() * 0.12, tint: pick(SHIRTS), cloth: pick(TROUSERS), pose: 0, seed: roll() })
-        }
-      }
-    }
+    street = layStreet(land, heightAt, game, homes)
+    walkers = street.movers.map((mover) => ({ ...mover, track: lay(mover.route), cycle: (Math.PI * 2) / (1.44 * mover.size) }))
+    drivers = street.vans.map((van) => ({ track: lay(van.route), start: van.start, pace: van.pace }))
+    blocks = bake(street.stills, street.wires)
+    shown = []
+    furniture.reserve(blocks.reduce((sum, block) => sum + block.aSlot.length, 0))
+    seen.x = 1e9
     for (const plot of land.plots) if (plot.terrain === 'grain') ploughers.push({ x: plot.x, z: plot.z, along: roll() * 300, pace: 1.7 + roll() * 0.6, ring: 43 + roll() * 3, trailer: roll() < 0.6 })
     const signs: Sign[] = []
     const moored: Stand[] = []
@@ -143,58 +236,103 @@ export const createLife = (things: Things) => {
     return signs
   }
 
-  const step = (now: number, near: boolean) => {
-    if (!land) return
-    const crowd = standing.slice()
-    const wheels: Stand[] = []
-    const pets: Stand[] = []
+  const travel = (now: number, focus: Focus | undefined, calm: boolean) => {
+    let folk = standing.people
+    let pups = standing.dogs
+    let wheels = 0
+    let carts = 0
+    let loads = 0
+    const clock = calm ? 0 : now
     for (const walker of walkers) {
-      const metres = walker.along + now * walker.pace
-      const at = on(walker.route, metres, walker.side)
-      const y = heightAt(at.x, at.z)
-      crowd.push({ x: at.x, y, z: at.z, yaw: at.yaw, size: walker.size, tint: walker.shirt, cloth: walker.trousers, seed: walker.seed, beat: (metres * 4.4) / walker.size, stride: 1 })
-      if (walker.bike) {
-        const bx = at.x + Math.cos(at.yaw) * 0.55
-        const bz = at.z - Math.sin(at.yaw) * 0.55
-        wheels.push({ x: bx, y: heightAt(bx, bz), z: bz, yaw: at.yaw, tint: FRAMES[Math.floor(walker.seed * 3)] })
+      const metres = walker.start + clock * walker.pace
+      let off = walker.off
+      on(walker.track, metres, off, here)
+      if (focus && Math.hypot(here.x - focus.x, here.z - focus.z) > NEAR) continue
+      for (let index = 0; index < drivers.length; index += 1) if (Math.hypot(here.x - vanAt[index].x, here.z - vanAt[index].z) < 6) off = 1.55
+      if (off !== walker.off) on(walker.track, metres, off, here)
+      const go = calm ? 0 : 1
+      const kind = walker.kind
+      if (kind === 'cycle' && !calm) {
+        people.put(folk++, here.x, here.y, here.z, here.yaw, walker.size, metres, 1, POSE.cycle, walker.wear & ~models.WEAR.coat, walker.seed, walker.top, walker.bottom)
+        bikes.put(wheels++, here.x, here.y, here.z, here.yaw, walker.size, metres, 1, 0, 0, walker.seed, walker.paint)
+        continue
       }
-      if (walker.dog) {
-        const pet = on(walker.route, metres + 1.7, walker.side - 1)
-        pets.push({ x: pet.x, y: heightAt(pet.x, pet.z), z: pet.z, yaw: pet.yaw, beat: metres * 7, stride: 1, seed: walker.seed })
+      const carried = CARRIED.has(kind)
+      people.put(folk++, here.x, here.y, here.z, here.yaw, walker.size, metres * walker.cycle, go, carried ? POSE.stand : POSE.push, walker.wear, walker.seed, walker.top, walker.bottom)
+      const c = Math.cos(here.yaw)
+      const s = Math.sin(here.yaw)
+      if (kind === 'pram' || kind === 'barrow') {
+        const x = here.x + s * 0.95 * walker.size
+        const z = here.z + c * 0.95 * walker.size
+        const y = heightAt(x, z)
+        if (kind === 'pram') prams.put(carts++, x, y, z, here.yaw, 1, metres, go, 0, 0, walker.seed, walker.paint)
+        else barrows.put(loads++, x, y, z, here.yaw, 1, metres, go, 0, 0, walker.seed, walker.paint)
+      } else if (kind === 'wheel' || kind === 'cycle') {
+        const x = here.x - c * 0.46 + s * 0.1
+        const z = here.z + s * 0.46 + c * 0.1
+        bikes.put(wheels++, x, here.y, z, here.yaw, 0.95, metres, 0, 0, 0, walker.seed, walker.paint)
+      } else if (kind === 'dog' || kind === 'child') {
+        on(walker.track, metres + 1.3, off - 0.35 * Math.sign(off), beside)
+        dogs.put(pups++, beside.x, beside.y, beside.z, beside.yaw, 1, metres * (Math.PI * 2) / 0.52, go, 0, 0, walker.seed)
       }
     }
-    people.fill(near ? crowd : [])
-    bikes.fill(near ? wheels : [])
-    dogs.fill(near ? pets : [])
-    vans.fill(drivers.map((driver) => {
-      const at = on(driver.route, driver.along + now * driver.pace, 1.05)
-      return { x: at.x, y: heightAt(at.x, at.z) + 0.02, z: at.z, yaw: at.yaw, tint: [0.80, 0.76, 0.66] }
-    }))
-    const pulls: Stand[] = []
-    const carts: Stand[] = []
+    people.show(folk)
+    dogs.show(pups)
+    bikes.show(wheels)
+    prams.show(carts)
+    barrows.show(loads)
+  }
+
+  const step = (now: number, near: boolean, focus?: Focus, calm = false) => {
+    if (!land) return
+    things.calm(calm)
+    if (near !== seen.near || seen.x === 1e9 || (focus && Math.hypot(focus.x - seen.x, focus.z - seen.z) > 14)) refocus(focus, near)
+    const clock = calm ? 0 : now
+    for (let index = 0; index < drivers.length; index += 1) {
+      const driver = drivers[index]
+      const at = on(driver.track, driver.start + clock * driver.pace, 0.2, vanAt[index])
+      vans.put(index, at.x, at.y + 0.02, at.z, at.yaw, 1, 0, 0, 0, 0, 0.5, vanTint)
+    }
+    vans.show(drivers.length)
+    if (near) travel(now, focus, calm)
+    else {
+      people.show(0)
+      dogs.show(0)
+      bikes.show(0)
+      prams.show(0)
+      barrows.show(0)
+    }
+    cats.show(near ? standing.cats : 0)
+    washes.show(near ? standing.washes : 0)
+    let pulls = 0
+    let carts = 0
     for (const item of ploughers) {
-      const along = item.along + now * item.pace
+      const along = item.along + clock * item.pace
       const side = item.ring
       const lap = ((along % (side * 6)) + side * 6) % (side * 6)
       const corner = Math.floor(lap / side)
       const t = lap / side - corner
-      const at = (index: number) => { const angle = (index * Math.PI) / 3 + Math.PI / 6; return { x: item.x + Math.cos(angle) * side, z: item.z + Math.sin(angle) * side } }
-      const a = at(corner)
-      const b = at(corner + 1)
-      const x = a.x + (b.x - a.x) * t
-      const z = a.z + (b.z - a.z) * t
-      const heading = Math.atan2(b.x - a.x, b.z - a.z)
-      const bend = Math.max(0, t - 0.9) * 10
-      const yaw = heading - bend * (Math.PI / 3)
-      pulls.push({ x, y: heightAt(x, z), z, yaw })
-      if (item.trailer) carts.push({ x, y: heightAt(x, z), z, yaw, tint: [0.72, 0.52, 0.16] })
+      const from = (corner * Math.PI) / 3 + Math.PI / 6
+      const to = ((corner + 1) * Math.PI) / 3 + Math.PI / 6
+      const ax = item.x + Math.cos(from) * side
+      const az = item.z + Math.sin(from) * side
+      const bx = item.x + Math.cos(to) * side
+      const bz = item.z + Math.sin(to) * side
+      const x = ax + (bx - ax) * t
+      const z = az + (bz - az) * t
+      const yaw = Math.atan2(bx - ax, bz - az) - Math.max(0, t - 0.9) * 10 * (Math.PI / 3)
+      const y = heightAt(x, z)
+      tractors.put(pulls++, x, y, z, yaw, 1, 0, 0, 0, 0, 0.5)
+      if (item.trailer) trailers.put(carts++, x, y, z, yaw, 1, 0, 0, 0, 0, 0.5, trailerTint)
     }
-    tractors.fill(pulls)
-    trailers.fill(carts)
-    gulls.fill(flocks.flatMap((flock) => [0, 1].map((bird): Stand => {
-      const angle = flock.phase + now * flock.pace + bird * 0.42
-      return { x: flock.x + Math.cos(angle) * flock.r, y: flock.y + Math.sin(now * 0.4 + bird + flock.phase) * 3, z: flock.z + Math.sin(angle) * flock.r, yaw: -angle + (flock.pace > 0 ? 0 : Math.PI), seed: Math.min(0.99, (flock.phase / 6 + bird * 0.3) % 1) }
-    })))
+    tractors.show(pulls)
+    trailers.show(carts)
+    let birds = 0
+    for (const flock of flocks) for (let bird = 0; bird < 2; bird += 1) {
+      const angle = flock.phase + clock * flock.pace + bird * 0.42
+      gulls.put(birds++, flock.x + Math.cos(angle) * flock.r, flock.y + Math.sin(clock * 0.4 + bird + flock.phase) * 3, flock.z + Math.sin(angle) * flock.r, -angle + (flock.pace > 0 ? 0 : Math.PI), 1, 0, 0, 0, 0, (flock.phase / 6 + bird * 0.3) % 1)
+    }
+    gulls.show(birds)
   }
   return { sync, step }
 }

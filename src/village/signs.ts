@@ -79,6 +79,7 @@ const buildAtlas = () => {
       context.fillStyle = '#f5f2e8'
       context.fill(new Path2D(glyph.path))
     })
+    cell(17, () => { context.fillStyle = '#f3efe4'; context.fillRect(CELL / 2 - 9, 0, 18, CELL) })
     texture.needsUpdate = true
   }
   draw()
@@ -102,8 +103,18 @@ void main() {
     p.y += sin(uTime * 0.9 + aShift.w * 6.0) * 0.12;
     p.yz = vec2(p.y * cos(roll) - p.z * sin(roll), p.y * sin(roll) + p.z * cos(roll));
   }
-  p *= 1.0 + uRise * aSign.w;
-  float c = cos(aSpot.w), s = sin(aSpot.w);
+  p *= 1.0 + uRise * max(aSign.w, 0.0);
+  float turn = aSpot.w;
+  if (aSign.w < 0.0) {
+    vec2 to = cameraPosition.xz - aSpot.xz;
+    float away = length(cameraPosition - aSpot.xyz);
+    turn = atan(to.x, to.y);
+    float grow = clamp(away * 0.0135, 0.8, 4.6) * (1.0 - smoothstep(0.34, 0.80, uRise)) * smoothstep(26.0, 50.0, away);
+    p = vec3(position.x * aSign.x * grow, (position.y * aSign.y + aShift.y) * mix(1.0, grow, step(cell, 16.5)) , 0.0);
+    if (cell < 16.5) p.y = aShift.y + position.y * aSign.y * grow + aSign.y * grow * 0.36;
+    p.y = p.y * step(0.01, grow);
+  }
+  float c = cos(turn), s = sin(turn);
   vWorld = aSpot.xyz + vec3(p.x * c + p.z * s, p.y, -p.x * s + p.z * c);
   vNormalW = vec3(s, 0.12, c);
   gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);

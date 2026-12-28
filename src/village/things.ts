@@ -7,7 +7,9 @@ type Rgb = [number, number, number]
 export const SLOT = { fixed: 0, tint: 1, skin: 2, hair: 3, top: 4, bottom: 5, glass: 6, cloth: 7, lamp: 8 } as const
 type Slot = keyof typeof SLOT
 
-export type Piece = { geometry: THREE.BufferGeometry; slot?: Slot; tone?: Rgb; limb?: number; joint?: Rgb }
+export type Piece = { geometry: THREE.BufferGeometry; slot?: Slot; tone?: Rgb; limb?: number; joint?: Rgb; wear?: number }
+
+export const WEAR = { coat: 1, bib: 2, apron: 4, work: 8, hair: 16, child: 32, cap: 64, folk: 128 } as const
 
 const place = (geometry: THREE.BufferGeometry, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => {
   geometry.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz)).setPosition(x, y, z))
@@ -32,14 +34,14 @@ const soft = (w: number, h: number, d: number, r: number, x = 0, y = 0, z = 0) =
 const torus = (r: number, t: number, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => place(new THREE.TorusGeometry(r, t, 6, 20), x, y, z, rx, ry, rz)
 
 export const bind = (pieces: Piece[]) => {
-  const parts = pieces.map(({ geometry, slot = 'fixed', tone = [0.5, 0.5, 0.5], limb = 0, joint = [0, 0, 0] }) => {
+  const parts = pieces.map(({ geometry, slot = 'fixed', tone = [0.5, 0.5, 0.5], limb = 0, joint = [0, 0, 0], wear = 0 }) => {
     const flat = geometry.index ? geometry.toNonIndexed() : geometry
     const count = flat.getAttribute('position').count
     const clean = new THREE.BufferGeometry()
     clean.setAttribute('position', flat.getAttribute('position'))
     clean.setAttribute('normal', flat.getAttribute('normal'))
     clean.setAttribute('aTone', new THREE.Float32BufferAttribute(Array.from({ length: count }, () => tone).flat(), 3))
-    clean.setAttribute('aSlot', new THREE.Float32BufferAttribute(new Float32Array(count).fill(SLOT[slot]), 1))
+    clean.setAttribute('aSlot', new THREE.Float32BufferAttribute(new Float32Array(count).fill(SLOT[slot] + (wear ? Math.log2(wear) + 1 : 0) * 16), 1))
     clean.setAttribute('aLimb', new THREE.Float32BufferAttribute(new Float32Array(count).fill(limb), 1))
     clean.setAttribute('aJoint', new THREE.Float32BufferAttribute(Array.from({ length: count }, () => joint).flat(), 3))
     return clean
@@ -56,28 +58,149 @@ const TYRE: Rgb = [0.03, 0.03, 0.033]
 const STEEL: Rgb = [0.36, 0.38, 0.40]
 const OAK: Rgb = [0.52, 0.35, 0.19]
 const LEAF: Rgb = [0.10, 0.20, 0.05]
+const SILVER: Rgb = [0.62, 0.64, 0.66]
+const BLACK: Rgb = [0.018, 0.02, 0.022]
+const RED: Rgb = [0.55, 0.035, 0.025]
+const PINE: Rgb = [0.60, 0.43, 0.24]
+const PAPER: Rgb = [0.82, 0.80, 0.72]
 
-export const person = () => bind([
-  { geometry: ball(0.125, 0.15, 0.135, 0, 1.56, 0.01, 14), slot: 'skin', limb: 5, joint: [0, 1.42, 0] },
-  { geometry: ball(0.142, 0.13, 0.15, 0, 1.625, -0.028, 14), slot: 'hair', limb: 5, joint: [0, 1.42, 0] },
-  { geometry: ball(0.026, 0.03, 0.03, 0, 1.54, 0.145, 6), slot: 'skin', limb: 5, joint: [0, 1.42, 0] },
-  { geometry: rod(0.048, 0.12, 0, 1.41, 0), slot: 'skin' },
-  { geometry: place(new THREE.CylinderGeometry(0.165, 0.145, 0.5, 12), 0, 1.14, 0), slot: 'top' },
-  { geometry: ball(0.185, 0.09, 0.115, 0, 1.36, 0), slot: 'top' },
-  { geometry: ball(0.158, 0.12, 0.125, 0, 0.9, 0), slot: 'bottom' },
-  { geometry: pill(0.074, 0.34, -0.085, 0.64, 0), slot: 'bottom', limb: 1, joint: [-0.085, 0.86, 0] },
-  { geometry: pill(0.06, 0.34, -0.085, 0.27, 0), slot: 'bottom', limb: 1, joint: [-0.085, 0.86, 0] },
-  { geometry: ball(0.06, 0.05, 0.125, -0.085, 0.045, 0.045, 8), tone: WHITE, limb: 1, joint: [-0.085, 0.86, 0] },
-  { geometry: pill(0.074, 0.34, 0.085, 0.64, 0), slot: 'bottom', limb: 2, joint: [0.085, 0.86, 0] },
-  { geometry: pill(0.06, 0.34, 0.085, 0.27, 0), slot: 'bottom', limb: 2, joint: [0.085, 0.86, 0] },
-  { geometry: ball(0.06, 0.05, 0.125, 0.085, 0.045, 0.045, 8), tone: WHITE, limb: 2, joint: [0.085, 0.86, 0] },
-  { geometry: pill(0.052, 0.2, -0.225, 1.22, 0, 0, 0, -0.12), slot: 'top', limb: 3, joint: [-0.2, 1.34, 0] },
-  { geometry: pill(0.038, 0.24, -0.245, 0.96, 0.02, -0.12), slot: 'skin', limb: 3, joint: [-0.2, 1.34, 0] },
-  { geometry: ball(0.045, 0.055, 0.045, -0.248, 0.79, 0.05, 7), slot: 'skin', limb: 3, joint: [-0.2, 1.34, 0] },
-  { geometry: pill(0.052, 0.2, 0.225, 1.22, 0, 0, 0, 0.12), slot: 'top', limb: 4, joint: [0.2, 1.34, 0] },
-  { geometry: pill(0.038, 0.24, 0.245, 0.96, 0.02, -0.12), slot: 'skin', limb: 4, joint: [0.2, 1.34, 0] },
-  { geometry: ball(0.045, 0.055, 0.045, 0.248, 0.79, 0.05, 7), slot: 'skin', limb: 4, joint: [0.2, 1.34, 0] },
-])
+type Vec = [number, number, number]
+type Ring = [y: number, rx: number, rz: number, cx?: number, cz?: number]
+
+const sheet = (grid: Vec[][], closed: boolean, caps: boolean) => {
+  const across = grid[0].length
+  const points = grid.flat()
+  const index: number[] = []
+  for (let row = 0; row + 1 < grid.length; row += 1) for (let col = 0; col < (closed ? across : across - 1); col += 1) {
+    const a = row * across + col
+    const b = row * across + ((col + 1) % across)
+    index.push(a, b, b + across, a, b + across, a + across)
+  }
+  if (caps) for (const [row, flip] of [[0, true], [grid.length - 1, false]] as const) {
+    const middle = grid[row].reduce<Vec>((sum, point) => [sum[0] + point[0] / across, sum[1] + point[1] / across, sum[2] + point[2] / across], [0, 0, 0])
+    const at = points.push(middle) - 1
+    for (let col = 0; col < across; col += 1) {
+      const a = row * across + col
+      const b = row * across + ((col + 1) % across)
+      index.push(at, flip ? b : a, flip ? a : b)
+    }
+  }
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(points.flat(), 3))
+  g.setIndex(index)
+  g.computeVertexNormals()
+  return g
+}
+
+const loft = (rings: Ring[], sides = 10, caps = true, from = 0, to = Math.PI * 2) => {
+  const closed = to - from > 6.2
+  const steps = closed ? sides : sides + 1
+  return sheet(rings.map(([y, rx, rz, cx = 0, cz = 0]) => Array.from({ length: steps }, (_, col): Vec => {
+    const angle = from + ((to - from) * col) / sides
+    return [cx + Math.sin(angle) * rx, y, cz + Math.cos(angle) * rz]
+  })), closed, caps && closed)
+}
+
+const tube = (a: Vec, b: Vec, r0: number, r1 = r0, sides = 7, round = true) => {
+  const along = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2])
+  const length = along.length()
+  const g = loft(round
+    ? [[0, r0 * 0.6, r0 * 0.6], [Math.min(length * 0.2, r0 * 0.5), r0, r0], [length - Math.min(length * 0.2, r1 * 0.5), r1, r1], [length, r1 * 0.6, r1 * 0.6]]
+    : [[0, r0, r0], [length, r1, r1]], sides)
+  g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), along.normalize()))
+  g.translate(...a)
+  return g
+}
+
+const egg = (rx: number, ry: number, rz: number, x = 0, y = 0, z = 0, sides = 8) => loft([
+  [y - ry, rx * 0.35, rz * 0.35, x, z], [y - ry * 0.68, rx * 0.78, rz * 0.78, x, z], [y, rx, rz, x, z], [y + ry * 0.68, rx * 0.78, rz * 0.78, x, z], [y + ry, rx * 0.35, rz * 0.35, x, z],
+], sides)
+
+const slab = (profile: Array<[number, number]>, width: number, bevel: number) => {
+  const shape = new THREE.Shape(profile.map(([z, y]) => new THREE.Vector2(z, y)))
+  const g = new THREE.ExtrudeGeometry(shape, { depth: width - bevel * 2, bevelEnabled: bevel > 0, bevelSize: bevel, bevelThickness: bevel, bevelOffset: -bevel, bevelSegments: 2, curveSegments: 4 })
+  g.translate(0, 0, -(width - bevel * 2) / 2)
+  g.rotateY(-Math.PI / 2)
+  return g
+}
+
+const HIP: Record<number, Vec> = { [-1]: [-0.095, 0.90, 0], 1: [0.095, 0.90, 0] }
+
+const headAt = (y: number): [number, number, number] => {
+  const rows: Array<[number, number, number, number]> = [[1.515, 0.030, 0.035, 0.028], [1.535, 0.058, 0.068, 0.016], [1.57, 0.077, 0.087, 0.008], [1.615, 0.089, 0.098, 0], [1.66, 0.092, 0.101, -0.004], [1.705, 0.084, 0.093, -0.006], [1.735, 0.064, 0.071, -0.008], [1.753, 0.030, 0.034, -0.008]]
+  let next = 1
+  while (next < rows.length - 1 && rows[next][0] < y) next += 1
+  const a = rows[next - 1]
+  const b = rows[next]
+  const t = Math.min(1, Math.max(0, (y - a[0]) / (b[0] - a[0])))
+  return [a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t]
+}
+
+const crop = () => sheet([0, 0.25, 0.5, 0.75, 1].map((t) => Array.from({ length: 12 }, (_, col): Vec => {
+  const angle = (col / 12) * Math.PI * 2
+  const front = Math.max(0, Math.cos(angle))
+  const back = Math.max(0, -Math.cos(angle))
+  const low = 1.648 + front * front * 0.068 - back * 0.075
+  const y = low + (1.768 - low) * t
+  const [rx, rz, cz] = headAt(Math.min(1.75, y))
+  const puff = t === 1 ? 0.25 : t > 0.6 ? 1.13 : 1.09
+  return [Math.sin(angle) * (rx + 0.004) * puff, y, cz + Math.cos(angle) * (rz + 0.004) * puff]
+})), true, false)
+
+export const person = () => {
+  const neck: Vec = [0, 1.48, 0]
+  const head = (geometry: THREE.BufferGeometry, slot: Slot, tone?: Rgb, wear = 0): Piece => ({ geometry, slot, tone, wear, limb: 5, joint: neck })
+  const sides = ([-1, 1] as const).flatMap((side): Piece[] => {
+    const hip = HIP[side]
+    const shoulder: Vec = [side * 0.19, 1.40, 0]
+    const left = side < 0
+    const thigh = { joint: hip, limb: left ? 1 : 2 }
+    const shin = { joint: hip, limb: left ? 11 : 12 }
+    const foot = { joint: hip, limb: left ? 13 : 14 }
+    const upper = { joint: shoulder, limb: left ? 3 : 4 }
+    const fore = { joint: shoulder, limb: left ? 15 : 16 }
+    return [
+      { geometry: tube([side * 0.085, 0.95, 0], [side * 0.103, 0.49, 0.004], 0.087, 0.056, 8), slot: 'bottom', ...thigh },
+      { geometry: tube([side * 0.103, 0.53, 0.004], [side * 0.108, 0.085, -0.006], 0.058, 0.041, 7), slot: 'bottom', ...shin },
+      { geometry: loft([[0.0, 0.052, 0.128, side * 0.114, 0.038], [0.04, 0.056, 0.130, side * 0.114, 0.038], [0.075, 0.046, 0.085, side * 0.11, 0.012], [0.11, 0.040, 0.046, side * 0.108, -0.006]], 8), tone: [0.10, 0.07, 0.05], ...foot },
+      { geometry: tube([side * 0.178, 1.425, -0.004], [side * 0.236, 1.12, -0.008], 0.053, 0.038), slot: 'top', ...upper },
+      { geometry: tube([side * 0.236, 1.14, -0.008], [side * 0.254, 0.88, 0.022], 0.038, 0.027), slot: 'skin', ...fore },
+      { geometry: tube([side * 0.236, 1.14, -0.008], [side * 0.246, 1.01, 0.008], 0.043, 0.037), slot: 'top', ...fore },
+      { geometry: egg(0.022, 0.058, 0.035, side * 0.257, 0.825, 0.03, 6), slot: 'skin', ...fore },
+      { geometry: tube([side * 0.178, 1.43, -0.004], [side * 0.237, 1.12, -0.008], 0.066, 0.05), slot: 'top', wear: WEAR.coat, ...upper },
+      { geometry: tube([side * 0.237, 1.14, -0.008], [side * 0.253, 0.89, 0.02], 0.052, 0.040), slot: 'top', wear: WEAR.coat, ...fore },
+      { geometry: tube([side * 0.062, 1.20, 0.108], [side * 0.098, 1.43, 0.062], 0.016, 0.016, 4, false), slot: 'bottom', wear: WEAR.bib },
+      { geometry: tube([side * 0.098, 1.43, 0.064], [side * 0.075, 1.22, -0.112], 0.016, 0.016, 4, false), slot: 'bottom', wear: WEAR.bib },
+      head(egg(0.011, 0.024, 0.016, side * 0.092, 1.628, -0.004, 5), 'skin'),
+      head(box(0.017, 0.009, 0.006, side * 0.031, 1.639, 0.095), 'fixed', [0.02, 0.014, 0.012]),
+      head(box(0.030, 0.007, 0.006, side * 0.033, 1.660, 0.096), 'hair'),
+    ]
+  })
+  return bind([
+    ...sides,
+    { geometry: loft([[0.82, 0.075, 0.06], [0.88, 0.150, 0.102], [0.945, 0.160, 0.110], [1.01, 0.142, 0.100]], 10), slot: 'bottom' },
+    { geometry: loft([[0.985, 0.148, 0.106], [1.07, 0.133, 0.096], [1.20, 0.152, 0.110], [1.31, 0.176, 0.116], [1.40, 0.190, 0.100], [1.445, 0.150, 0.082], [1.475, 0.070, 0.058], [1.49, 0.046, 0.046]], 12), slot: 'top' },
+    { geometry: tube([0, 1.44, -0.004], [0, 1.56, 0.004], 0.049, 0.045, 7, false), slot: 'skin' },
+    head(loft([1.515, 1.535, 1.57, 1.615, 1.66, 1.705, 1.735, 1.753].map((y): Ring => { const [rx, rz, cz] = headAt(y); return [y, rx, rz, 0, cz] }), 12), 'skin'),
+    head(loft([[1.588, 0.019, 0.018, 0, 0.094], [1.604, 0.012, 0.016, 0, 0.098], [1.645, 0.006, 0.008, 0, 0.093]], 5), 'skin'),
+    head(box(0.032, 0.006, 0.006, 0, 1.567, 0.092), 'fixed', [0.20, 0.07, 0.055]),
+    head(crop(), 'hair'),
+    head(loft([[1.34, 0.045, 0.022, 0, -0.105], [1.46, 0.100, 0.046, 0, -0.092], [1.58, 0.112, 0.064, 0, -0.064], [1.67, 0.104, 0.070, 0, -0.045], [1.73, 0.070, 0.055, 0, -0.03]], 10), 'hair', undefined, WEAR.hair),
+    head(loft([[1.69, 0.103, 0.113, 0, -0.006], [1.73, 0.096, 0.104, 0, -0.008], [1.772, 0.055, 0.060, 0, -0.01], [1.782, 0.01, 0.01, 0, -0.01]], 10), 'fixed', [0.05, 0.09, 0.17], WEAR.cap),
+    head(box(0.11, 0.012, 0.09, 0, 1.70, 0.125, 0.16), 'fixed', [0.05, 0.09, 0.17], WEAR.cap),
+    head(loft([[1.688, 0.135, 0.150, 0, -0.004], [1.70, 0.118, 0.130, 0, -0.006], [1.755, 0.100, 0.108, 0, -0.008], [1.795, 0.055, 0.060, 0, -0.01], [1.805, 0.01, 0.01, 0, -0.01]], 10), 'fixed', [0.82, 0.83, 0.80], WEAR.work),
+    { geometry: loft([[0.98, 0.163, 0.122], [1.07, 0.150, 0.114], [1.11, 0.152, 0.116]], 12, false), tone: [0.82, 0.62, 0.02], wear: WEAR.work },
+    { geometry: loft([[1.11, 0.153, 0.117], [1.15, 0.159, 0.121]], 12, false), tone: SILVER, wear: WEAR.work },
+    { geometry: loft([[1.15, 0.160, 0.122], [1.20, 0.167, 0.125], [1.31, 0.190, 0.130], [1.40, 0.200, 0.112], [1.455, 0.135, 0.088]], 12, false), tone: [0.82, 0.62, 0.02], wear: WEAR.work },
+    { geometry: loft([[0.62, 0.205, 0.150], [0.80, 0.196, 0.142], [1.07, 0.152, 0.112], [1.22, 0.170, 0.126], [1.34, 0.198, 0.130], [1.42, 0.200, 0.108], [1.465, 0.120, 0.085], [1.50, 0.062, 0.062]], 12, false), slot: 'top', wear: WEAR.coat },
+    { geometry: loft([[1.36, 0.06, 0.035, 0, -0.10], [1.43, 0.115, 0.065, 0, -0.092], [1.50, 0.095, 0.06, 0, -0.085], [1.535, 0.045, 0.03, 0, -0.075]], 9), slot: 'top', wear: WEAR.coat },
+    { geometry: box(0.012, 0.74, 0.008, 0, 1.0, 0.132, 0.02), tone: SILVER, wear: WEAR.coat },
+    { geometry: loft([[0.98, 0.158, 0.117], [1.045, 0.147, 0.108]], 12, false), slot: 'bottom', wear: WEAR.bib },
+    { geometry: loft([[1.04, 0.148, 0.110], [1.21, 0.160, 0.119]], 6, false, -0.62, 0.62), slot: 'bottom', wear: WEAR.bib },
+    { geometry: loft([[0.56, 0.170, 0.135], [0.86, 0.168, 0.130], [1.01, 0.152, 0.113], [1.07, 0.142, 0.103]], 7, false, -1.05, 1.05), tone: [0.035, 0.15, 0.11], wear: WEAR.apron },
+    { geometry: loft([[1.07, 0.142, 0.103], [1.26, 0.166, 0.122]], 5, false, -0.55, 0.55), tone: [0.035, 0.15, 0.11], wear: WEAR.apron },
+  ])
+}
 
 export const sheep = () => bind([
   { geometry: ball(0.34, 0.33, 0.52, 0, 0.68, 0, 12), tone: [0.78, 0.76, 0.70] },
@@ -88,15 +211,57 @@ export const sheep = () => bind([
   ...[[-0.17, 0.27, 1], [0.17, 0.27, 2], [-0.17, -0.3, 2], [0.17, -0.3, 1]].map(([x, z, limb]) => ({ geometry: rod(0.04, 0.42, x, 0.2, z), tone: [0.07, 0.065, 0.06] as Rgb, limb, joint: [x, 0.42, z] as Rgb })),
 ])
 
-export const dog = () => bind([
-  { geometry: pill(0.115, 0.34, 0, 0.40, 0, Math.PI / 2), tone: [0.80, 0.77, 0.70] },
-  { geometry: ball(0.10, 0.10, 0.12, 0, 0.56, 0.32, 10), tone: [0.80, 0.77, 0.70], limb: 5, joint: [0, 0.5, 0.24] },
-  { geometry: ball(0.055, 0.05, 0.09, 0, 0.53, 0.43, 8), tone: [0.62, 0.46, 0.30], limb: 5, joint: [0, 0.5, 0.24] },
-  { geometry: ball(0.03, 0.08, 0.05, -0.09, 0.60, 0.28, 6), tone: [0.34, 0.20, 0.11], limb: 5, joint: [0, 0.5, 0.24] },
-  { geometry: ball(0.03, 0.08, 0.05, 0.09, 0.60, 0.28, 6), tone: [0.34, 0.20, 0.11], limb: 5, joint: [0, 0.5, 0.24] },
-  { geometry: pill(0.022, 0.22, 0, 0.56, -0.34, -0.6), tone: [0.80, 0.77, 0.70] },
-  ...[[-0.07, 0.17, 1], [0.07, 0.17, 2], [-0.07, -0.17, 2], [0.07, -0.17, 1]].map(([x, z, limb]) => ({ geometry: rod(0.03, 0.32, x, 0.17, z), tone: [0.80, 0.77, 0.70] as Rgb, limb, joint: [x, 0.33, z] as Rgb })),
-])
+export const dog = () => {
+  const coat: Rgb = [0.78, 0.75, 0.68]
+  const patch: Rgb = [0.36, 0.17, 0.07]
+  const body = (geometry: THREE.BufferGeometry, tone: Rgb = coat): Piece => ({ geometry, tone, limb: 20 })
+  const head = (geometry: THREE.BufferGeometry, tone: Rgb): Piece => ({ geometry, tone, limb: 23, joint: [0, 0.46, 0.19] })
+  const trunk = loft([[-0.27, 0.05, 0.055], [-0.21, 0.100, 0.105], [-0.06, 0.088, 0.092], [0.10, 0.108, 0.125], [0.20, 0.095, 0.115], [0.26, 0.045, 0.06]], 10)
+  trunk.rotateX(Math.PI / 2)
+  trunk.translate(0, 0.37, 0)
+  return bind([
+    body(trunk),
+    body(egg(0.093, 0.06, 0.11, 0, 0.428, -0.13, 8), patch),
+    body(tube([0, 0.40, 0.17], [0, 0.53, 0.275], 0.075, 0.055)),
+    body(tube([0, 0.455, 0.215], [0, 0.488, 0.242], 0.072, 0.070, 9, false), RED),
+    head(egg(0.078, 0.075, 0.085, 0, 0.56, 0.31, 10), patch),
+    head(egg(0.028, 0.072, 0.030, 0, 0.572, 0.378, 6), coat),
+    head(tube([0, 0.535, 0.36], [0, 0.52, 0.45], 0.044, 0.028), coat),
+    head(egg(0.019, 0.015, 0.014, 0, 0.532, 0.462, 6), BLACK),
+    ...[-1, 1].flatMap((side): Piece[] => [
+      head(tube([side * 0.05, 0.615, 0.29], [side * 0.098, 0.585, 0.335], 0.030, 0.012, 5), patch),
+      head(box(0.012, 0.014, 0.008, side * 0.040, 0.578, 0.385), BLACK),
+    ]),
+    { geometry: tube([0, 0.41, -0.25], [0, 0.56, -0.33], 0.028, 0.012, 5), tone: coat, limb: 19, joint: [0, 0.41, -0.25] },
+    ...[[-0.065, 0.17, 17], [0.065, 0.17, 18], [-0.065, -0.17, 18], [0.065, -0.17, 17]].flatMap(([x, z, limb]): Piece[] => [
+      { geometry: tube([x, 0.37, z], [x, 0.17, z + (z < 0 ? -0.035 : 0.008)], 0.043, 0.024, 6), tone: coat, limb, joint: [x, 0.34, z] },
+      { geometry: tube([x, 0.18, z + (z < 0 ? -0.035 : 0.008)], [x, 0.025, z], 0.024, 0.02, 6), tone: coat, limb, joint: [x, 0.34, z] },
+      { geometry: egg(0.028, 0.022, 0.042, x, 0.022, z + 0.015, 6), tone: coat, limb, joint: [x, 0.34, z] },
+    ]),
+  ])
+}
+
+export const cat = () => {
+  const coat: Rgb = [0.045, 0.040, 0.040]
+  const bib: Rgb = [0.75, 0.73, 0.69]
+  const fur = (geometry: THREE.BufferGeometry, tone: Rgb = coat): Piece => ({ geometry, slot: 'tint', tone })
+  const head = (geometry: THREE.BufferGeometry, slot: Slot, tone: Rgb = coat): Piece => ({ geometry, slot, tone, limb: 5, joint: [0, 0.3, 0.05] })
+  return bind([
+    fur(loft([[0.0, 0.085, 0.13, 0, -0.04], [0.07, 0.108, 0.14, 0, -0.04], [0.17, 0.085, 0.10, 0, -0.01], [0.26, 0.062, 0.068, 0, 0.035], [0.31, 0.04, 0.045, 0, 0.05]], 10)),
+    { geometry: egg(0.048, 0.085, 0.035, 0, 0.18, 0.075, 8), tone: bib },
+    head(egg(0.072, 0.064, 0.064, 0, 0.365, 0.06, 10), 'tint'),
+    head(egg(0.030, 0.022, 0.020, 0, 0.342, 0.116, 6), 'fixed', bib),
+    ...[-1, 1].flatMap((side): Piece[] => [
+      head(tube([side * 0.045, 0.405, 0.055], [side * 0.062, 0.468, 0.05], 0.028, 0.003, 4, false), 'tint'),
+      head(box(0.016, 0.012, 0.006, side * 0.027, 0.375, 0.121), 'fixed', [0.45, 0.50, 0.08]),
+      fur(tube([side * 0.04, 0.17, 0.075], [side * 0.042, 0.015, 0.10], 0.027, 0.022, 6)),
+      { geometry: egg(0.026, 0.018, 0.034, side * 0.042, 0.018, 0.112, 6), tone: bib },
+    ]),
+    fur(tube([0, 0.04, -0.16], [0.13, 0.025, -0.07], 0.028, 0.026, 6)),
+    fur(tube([0.13, 0.025, -0.07], [0.135, -0.11, 0.05], 0.027, 0.022, 6)),
+    fur(tube([0.135, -0.11, 0.05], [0.10, -0.19, 0.085], 0.023, 0.012, 6)),
+  ])
+}
 
 export const gull = () => {
   const wing = (side: number) => {
@@ -112,21 +277,57 @@ export const gull = () => {
   ])
 }
 
+const wheel = (x: number, y: number, z: number, r: number, width: number, hub: Rgb = SILVER, sides = 14): Piece[] => [
+  { geometry: rod(r, width, x, y, z, 0, 0, Math.PI / 2, r, sides), tone: TYRE },
+  { geometry: rod(r * 0.60, width + 0.015, x, y, z, 0, 0, Math.PI / 2, r * 0.60, sides), tone: hub },
+  { geometry: rod(r * 0.16, width + 0.03, x, y, z, 0, 0, Math.PI / 2, r * 0.16, 6), tone: DARK },
+]
+
 export const van = () => bind([
-  { geometry: soft(1.86, 1.72, 3.1, 0.3, 0, 1.32, -0.62), slot: 'tint' },
-  { geometry: soft(1.80, 1.02, 1.5, 0.28, 0, 0.93, 1.36), slot: 'tint' },
-  { geometry: box(1.56, 0.62, 0.06, 0, 1.62, 1.16, -0.62), slot: 'glass' },
-  { geometry: box(1.885, 0.5, 0.8, 0, 1.58, 0.42), slot: 'glass' },
-  { geometry: box(1.3, 0.5, 0.05, 0, 1.6, -2.24), slot: 'glass' },
-  { geometry: box(1.90, 0.2, 4.2, 0, 0.5, 0), tone: [0.18, 0.19, 0.20] },
-  { geometry: ball(0.13, 0.13, 0.05, -0.62, 0.95, 2.14, 10), slot: 'lamp', tone: [1, 0.98, 0.9] },
-  { geometry: ball(0.13, 0.13, 0.05, 0.62, 0.95, 2.14, 10), slot: 'lamp', tone: [1, 0.98, 0.9] },
-  { geometry: box(0.14, 0.28, 0.05, -0.78, 1.0, -2.24), slot: 'lamp', tone: [0.8, 0.06, 0.04] },
-  { geometry: box(0.14, 0.28, 0.05, 0.78, 1.0, -2.24), slot: 'lamp', tone: [0.8, 0.06, 0.04] },
-  ...[-0.82, 0.82].flatMap((x) => [1.35, -1.35].flatMap((z): Piece[] => [
-    { geometry: rod(0.36, 0.24, x, 0.36, z, 0, 0, Math.PI / 2, 0.36, 16), tone: TYRE },
-    { geometry: rod(0.2, 0.27, x, 0.36, z, 0, 0, Math.PI / 2, 0.2, 12), tone: WHITE },
-  ])),
+  { geometry: slab([[-2.2, 0.45], [2.2, 0.45], [2.32, 0.62], [2.30, 0.98], [1.98, 1.16], [1.56, 1.24], [1.05, 1.88], [0.82, 2.04], [0.45, 2.10], [-2.05, 2.12], [-2.22, 1.98], [-2.26, 0.8]], 1.86, 0.16), slot: 'tint' },
+  { geometry: box(1.62, 0.02, 0.72, 0, 1.575, 1.33, 0.90), slot: 'glass' },
+  { geometry: slab([[0.42, 1.34], [1.40, 1.34], [0.98, 1.88], [0.42, 1.92]], 1.875, 0), slot: 'glass' },
+  { geometry: box(1.875, 0.55, 0.055, 0, 1.6, 0.93), slot: 'tint' },
+  { geometry: box(1.875, 0.025, 2.2, 0, 1.18, -0.95), tone: [0.50, 0.47, 0.38] },
+  { geometry: box(0.025, 1.45, 0.02, 0, 1.3, -2.265), tone: DARK },
+  { geometry: box(0.68, 0.5, 0.03, -0.4, 1.62, -2.262), slot: 'glass' },
+  { geometry: box(0.68, 0.5, 0.03, 0.4, 1.62, -2.262), slot: 'glass' },
+  { geometry: box(1.82, 0.22, 0.14, 0, 0.52, 2.27), tone: DARK },
+  { geometry: box(1.82, 0.22, 0.12, 0, 0.52, -2.24), tone: DARK },
+  { geometry: box(0.52, 0.12, 0.02, 0, 0.55, -2.31), tone: [0.82, 0.60, 0.03] },
+  { geometry: box(0.52, 0.12, 0.02, 0, 0.55, 2.345), tone: WHITE },
+  { geometry: box(0.8, 0.06, 0.02, 0, 0.9, 2.315), tone: DARK },
+  ...[-1, 1].flatMap((side): Piece[] => [
+    { geometry: box(0.36, 0.12, 0.08, side * 0.6, 0.95, 2.27), slot: 'lamp', tone: [1, 0.98, 0.9] },
+    { geometry: box(0.1, 0.5, 0.05, side * 0.82, 1.25, -2.245), slot: 'lamp', tone: [0.75, 0.04, 0.03] },
+    { geometry: box(0.07, 0.24, 0.14, side * 1.03, 1.35, 1.32), tone: DARK },
+    { geometry: box(0.14, 0.04, 0.05, side * 0.95, 1.30, 1.32), tone: DARK },
+    { geometry: box(0.012, 0.04, 0.14, side * 0.938, 1.12, 0.62), tone: DARK },
+    ...[1.45, -1.4].flatMap((z): Piece[] => [
+      { geometry: place(new THREE.CylinderGeometry(0.44, 0.44, 0.03, 16, 1, false, 0, Math.PI), side * 0.925, 0.40, z, 0, 0, Math.PI / 2), tone: DARK },
+      ...wheel(side * 0.86, 0.36, z, 0.36, 0.22),
+    ]),
+  ]),
+])
+
+export const car = () => bind([
+  { geometry: slab([[-1.78, 0.36], [1.76, 0.36], [1.86, 0.52], [1.82, 0.80], [1.55, 0.92], [0.85, 1.02], [0.22, 1.46], [-0.1, 1.54], [-1.15, 1.52], [-1.55, 1.34], [-1.80, 0.98], [-1.83, 0.55]], 1.66, 0.18), slot: 'tint' },
+  { geometry: slab([[-1.42, 1.05], [0.66, 1.05], [0.18, 1.40], [-0.1, 1.46], [-1.12, 1.44]], 1.675, 0), slot: 'glass' },
+  { geometry: box(1.42, 0.02, 0.62, 0, 1.25, 0.56, 0.60), slot: 'glass' },
+  { geometry: box(1.36, 0.02, 0.42, 0, 1.235, -1.66, -1.02), slot: 'glass' },
+  { geometry: box(1.68, 0.40, 0.07, 0, 1.24, -0.38), slot: 'tint' },
+  { geometry: box(1.55, 0.16, 0.1, 0, 0.45, 1.81), tone: DARK },
+  { geometry: box(1.55, 0.16, 0.1, 0, 0.45, -1.79), tone: DARK },
+  { geometry: box(0.5, 0.11, 0.02, 0, 0.62, -1.85), tone: [0.82, 0.60, 0.03] },
+  ...[-1, 1].flatMap((side): Piece[] => [
+    { geometry: box(0.3, 0.09, 0.06, side * 0.55, 0.76, 1.83), slot: 'lamp', tone: [1, 0.98, 0.9] },
+    { geometry: box(0.22, 0.12, 0.05, side * 0.6, 0.88, -1.815), slot: 'lamp', tone: [0.75, 0.04, 0.03] },
+    { geometry: box(0.1, 0.12, 0.18, side * 0.9, 1.06, 0.66), slot: 'tint' },
+    ...[1.2, -1.2].flatMap((z): Piece[] => [
+      { geometry: place(new THREE.CylinderGeometry(0.39, 0.39, 0.03, 14, 1, false, 0, Math.PI), side * 0.825, 0.34, z, 0, 0, Math.PI / 2), tone: DARK },
+      ...wheel(side * 0.77, 0.31, z, 0.31, 0.2),
+    ]),
+  ]),
 ])
 
 export const tractor = () => bind([
@@ -155,24 +356,46 @@ export const trailer = () => bind([
   ...[-0.45, 0.45].flatMap((x) => [-2.5, -3.4, -4.3].map((z): Piece => ({ geometry: ball(0.42, 0.4, 0.44, x, 1.28, z, 9), slot: 'tint' }))),
 ])
 
-export const bicycle = () => bind([
-  { geometry: torus(0.33, 0.022, 0, 0.35, 0.52, 0, Math.PI / 2), tone: TYRE },
-  { geometry: torus(0.33, 0.022, 0, 0.35, -0.52, 0, Math.PI / 2), tone: TYRE },
-  { geometry: rod(0.018, 0.62, 0, 0.62, 0.12, 1.05), slot: 'tint' },
-  { geometry: rod(0.018, 0.62, 0, 0.84, 0.08, 1.45), slot: 'tint' },
-  { geometry: rod(0.018, 0.56, 0, 0.63, -0.2, -0.3), slot: 'tint' },
-  { geometry: rod(0.018, 0.68, 0, 0.66, 0.45, -0.24), slot: 'tint' },
-  { geometry: rod(0.018, 0.5, 0, 0.36, -0.28, Math.PI / 2), slot: 'tint' },
-  { geometry: rod(0.016, 0.5, 0, 1.0, 0.36, 0, 0, Math.PI / 2), tone: STEEL },
-  { geometry: ball(0.07, 0.035, 0.13, 0, 0.93, -0.28, 8), tone: [0.24, 0.12, 0.05] },
-  { geometry: box(0.36, 0.24, 0.28, 0, 0.88, 0.66), tone: OAK },
-])
+export const bicycle = () => {
+  const frame = (a: Vec, b: Vec, r = 0.019): Piece => ({ geometry: tube(a, b, r, r, 5, false), slot: 'tint' })
+  const steel = (a: Vec, b: Vec, r = 0.012): Piece => ({ geometry: tube(a, b, r, r, 4, false), tone: STEEL })
+  return bind([
+    ...[-0.53, 0.53].flatMap((z): Piece[] => [
+      { geometry: torus(0.32, 0.027, 0, 0.347, z, 0, Math.PI / 2), tone: TYRE, limb: 24, joint: [0, 0.347, z] },
+      { geometry: torus(0.29, 0.008, 0, 0.347, z, 0, Math.PI / 2), tone: SILVER, limb: 24, joint: [0, 0.347, z] },
+      ...[0, 1, 2, 3].map((index): Piece => ({ geometry: box(0.006, 0.58, 0.008, 0, 0.347, z, (index * Math.PI) / 4), tone: SILVER, limb: 24, joint: [0, 0.347, z] })),
+      { geometry: place(new THREE.TorusGeometry(0.37, 0.018, 4, 10, Math.PI * 0.8), 0, 0.347, z, 0, Math.PI / 2, Math.PI * (z < 0 ? 0.12 : 0.08)), slot: 'tint' },
+    ]),
+    frame([0, 0.33, -0.02], [0, 0.87, -0.19], 0.022),
+    frame([0, 0.33, -0.02], [0, 0.74, 0.36], 0.024),
+    frame([0, 0.82, -0.17], [0, 0.86, 0.33]),
+    frame([0, 0.33, -0.02], [0, 0.347, -0.53], 0.014),
+    frame([0, 0.82, -0.17], [0, 0.347, -0.53], 0.014),
+    frame([0, 0.90, 0.33], [0, 0.68, 0.39], 0.026),
+    steel([0, 0.68, 0.39], [0, 0.347, 0.53], 0.018),
+    steel([0, 0.90, 0.33], [0, 1.03, 0.36], 0.016),
+    steel([-0.25, 1.05, 0.34], [0.25, 1.05, 0.34]),
+    ...[-0.24, 0.24].map((x): Piece => ({ geometry: tube([x, 1.05, 0.34], [x * 1.02, 1.04, 0.25], 0.02, 0.02, 5), tone: [0.22, 0.11, 0.05] })),
+    { geometry: egg(0.065, 0.032, 0.13, 0, 0.915, -0.21, 8), tone: [0.22, 0.11, 0.05] },
+    { geometry: loft([[0.80, 0.12, 0.10, 0, 0.60], [1.00, 0.17, 0.14, 0, 0.60]], 8, false), tone: [0.46, 0.28, 0.11] },
+    { geometry: loft([[0.80, 0.12, 0.10, 0, 0.60], [0.81, 0.01, 0.01, 0, 0.60]], 8, false), tone: [0.30, 0.17, 0.07] },
+    { geometry: torus(0.155, 0.014, 0, 1.0, 0.60, Math.PI / 2), tone: [0.38, 0.22, 0.08] },
+    { geometry: egg(0.09, 0.055, 0.09, -0.04, 0.99, 0.59, 8), tone: [0.62, 0.34, 0.10] },
+    { geometry: egg(0.07, 0.07, 0.07, 0.07, 0.99, 0.63, 7), tone: LEAF },
+    { geometry: torus(0.085, 0.009, 0.045, 0.34, -0.02, 0, Math.PI / 2), tone: STEEL },
+    ...[-1, 1].map((side): Piece => ({ geometry: box(0.09, 0.03, 0.07, side * 0.11, 0.34, -0.02), tone: DARK, limb: side < 0 ? 26 : 27 })),
+  ])
+}
 
 export const bench = () => bind([
-  { geometry: box(1.8, 0.07, 0.42, 0, 0.45, 0), tone: OAK },
-  { geometry: box(1.8, 0.3, 0.05, 0, 0.78, -0.22, -0.18), tone: OAK },
-  { geometry: box(0.08, 0.45, 0.4, -0.75, 0.22, 0), tone: STEEL },
-  { geometry: box(0.08, 0.45, 0.4, 0.75, 0.22, 0), tone: STEEL },
+  ...[-0.14, 0.02, 0.18].map((z): Piece => ({ geometry: box(1.7, 0.045, 0.13, 0, 0.45, z), tone: PINE })),
+  ...[0.62, 0.78, 0.94].map((y): Piece => ({ geometry: box(1.7, 0.11, 0.035, 0, y, -0.23 - (y - 0.62) * 0.2, -0.18), tone: PINE })),
+  ...[-0.82, 0.82].flatMap((x): Piece[] => [
+    { geometry: tube([x, 0, 0.21], [x, 0.66, 0.21], 0.032, 0.032, 5, false), tone: DARK },
+    { geometry: tube([x, 0, -0.19], [x, 1.02, -0.32], 0.032, 0.032, 5, false), tone: DARK },
+    { geometry: box(0.07, 0.04, 0.54, x, 0.66, -0.01), tone: OAK },
+    { geometry: box(0.05, 0.05, 0.42, x, 0.41, 0.01), tone: DARK },
+  ]),
 ])
 
 export const terrace = () => bind([
@@ -193,12 +416,34 @@ export const terrace = () => bind([
 ])
 
 export const washing = () => bind([
-  { geometry: rod(0.045, 2.1, -2.6, 1.05, 0), tone: WHITE },
-  { geometry: rod(0.045, 2.1, 2.6, 1.05, 0), tone: WHITE },
-  { geometry: rod(0.01, 5.2, 0, 1.98, 0, 0, 0, Math.PI / 2, 0.01, 4), tone: WHITE },
-  ...[[-1.75, 0.9, 1.15], [-0.62, 0.95, 1.2], [0.42, 0.62, 0.72], [1.1, 0.5, 0.66], [1.85, 0.7, 0.95]].map(([x, w, h], index): Piece => ({
-    geometry: place(new THREE.BoxGeometry(w, h, 0.02, 4, 5, 1), x, 1.97 - h / 2, 0), slot: index === 3 ? 'tint' : 'cloth', tone: WHITE, limb: 6, joint: [x, 1.97, 0],
-  })),
+  ...[-2.6, 2.6].map((x): Piece => ({ geometry: rod(0.04, 2.1, x, 1.05, 0, 0, 0, 0, 0.035, 6), tone: STEEL })),
+  { geometry: rod(0.009, 5.2, 0, 1.98, 0, 0, 0, Math.PI / 2, 0.009, 4), tone: DARK },
+  ...([
+    [-1.85, 'cloth', [[-0.5, 0], [0.5, 0], [0.5, -1.15], [-0.5, -1.15]]],
+    [-0.75, 'tint', [[-0.16, 0], [0.16, 0], [0.45, -0.2], [0.36, -0.36], [0.23, -0.29], [0.23, -0.78], [-0.23, -0.78], [-0.23, -0.29], [-0.36, -0.36], [-0.45, -0.2]]],
+    [0.25, 'cloth', [[-0.36, 0], [0.36, 0], [0.36, -0.62], [-0.36, -0.62]]],
+    [1.05, 'fixed', [[-0.2, 0], [0.2, 0], [0.25, -0.98], [0.07, -0.98], [0, -0.35], [-0.07, -0.98], [-0.25, -0.98]]],
+    [1.95, 'cloth', [[-0.45, 0], [0.45, 0], [0.45, -0.8], [-0.45, -0.8]]],
+  ] as Array<[number, Slot, Array<[number, number]>]>).flatMap(([x, slot, outline]): Piece[] => {
+    const points = outline.map(([u, v]) => new THREE.Vector2(u, v))
+    const faces = THREE.ShapeUtils.triangulateShape(points, [])
+    const fine: number[] = []
+    const cut = (a: THREE.Vector2, b: THREE.Vector2, c: THREE.Vector2, depth: number) => {
+      if (!depth) { for (const point of [a, b, c]) fine.push(x + point.x, 1.975 + point.y, 0); return }
+      const ab = a.clone().lerp(b, 0.5)
+      const bc = b.clone().lerp(c, 0.5)
+      const ca = c.clone().lerp(a, 0.5)
+      cut(a, ab, ca, depth - 1); cut(ab, b, bc, depth - 1); cut(ca, bc, c, depth - 1); cut(ab, bc, ca, depth - 1)
+    }
+    for (const [a, b, c] of faces) cut(points[a], points[b], points[c], 2)
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.Float32BufferAttribute(fine, 3))
+    g.computeVertexNormals()
+    return [
+      { geometry: g, slot: slot === 'fixed' ? 'cloth' : slot, tone: slot === 'fixed' ? [0.09, 0.17, 0.34] : WHITE, limb: 6, joint: [x, 1.975, 0] },
+      ...[-0.14, 0.14].map((u): Piece => ({ geometry: box(0.03, 0.08, 0.03, x + u, 1.985, 0), tone: OAK })),
+    ]
+  }),
 ])
 
 export const stop = () => bind([
@@ -253,11 +498,178 @@ export const roller = () => bind([
   { geometry: soft(0.5, 0.5, 0.42, 0.08, 0, 1.75, -0.7), tone: DARK },
 ])
 
+const planks = (w: number, h: number, d: number, x: number, y: number, z: number, turn = 0): Piece[] => {
+  const c = Math.cos(turn)
+  const s = Math.sin(turn)
+  const at = (u: number, v: number): [number, number] => [x + u * c + v * s, z - u * s + v * c]
+  return [
+    ...[0.2, 0.5, 0.8].flatMap((row) => [-1, 1].flatMap((side): Piece[] => {
+      const [ax, az] = at(0, (side * d) / 2)
+      const [bx, bz] = at((side * w) / 2, 0)
+      return [{ geometry: box(w, h * 0.24, 0.02, ax, y + row * h, az, 0, turn), tone: PINE }, { geometry: box(0.02, h * 0.24, d, bx, y + row * h, bz, 0, turn), tone: PINE }]
+    })),
+    ...[-1, 1].flatMap((sx) => [-1, 1].map((sz): Piece => {
+      const [px, pz] = at((sx * w) / 2, (sz * d) / 2)
+      return { geometry: box(0.045, h, 0.045, px, y + h / 2, pz, 0, turn), tone: OAK }
+    })),
+  ]
+}
+
+const produce = (x: number, y: number, z: number, w: number, d: number, tone: Rgb, r = 0.055): Piece[] => [-1, 0, 1].flatMap((i) => [-1, 1].map((j): Piece => ({
+  geometry: egg(r, r * 0.9, r, x + i * (w / 2 - r) + j * 0.012, y + Math.abs(i) * -0.012 + (i === 0 ? 0.02 : 0), z + j * (d / 2 - r), 5), tone,
+})))
+
+const blooms = (x: number, y: number, z: number, r: number, count: number, slot: Slot, tone: Rgb): Piece[] => Array.from({ length: count }, (_, index): Piece => {
+  const angle = index * 2.39996
+  const far = Math.sqrt((index + 0.5) / count) * r
+  return { geometry: egg(0.055, 0.035, 0.055, x + Math.cos(angle) * far, y + (r - far) * 0.5 + (index % 3) * 0.025, z + Math.sin(angle) * far, 5), slot, tone }
+})
+
+const barrel = (x: number, z: number, r: number, h: number): Piece[] => [
+  { geometry: loft([[0, r * 0.78, r * 0.78, x, z], [h * 0.5, r, r, x, z], [h, r * 0.9, r * 0.9, x, z]], 10, false), tone: OAK },
+  { geometry: loft([[h * 0.18, r * 0.9, r * 0.9, x, z], [h * 0.26, r * 0.94, r * 0.94, x, z]], 10, false), tone: DARK },
+  { geometry: loft([[h * 0.76, r * 0.97, r * 0.97, x, z], [h * 0.84, r * 0.955, r * 0.955, x, z]], 10, false), tone: DARK },
+  { geometry: loft([[h - 0.02, r * 0.86, r * 0.86, x, z], [h - 0.01, 0.01, 0.01, x, z]], 10, false), tone: [0.07, 0.045, 0.03] },
+]
+
 export const pots = () => bind([
-  { geometry: rod(0.22, 0.42, 0, 0.21, 0, 0, 0, 0, 0.28, 12), tone: [0.50, 0.21, 0.11] },
-  { geometry: ball(0.36, 0.34, 0.36, 0, 0.66, 0, 9), slot: 'tint' },
-  { geometry: rod(0.17, 0.32, 0.55, 0.16, 0.1, 0, 0, 0, 0.21, 12), tone: WHITE },
-  { geometry: ball(0.26, 0.4, 0.26, 0.55, 0.62, 0.1, 9), tone: LEAF },
+  ...barrel(0, 0, 0.27, 0.40),
+  { geometry: egg(0.25, 0.17, 0.25, 0, 0.47, 0, 9), tone: LEAF },
+  ...blooms(0, 0.59, 0, 0.23, 14, 'tint', WHITE),
+  ...barrel(0.52, 0.08, 0.17, 0.30),
+  { geometry: egg(0.17, 0.26, 0.17, 0.52, 0.52, 0.08, 8), tone: LEAF },
+  ...blooms(0.52, 0.76, 0.08, 0.12, 5, 'fixed', [0.80, 0.78, 0.70]),
+])
+
+export const bins = () => bind(([[-0.36, [0.035, 0.11, 0.06]], [0.36, [0.045, 0.05, 0.058]]] as Array<[number, Rgb]>).flatMap(([x, tone]): Piece[] => [
+  { geometry: slab([[-0.26, 0.08], [0.24, 0.08], [0.33, 1.0], [-0.34, 1.0]], 0.60, 0.04).translate(x, 0, 0), tone },
+  { geometry: box(0.66, 0.07, 0.74, x, 1.035, 0, 0.03), tone },
+  { geometry: rod(0.022, 0.56, x, 1.04, -0.40, 0, 0, Math.PI / 2, 0.022, 6), tone: DARK },
+  { geometry: box(0.16, 0.16, 0.012, x, 0.72, 0.318, 0.10), tone: PAPER },
+  ...[-0.26, 0.26].flatMap((u): Piece[] => wheel(x + u, 0.11, -0.27, 0.11, 0.07, DARK, 8)),
+]))
+
+export const postbox = () => bind([
+  { geometry: loft([[0, 0.29, 0.29], [0.14, 0.29, 0.29], [0.15, 0.25, 0.25]], 14, false), tone: BLACK },
+  { geometry: loft([[0.14, 0.25, 0.25], [1.34, 0.25, 0.25]], 14, false), tone: RED },
+  { geometry: loft([[1.32, 0.29, 0.29], [1.38, 0.30, 0.30], [1.41, 0.27, 0.27], [1.50, 0.17, 0.17], [1.54, 0.03, 0.03]], 14), tone: RED },
+  { geometry: box(0.26, 0.035, 0.05, 0, 1.16, 0.235), tone: BLACK },
+  { geometry: box(0.31, 0.04, 0.07, 0, 1.20, 0.235), tone: RED },
+  { geometry: box(0.21, 0.22, 0.02, 0, 0.90, 0.248), tone: PAPER },
+  { geometry: box(0.012, 0.52, 0.012, -0.13, 0.72, 0.215), tone: [0.36, 0.02, 0.015] },
+  { geometry: box(0.012, 0.52, 0.012, 0.13, 0.72, 0.215), tone: [0.36, 0.02, 0.015] },
+])
+
+export const board = () => bind([
+  ...[-0.72, 0.72].map((x): Piece => ({ geometry: box(0.1, 2.05, 0.1, x, 1.02, 0), tone: OAK })),
+  { geometry: box(1.36, 0.92, 0.07, 0, 1.38, 0), tone: [0.07, 0.17, 0.12] },
+  { geometry: box(1.46, 0.07, 0.11, 0, 1.87, 0), tone: OAK },
+  { geometry: box(1.46, 0.07, 0.11, 0, 0.89, 0), tone: OAK },
+  ...[-1, 1].map((side): Piece => ({ geometry: box(0.86, 0.035, 0.24, side * 0.40, 2.12, 0, 0, 0, -side * 0.26), tone: [0.10, 0.12, 0.14] })),
+  ...([[-0.45, 1.55, 0.3, 0.4, PAPER], [-0.08, 1.45, 0.26, 0.2, [0.85, 0.66, 0.08]], [0.32, 1.52, 0.38, 0.28, PAPER], [-0.38, 1.12, 0.34, 0.24, [0.30, 0.55, 0.70]], [0.08, 1.15, 0.24, 0.32, PAPER], [0.44, 1.13, 0.22, 0.22, [0.75, 0.25, 0.15]]] as Array<[number, number, number, number, Rgb]>).flatMap(([x, y, w, h, tone]): Piece[] => [
+    { geometry: box(w, h, 0.012, x, y, 0.042, 0, 0, x * 0.08), tone },
+    { geometry: box(w * 0.7, 0.022, 0.006, x, y + h * 0.22, 0.05, 0, 0, x * 0.08), tone: DARK },
+    { geometry: box(w * 0.55, 0.014, 0.006, x, y - h * 0.08, 0.05, 0, 0, x * 0.08), tone: STEEL },
+  ]),
+])
+
+export const pole = () => bind([
+  { geometry: rod(0.14, 7.6, 0, 3.7, 0, 0, 0, 0, 0.09, 8), tone: [0.20, 0.13, 0.08] },
+  { geometry: box(1.1, 0.09, 0.09, 0, 7.15, 0), tone: [0.20, 0.13, 0.08] },
+  { geometry: box(0.8, 0.09, 0.09, 0, 6.82, 0), tone: [0.20, 0.13, 0.08] },
+  ...[-0.48, -0.2, 0.2, 0.48].map((x): Piece => ({ geometry: egg(0.035, 0.06, 0.035, x, 7.24, 0, 5), tone: [0.7, 0.75, 0.72] })),
+  { geometry: box(0.3, 0.38, 0.2, 0, 2.2, 0.16), tone: STEEL },
+])
+
+export const stall = () => bind([
+  { geometry: box(1.7, 0.06, 0.78, 0, 0.80, 0), tone: PINE },
+  { geometry: box(1.7, 0.36, 0.03, 0, 0.60, 0.37), tone: OAK },
+  { geometry: box(0.62, 0.22, 0.012, -0.3, 0.60, 0.39), tone: BLACK },
+  ...[0.66, 0.60, 0.54].map((y, index): Piece => ({ geometry: box(0.46 - index * 0.08, 0.018, 0.006, -0.3, y, 0.398), tone: PAPER })),
+  ...[-0.8, 0.8].flatMap((x): Piece[] => [
+    { geometry: box(0.07, 0.8, 0.07, x, 0.4, 0.34), tone: OAK },
+    { geometry: box(0.07, 2.05, 0.07, x, 1.02, -0.34), tone: OAK },
+  ]),
+  ...Array.from({ length: 8 }, (_, index): Piece => ({ geometry: box(0.23, 0.03, 0.92, -0.805 + index * 0.23, 2.0, 0.0, 0.27), slot: index % 2 ? 'tint' : 'fixed', tone: PAPER })),
+  ...Array.from({ length: 8 }, (_, index): Piece => ({ geometry: box(0.23, 0.13, 0.02, -0.805 + index * 0.23, 1.81, 0.445), slot: index % 2 ? 'tint' : 'fixed', tone: PAPER })),
+  ...planks(0.46, 0.14, 0.36, -0.55, 0.83, 0.10),
+  ...produce(-0.55, 0.94, 0.10, 0.42, 0.3, [0.66, 0.05, 0.02]),
+  ...planks(0.46, 0.14, 0.36, 0.0, 0.83, 0.10),
+  ...produce(0.0, 0.94, 0.10, 0.42, 0.3, [0.20, 0.36, 0.05]),
+  ...planks(0.46, 0.14, 0.36, 0.55, 0.83, 0.10),
+  ...produce(0.55, 0.94, 0.10, 0.42, 0.3, [0.80, 0.34, 0.03], 0.06),
+  ...[-0.5, -0.3, -0.1].map((x): Piece => ({ geometry: rod(0.07, 0.18, x, 0.92, -0.22, 0, 0, 0, 0.055, 8), tone: [0.45, 0.14, 0.04] })),
+  { geometry: box(0.18, 0.14, 0.14, 0.5, 0.90, -0.2), tone: DARK },
+  ...barrel(1.02, 0.18, 0.15, 0.3),
+  ...blooms(1.02, 0.42, 0.18, 0.16, 8, 'fixed', [0.82, 0.62, 0.05]),
+])
+
+export const crates = () => bind([
+  ...planks(0.52, 0.30, 0.38, -0.22, 0, 0, 0.1),
+  ...planks(0.52, 0.30, 0.38, 0.34, 0, 0.05, -0.15),
+  ...planks(0.52, 0.30, 0.38, 0.02, 0.31, 0.02, 0.25),
+  ...produce(0.02, 0.59, 0.02, 0.46, 0.32, [0.62, 0.30, 0.05], 0.06),
+])
+
+export const picnic = () => bind([
+  ...[-0.26, -0.09, 0.09, 0.26].map((z): Piece => ({ geometry: box(1.6, 0.045, 0.16, 0, 0.76, z), tone: PINE })),
+  ...[-0.66, 0.66].map((z): Piece => ({ geometry: box(1.6, 0.05, 0.24, 0, 0.45, z), tone: PINE })),
+  ...[-0.62, 0.62].flatMap((x): Piece[] => [
+    { geometry: tube([x, 0, -0.52], [x, 0.74, -0.2], 0.035, 0.035, 4, false), tone: OAK },
+    { geometry: tube([x, 0, 0.52], [x, 0.74, 0.2], 0.035, 0.035, 4, false), tone: OAK },
+    { geometry: box(0.07, 0.07, 1.5, x, 0.40, 0), tone: OAK },
+  ]),
+  { geometry: rod(0.06, 0.2, 0.1, 0.88, 0.04, 0, 0, 0, 0.05, 8), tone: WHITE },
+  ...[-0.35, 0.42].map((x): Piece => ({ geometry: rod(0.035, 0.1, x, 0.83, x * 0.3, 0, 0, 0, 0.042, 7), tone: [0.62, 0.16, 0.08] })),
+  { geometry: rod(0.15, 0.02, -0.12, 0.80, -0.08, 0, 0, 0, 0.15, 10), tone: WHITE },
+  { geometry: egg(0.09, 0.05, 0.07, -0.12, 0.84, -0.08, 7), tone: [0.55, 0.30, 0.08] },
+])
+
+export const cone = () => bind([
+  { geometry: box(0.34, 0.04, 0.34, 0, 0.02, 0), tone: BLACK },
+  { geometry: loft([[0.04, 0.13, 0.13], [0.26, 0.089, 0.089]], 10, false), tone: [0.90, 0.16, 0.01] },
+  { geometry: loft([[0.26, 0.09, 0.09], [0.44, 0.058, 0.058]], 10, false), tone: WHITE },
+  { geometry: loft([[0.44, 0.058, 0.058], [0.68, 0.018, 0.018]], 10), tone: [0.90, 0.16, 0.01] },
+])
+
+export const trestle = () => bind([
+  ...[-0.65, 0.65].flatMap((x): Piece[] => [
+    { geometry: tube([x, 0, -0.26], [x, 0.98, 0], 0.028, 0.028, 4, false), tone: STEEL },
+    { geometry: tube([x, 0, 0.26], [x, 0.98, 0], 0.028, 0.028, 4, false), tone: STEEL },
+  ]),
+  ...[0.9, 0.55].flatMap((y): Piece[] => Array.from({ length: 8 }, (_, index): Piece => ({ geometry: box(0.2, 0.17, 0.04, -0.7 + index * 0.2, y, (1 - y) * 0.27 + 0.02), tone: index % 2 ? WHITE : RED }))),
+])
+
+export const pram = () => bind([
+  { geometry: slab([[-0.36, 0.72], [-0.30, 0.56], [0.28, 0.56], [0.40, 0.78]], 0.46, 0.06), slot: 'tint' },
+  { geometry: place(new THREE.SphereGeometry(0.25, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), 0, 0.76, 0.19, 0.55, 0, 0), slot: 'tint' },
+  { geometry: egg(0.19, 0.055, 0.22, 0, 0.77, -0.12, 9), tone: PAPER },
+  { geometry: egg(0.075, 0.075, 0.075, 0, 0.83, 0.06, 8), tone: [0.62, 0.38, 0.27] },
+  ...[-0.19, 0.19].flatMap((x): Piece[] => [
+    { geometry: tube([x, 0.62, -0.22], [x, 1.07, -0.52], 0.016, 0.016, 5, false), tone: DARK },
+    { geometry: tube([x, 0.16, 0.30], [x, 0.60, -0.2], 0.015, 0.015, 4, false), tone: STEEL },
+    { geometry: tube([x, 0.16, -0.30], [x, 0.60, 0.2], 0.015, 0.015, 4, false), tone: STEEL },
+    ...[-0.30, 0.30].flatMap((z): Piece[] => [
+      { geometry: torus(0.13, 0.024, x * 1.2, 0.155, z, 0, Math.PI / 2), tone: TYRE, limb: 24, joint: [x * 1.2, 0.155, z] },
+      { geometry: box(0.02, 0.24, 0.025, x * 1.2, 0.155, z), tone: SILVER, limb: 24, joint: [x * 1.2, 0.155, z] },
+      { geometry: box(0.02, 0.025, 0.24, x * 1.2, 0.155, z), tone: SILVER, limb: 24, joint: [x * 1.2, 0.155, z] },
+    ]),
+  ]),
+  { geometry: rod(0.02, 0.42, 0, 1.07, -0.52, 0, 0, Math.PI / 2, 0.02, 6), tone: DARK },
+])
+
+export const barrow = () => bind([
+  { geometry: slab([[-0.30, 0.66], [-0.12, 0.34], [0.34, 0.36], [0.56, 0.68]], 0.64, 0.05), slot: 'tint' },
+  { geometry: egg(0.27, 0.10, 0.34, 0, 0.67, 0.1, 9), tone: [0.11, 0.065, 0.04] },
+  { geometry: egg(0.16, 0.12, 0.14, 0.05, 0.73, 0.16, 6), tone: LEAF },
+  ...blooms(0.05, 0.83, 0.16, 0.14, 6, 'fixed', [0.70, 0.08, 0.06]),
+  { geometry: torus(0.14, 0.05, 0, 0.19, 0.52, 0, Math.PI / 2), tone: TYRE, limb: 24, joint: [0, 0.19, 0.52] },
+  { geometry: box(0.04, 0.22, 0.04, 0, 0.19, 0.52), tone: STEEL, limb: 24, joint: [0, 0.19, 0.52] },
+  ...[-0.22, 0.22].flatMap((x): Piece[] => [
+    { geometry: tube([x * 0.4, 0.19, 0.52], [x * 1.05, 0.90, -0.55], 0.018, 0.018, 5, false), tone: STEEL },
+    { geometry: tube([x * 0.95, 0.48, -0.08], [x, 0.0, -0.16], 0.016, 0.016, 4, false), tone: STEEL },
+    { geometry: tube([x * 1.0, 0.86, -0.49], [x * 1.08, 0.93, -0.60], 0.027, 0.027, 6), tone: BLACK },
+  ]),
 ])
 
 export const lamp = () => bind([
@@ -370,6 +782,7 @@ export const stack = () => bind([{ geometry: rod(1.25, 19, 0, 9, 0, 0, 0, 0, 0.8
 
 const THING_VERTEX = `
 uniform float uSwell;
+uniform float uStill;
 attribute vec3 aTone;
 attribute float aSlot;
 attribute float aLimb;
@@ -387,30 +800,133 @@ varying float vHigh;
 vec3 turnX(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(p.x, p.y * c - p.z * s, p.y * s + p.z * c); }
 vec3 turnZ(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(p.x * c - p.y * s, p.x * s + p.y * c, p.z); }
 vec3 turnY(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(p.x * c + p.z * s, p.y, -p.x * s + p.z * c); }
+void hinge(inout vec3 p, inout vec3 n, vec3 o, float a) { p = turnX(p - o, a) + o; n = turnX(n, a); }
+vec2 pace(float cycle, float reach) {
+  float u = fract(cycle);
+  float w = u * 2.0 - 1.0;
+  return u < 0.5 ? vec2(reach * (1.0 - 4.0 * u), 0.0) : vec2(-reach * cos(3.14159 * w), sin(3.14159 * w));
+}
 void main() {
   vec3 p = position;
   vec3 n = normal;
   float beat = aMove.y;
   float stride = aMove.z;
-  float pose = floor(aMove.w);
+  float code = floor(aMove.w);
   float seed = fract(aMove.w);
-  float swing = sin(beat) * stride;
-  if (aLimb > 0.5) {
+  float outfit = floor(code / 16.0);
+  float pose = code - outfit * 16.0;
+  float wear = floor(aSlot / 16.0 + 0.01);
+  float quiet = 1.0 - 0.75 * uStill;
+  if (outfit > 0.5) {
+    bool cycling = pose > 4.5 && pose < 5.5;
+    bool sitting = pose > 6.5 && pose < 7.5;
+    vec2 one = pace(beat / 6.28318, 0.36 * stride);
+    vec2 two = pace(beat / 6.28318 + 0.5, 0.36 * stride);
+    float held = fract(beat / 6.28318) < 0.5 ? one.x : two.x;
+    float lean = 0.04 * stride;
+    if (pose > 0.5 && pose < 1.5) lean = 0.42 + sin(uTime * 1.3 + seed * 20.0) * 0.06 * quiet;
+    if (cycling) lean = 0.52;
+    if (pose > 8.5 && pose < 9.5) lean = 0.13;
+    bool leg = (aLimb > 0.5 && aLimb < 2.5) || (aLimb > 10.5 && aLimb < 14.5);
+    if (leg) {
+      bool left = aLimb < 1.5 || (aLimb > 10.5 && aLimb < 11.5) || (aLimb > 12.5 && aLimb < 13.5);
+      vec2 step = left ? one : two;
+      float a = -asin(step.x / 0.9);
+      float k = step.y * 1.15 * stride;
+      if (sitting) { a = -1.52; k = 1.5; }
+      if (cycling) {
+        float turn = beat * 1.6 + (left ? 0.0 : 3.14159);
+        vec2 to = vec2(-0.57 + 0.16 * cos(turn), 0.18 + 0.16 * sin(turn));
+        float far = clamp(length(to), 0.2, 0.855);
+        float open = acos(clamp((0.16 + far * far - 0.2116) / (0.8 * far), -1.0, 1.0));
+        a = -(atan(to.y, -to.x) + open);
+        k = 3.14159 - acos(clamp((0.16 + 0.2116 - far * far) / 0.368, -1.0, 1.0));
+      }
+      if (aLimb > 12.5) hinge(p, n, vec3(0.0, 0.085, 0.0), -(a + k) * (sitting ? 1.0 : 0.75));
+      if (aLimb > 10.5) hinge(p, n, vec3(0.0, 0.50, 0.0), k);
+      hinge(p, n, aJoint, a);
+    } else {
+      bool arm = (aLimb > 2.5 && aLimb < 4.5) || aLimb > 14.5;
+      if (arm) {
+        bool left = aLimb < 3.5 || (aLimb > 14.5 && aLimb < 15.5);
+        bool fore = aLimb > 14.5;
+        float swing = (left ? one.x : two.x) / 0.36;
+        float a = 0.48 * swing;
+        float e = -0.20 - 0.28 * max(0.0, -swing);
+        float raise = 0.0;
+        if (pose > 0.5 && pose < 1.5) { a = -0.85 + sin(uTime * 1.6 + seed * 20.0 + (left ? 0.0 : 1.7)) * 0.2 * quiet; e = -0.45; }
+        else if (pose > 1.5 && pose < 2.5 && !left) { a = 0.0; e = 0.0; raise = 2.35 + (fore ? sin(uTime * 6.0) * 0.35 * quiet + 0.25 : 0.0); }
+        else if (cycling) { a = -1.22; e = -0.22; }
+        else if (pose > 5.5 && pose < 6.5) { a = -0.42; e = -1.02; }
+        else if (sitting) { a = -0.30 - (left ? 0.0 : 0.15); e = -0.95; }
+        else if (pose > 7.5 && pose < 8.5) {
+          float say = smoothstep(0.1, 0.8, sin(uTime * 0.9 + seed * 30.0)) * quiet;
+          if (left) { a = 0.05; e = -0.3; } else { a = -0.18 - 0.25 * say; e = -0.55 - 0.95 * say; }
+        }
+        else if (pose > 8.5 && pose < 9.5) { a = -0.62; e = -0.95; }
+        if (fore) hinge(p, n, vec3(0.0, 1.13, 0.0), e);
+        if (raise > 0.0) { float side = left ? -1.0 : 1.0; p = turnZ(p - aJoint, side * raise) + aJoint; n = turnZ(n, side * raise); }
+        else hinge(p, n, aJoint, a);
+      } else if (aLimb > 4.5 && aLimb < 5.5) {
+        if (mod(floor(outfit / 32.0), 2.0) > 0.5) p = (p - aJoint) * 1.2 + aJoint;
+        float look = sin(uTime * 0.43 + seed * 40.0) * 0.42 * (1.0 - stride) * quiet;
+        float nod = pose > 7.5 && pose < 8.5 ? sin(uTime * 2.2 + seed * 11.0) * 0.06 * quiet : 0.0;
+        p = turnY(p - aJoint, look) + aJoint; n = turnY(n, look);
+        hinge(p, n, aJoint, nod - lean * 0.55);
+      }
+      hinge(p, n, vec3(0.0, 0.92, 0.0), lean);
+    }
+    if (sitting) p.y -= 0.34;
+    else if (cycling) { p.y += 0.07; p.z -= 0.20; }
+    else {
+      p.y += sqrt(max(0.0, 0.81 - held * held)) - 0.9;
+      p.x += sin(uTime * 0.55 + seed * 30.0) * 0.028 * quiet * (1.0 - stride) * smoothstep(0.05, 0.9, position.y);
+    }
+    if (wear > 0.5 && mod(floor(outfit / exp2(wear - 1.0)), 2.0) < 0.5) p = vec3(0.0);
+  } else if (aLimb > 16.5 && aLimb < 23.5) {
+    bool sitting = pose > 6.5 && pose < 7.5;
+    vec2 one = pace(beat / 6.28318, 0.13 * stride);
+    vec2 two = pace(beat / 6.28318 + 0.5, 0.13 * stride);
+    bool paw = aLimb < 18.5;
+    bool rear = paw && aJoint.z < 0.0;
+    if (paw) {
+      vec2 step = aLimb < 17.5 ? one : two;
+      hinge(p, n, aJoint, sitting ? (rear ? -1.25 : 0.0) : -asin(step.x / 0.34));
+      p.y += step.y * 0.03 * stride;
+    } else if (aLimb < 19.5) {
+      p = turnY(p - aJoint, sin(uTime * 7.0 + seed * 20.0) * 0.55 * quiet) + aJoint;
+    } else if (aLimb > 22.5) {
+      float look = sin(uTime * 0.7 + seed * 40.0) * 0.45 * quiet * (1.0 - stride);
+      p = turnY(p - aJoint, look) + aJoint; n = turnY(n, look);
+      if (sitting) hinge(p, n, aJoint, 0.45);
+    }
+    if (sitting) {
+      if (rear) p.y -= 0.17;
+      else if (!paw) hinge(p, n, vec3(0.0, 0.36, 0.17), -0.55);
+      if (rear) p.z += 0.05;
+    } else {
+      p.y += abs(sin(beat)) * 0.022 * stride;
+    }
+  } else if (aLimb > 23.5) {
+    if (aLimb < 24.5) hinge(p, n, aJoint, beat / max(aJoint.y, 0.05));
+    else {
+      float turn = beat * 1.6 + (aLimb < 26.5 ? 0.0 : 3.14159);
+      p.y += 0.16 * cos(turn) * step(0.001, abs(beat));
+      p.z += 0.16 * sin(turn) * step(0.001, abs(beat));
+    }
+  } else if (aLimb > 0.5) {
+    float swing = sin(beat) * stride;
     float a = 0.0;
     vec3 q = p - aJoint;
-    if (aLimb < 1.5) a = -swing * 0.62;
-    else if (aLimb < 2.5) a = swing * 0.62;
-    else if (aLimb < 3.5) a = pose > 0.5 && pose < 1.5 ? -1.15 + sin(uTime * 1.6 + seed * 20.0) * 0.12 : swing * 0.5 - 0.06;
-    else if (aLimb < 4.5) a = pose > 0.5 && pose < 1.5 ? -1.05 : pose > 1.5 && pose < 2.5 ? -2.5 + sin(uTime * 7.0) * 0.25 : -swing * 0.5 - 0.06;
-    if (aLimb < 4.5) { q = turnX(q, a); n = turnX(n, a); }
+    if (aLimb < 2.5) { a = aLimb < 1.5 ? -swing * 0.62 : swing * 0.62; q = turnX(q, a); n = turnX(n, a); }
     else if (aLimb < 5.5) {
-      float look = sin(uTime * 0.43 + seed * 40.0) * 0.4 * (1.0 - stride);
+      float look = sin(uTime * 0.43 + seed * 40.0) * 0.4 * quiet;
       float graze = pose > 2.5 && pose < 3.5 ? 0.55 + 0.45 * smoothstep(-0.2, 0.4, sin(uTime * 0.21 + seed * 30.0)) : 0.0;
       q = turnX(turnY(q, look), graze); n = turnX(turnY(n, look), graze);
     } else if (aLimb < 6.5) {
       float d = -q.y;
-      float w = sin(uTime * 2.1 + position.x * 1.4 + seed * 9.0) * 0.10 + 0.16;
-      q.z += d * w + sin(uTime * 3.4 + q.x * 5.0 + d * 3.0) * 0.03 * d;
+      float w = (sin(uTime * 2.1 + position.x * 1.4 + seed * 9.0) * 0.10 + 0.16) * quiet;
+      q.z += d * w + sin(uTime * 3.4 + q.x * 5.0 + d * 3.0) * 0.03 * d * quiet;
       n = normalize(n + vec3(cos(uTime * 3.4 + q.x * 5.0) * 0.18, 0.0, 0.0));
     } else if (aLimb < 7.5) {
       float belly = sin(clamp((position.y - 1.2) / 8.0, 0.0, 1.0) * 3.14159) * 0.55;
@@ -427,7 +943,6 @@ void main() {
     }
     p = q + aJoint;
   }
-  p.y += abs(cos(beat)) * 0.035 * stride;
   if (pose > 3.5 && pose < 4.5) {
     p = turnZ(p, sin(uTime * 0.7 + seed * 6.0) * 0.045);
     p.y += sin(uTime * 0.9 + seed * 6.0) * 0.12;
@@ -441,7 +956,7 @@ void main() {
   n = turnY(n, yaw);
   vWorld = aSpot.xyz + p;
   vNormalW = n;
-  vTone = aTone; vSlot = aSlot; vSeed = seed; vTint = aTint; vCloth = aCloth;
+  vTone = aTone; vSlot = aSlot - wear * 16.0; vSeed = seed; vTint = aTint; vCloth = aCloth;
   gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
 }`
 
@@ -475,26 +990,17 @@ void main() {
   gl_FragColor = finish(lit + glow * (1.0 - uClay));
 }`
 
-export type Stand = { x: number; y: number; z: number; yaw: number; size?: number; tint?: Rgb; cloth?: Rgb; pose?: number; seed?: number; beat?: number; stride?: number }
+export type Stand = { x: number; y: number; z: number; yaw: number; size?: number; tint?: Rgb; cloth?: Rgb; pose?: number; seed?: number; beat?: number; stride?: number; wear?: number }
 
 export type Things = ReturnType<typeof createThings>
 
 export const createThings = (air: Air) => {
   const group = new THREE.Group()
-  const sets: Array<{ geometry: THREE.InstancedBufferGeometry; source: THREE.BufferGeometry; surface: THREE.Material; depth: THREE.Material }> = []
-  const crowd = (source: THREE.BufferGeometry, capacity: number, swell = 0, shadow = true) => {
-    const { surface, depth } = paint({ air, vertex: THING_VERTEX, fragment: THING_FRAGMENT, side: THREE.DoubleSide, uniforms: { uSwell: { value: swell } } })
+  const still = { value: 0 }
+  const sets: Array<{ geometry: THREE.InstancedBufferGeometry; source?: THREE.BufferGeometry; surface: THREE.Material; depth: THREE.Material }> = []
+  const stage = (swell: number, shadow: boolean, source?: THREE.BufferGeometry) => {
+    const { surface, depth } = paint({ air, vertex: THING_VERTEX, fragment: THING_FRAGMENT, side: THREE.DoubleSide, uniforms: { uSwell: { value: swell }, uStill: still } })
     const geometry = new THREE.InstancedBufferGeometry()
-    for (const name of Object.keys(source.attributes)) geometry.setAttribute(name, source.attributes[name])
-    const attribute = (size: number) => new THREE.InstancedBufferAttribute(new Float32Array(capacity * size), size).setUsage(THREE.DynamicDrawUsage)
-    const spot = attribute(4)
-    const move = attribute(4)
-    const tint = attribute(3)
-    const cloth = attribute(3)
-    geometry.setAttribute('aSpot', spot)
-    geometry.setAttribute('aMove', move)
-    geometry.setAttribute('aTint', tint)
-    geometry.setAttribute('aCloth', cloth)
     geometry.instanceCount = 0
     const mesh = new THREE.Mesh(geometry, surface)
     mesh.customDepthMaterial = depth
@@ -503,20 +1009,69 @@ export const createThings = (air: Air) => {
     mesh.visible = false
     group.add(mesh)
     sets.push({ geometry, source, surface, depth })
-    const fill = (stands: Stand[]) => {
-      const count = Math.min(capacity, stands.length)
-      for (let index = 0; index < count; index += 1) {
-        const stand = stands[index]
-        spot.setXYZW(index, stand.x, stand.y, stand.z, stand.yaw)
-        move.setXYZW(index, stand.size ?? 1, stand.beat ?? 0, stand.stride ?? 0, (stand.pose ?? 0) + Math.min(0.99, stand.seed ?? 0.5))
-        tint.setXYZ(index, ...(stand.tint ?? WHITE))
-        cloth.setXYZ(index, ...(stand.cloth ?? CREAM))
-      }
-      geometry.instanceCount = count
+    return { geometry, mesh }
+  }
+  const instanced = (geometry: THREE.InstancedBufferGeometry, capacity: number) => {
+    const attribute = (name: string, size: number) => {
+      const made = new THREE.InstancedBufferAttribute(new Float32Array(capacity * size), size).setUsage(THREE.DynamicDrawUsage)
+      geometry.setAttribute(name, made)
+      return made
+    }
+    return { spot: attribute('aSpot', 4), move: attribute('aMove', 4), tint: attribute('aTint', 3), cloth: attribute('aCloth', 3) }
+  }
+  const crowd = (source: THREE.BufferGeometry, capacity: number, swell = 0, shadow = true) => {
+    const { geometry, mesh } = stage(swell, shadow, source)
+    for (const name of Object.keys(source.attributes)) geometry.setAttribute(name, source.attributes[name])
+    const { spot, move, tint, cloth } = instanced(geometry, capacity)
+    const put = (index: number, x: number, y: number, z: number, yaw: number, size: number, beat: number, stride: number, pose: number, wear: number, seed: number, top: Rgb = WHITE, bottom: Rgb = CREAM) => {
+      if (index >= capacity) return
+      spot.setXYZW(index, x, y, z, yaw)
+      move.setXYZW(index, size, beat, stride, wear * 16 + pose + Math.min(0.99, seed))
+      tint.setXYZ(index, top[0], top[1], top[2])
+      cloth.setXYZ(index, bottom[0], bottom[1], bottom[2])
+    }
+    const show = (count: number) => {
+      geometry.instanceCount = Math.min(capacity, count)
       mesh.visible = count > 0
       spot.needsUpdate = move.needsUpdate = tint.needsUpdate = cloth.needsUpdate = true
     }
-    return { fill, mesh }
+    const fill = (stands: Stand[]) => {
+      for (let index = 0; index < Math.min(capacity, stands.length); index += 1) {
+        const stand = stands[index]
+        put(index, stand.x, stand.y, stand.z, stand.yaw, stand.size ?? 1, stand.beat ?? 0, stand.stride ?? 0, stand.pose ?? 0, stand.wear ?? 0, stand.seed ?? 0.5, stand.tint, stand.cloth)
+      }
+      show(stands.length)
+    }
+    return { fill, put, show, mesh }
   }
-  return { group, crowd, dispose: () => { for (const set of sets) { set.geometry.dispose(); set.source.dispose(); set.surface.dispose(); set.depth.dispose() } } }
+  const heap = () => {
+    const { geometry, mesh } = stage(0, true)
+    const one = instanced(geometry, 1)
+    one.spot.setXYZW(0, 0, 0, 0, 0)
+    one.move.setXYZW(0, 1, 0, 0, 0)
+    let room = 0
+    const names = [['position', 3], ['normal', 3], ['aTone', 3], ['aSlot', 1]] as const
+    const reserve = (vertices: number) => {
+      if (vertices <= room) return
+      room = Math.ceil(vertices * 1.2)
+      geometry.dispose()
+      for (const [name, size] of names) geometry.setAttribute(name, new THREE.BufferAttribute(new Float32Array(room * size), size).setUsage(THREE.DynamicDrawUsage))
+    }
+    const pour = (chunks: Chunk[], count: number) => {
+      let at = 0
+      for (let index = 0; index < count; index += 1) {
+        const chunk = chunks[index]
+        for (const [name, size] of names) (geometry.getAttribute(name).array as Float32Array).set(chunk[name], at * size)
+        at += chunk.aSlot.length
+      }
+      if (room) for (const [name] of names) geometry.getAttribute(name).needsUpdate = true
+      geometry.setDrawRange(0, at)
+      geometry.instanceCount = at ? 1 : 0
+      mesh.visible = at > 0
+    }
+    return { reserve, pour, mesh }
+  }
+  return { group, crowd, heap, calm: (value: boolean) => { still.value = value ? 1 : 0 }, dispose: () => { for (const set of sets) { set.geometry.dispose(); set.source?.dispose(); set.surface.dispose(); set.depth.dispose() } } }
 }
+
+export type Chunk = { position: Float32Array; normal: Float32Array; aTone: Float32Array; aSlot: Float32Array }

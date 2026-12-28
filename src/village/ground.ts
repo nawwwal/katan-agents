@@ -3,6 +3,7 @@ import { EARTH } from './earth'
 import { INK_SPAN } from './ink'
 import { fbm2, smooth, type Land } from './land'
 import { paint, type Air } from './light'
+import { STUFF, type Scans } from './scans'
 
 export const createGiant = () => ({
   uGiant: { value: new THREE.Vector4(0, 0, 0, 0) },
@@ -54,6 +55,19 @@ float giantLine(vec2 world) {
   return (1.0 - smoothstep(0.7 * w, (1.15 + uRise * 0.5) * w, d)) * uGiant.w;
 }
 
+vec3 wallStuff(int kind, vec3 n, float scale, float chroma) {
+  float side = smoothstep(0.35, 0.65, abs(n.x) / (abs(n.x) + abs(n.z) + 0.001));
+  vec3 wall = mix(stuff(kind, vec2(vWorld.x, -vWorld.y) * scale, chroma), stuff(kind, vec2(vWorld.z, -vWorld.y) * scale, chroma), side);
+  return mix(wall, stuff(kind, vWorld.xz * scale, chroma), smoothstep(0.62, 0.86, n.y));
+}
+vec3 wallRelief(int kind, vec3 n, float scale) {
+  float side = smoothstep(0.35, 0.65, abs(n.x) / (abs(n.x) + abs(n.z) + 0.001));
+  vec3 a = relief(kind, vec2(vWorld.x, -vWorld.y) * scale);
+  vec3 b = relief(kind, vec2(vWorld.z, -vWorld.y) * scale);
+  vec3 top = relief(kind, vWorld.xz * scale);
+  return mix(mix(vec3(a.x, a.y, 0.0), vec3(0.0, b.y, b.x), side), vec3(top.x, 0.0, -top.y), smoothstep(0.62, 0.86, n.y));
+}
+
 void main() {
   vec2 q = vWorld.xz;
   vec3 far = texture2D(uNoise, q * 0.0041).rgb;
@@ -84,25 +98,28 @@ void main() {
   float steep = 1.0 - n.y;
 
   vec3 turf = turfColour(q, far);
-  turf *= mix(1.0, 0.88 + 0.24 * fine.g, close * 0.7);
+  turf *= mix(1.0, 0.88 + 0.24 * fine.g, close * 0.5) * stuff(0, q, 0.4);
   float drill = sin((q.x * 0.94 + q.y * 0.34) * 1.65);
   float wave = texture2D(uNoise, q * 0.009 - uWind.xy * uTime * 0.07).r;
   vec3 corn = cornColour(q, wave);
   corn *= 1.0 + drill * 0.05 * (1.0 - smoothstep(160.0, 900.0, dist));
+  corn *= stuff(3, q * 0.7, 0.2);
   float straw = 1.0 - smoothstep(40.0, 260.0, dist);
   if (straw > 0.0) corn *= 1.0 + (texture2D(uNoise, vec2(q.x * 0.94 + q.y * 0.34, q.x * -0.34 + q.y * 0.94) * vec2(0.42, 0.11)).g - 0.5) * 0.55 * straw;
 
   vec3 floorWood = woodColour(far);
-  floorWood *= mix(1.0, 0.8 + 0.4 * fine.g, close);
+  floorWood *= mix(1.0, 0.8 + 0.4 * fine.g, close * 0.6) * stuff(3, q, 0.4);
 
   vec3 pit = mix(vec3(0.440, 0.120, 0.070), vec3(0.540, 0.175, 0.100), smoothstep(0.3, 0.75, far.r));
   pit = mix(pit, vec3(0.300, 0.068, 0.042), smoothstep(0.10, 0.45, steep) * 0.7);
-  pit *= mix(1.0, 0.88 + 0.24 * fine.g, close);
+  pit *= mix(1.0, 0.88 + 0.24 * fine.g, close) * stuff(3, q * 0.6, 0.15);
 
   float beds = texture2D(uNoise, vec2((q.x - q.y * 0.4) * 0.021, vWorld.y * 0.009 + q.y * 0.006)).r * 0.6 + texture2D(uNoise, vec2((q.x + q.y) * 0.07, vWorld.y * 0.028)).g * 0.4;
   vec3 crag = mix(vec3(0.200, 0.205, 0.225), vec3(0.440, 0.430, 0.415), smoothstep(0.32, 0.66, beds));
-  crag *= 0.86 + 0.28 * mid.g;
-  crag = mix(crag, turf * 0.92, smoothstep(0.80, 0.92, n.y + (mid.r - 0.5) * 0.08) * smoothstep(74.0, 44.0, vWorld.y) * 0.9);
+  crag *= (0.86 + 0.28 * mid.g);
+  float stony = rock * (1.0 - smoothstep(0.80, 0.92, n.y + (mid.r - 0.5) * 0.08) * smoothstep(74.0, 44.0, vWorld.y) * 0.9);
+  if (stony > 0.01) crag *= mix(vec3(1.0), wallStuff(2, n, 0.8, 0.15), 0.9);
+  crag = mix(crag, turf * 0.92, 1.0 - stony / max(rock, 0.001));
   
   vec3 shingle = heathColour(far, mid);
 
@@ -118,11 +135,22 @@ void main() {
   vec3 chalk = vec3(0.800, 0.795, 0.775);
   float cliff = vMore.z * smoothstep(0.32, 0.46, steep + (mid.g - 0.5) * 0.12);
   float fold = texture2D(uNoise, vec2((q.x - q.y) * 0.016, vWorld.y * 0.004)).r;
-  vec3 face = chalk * (0.88 + 0.16 * fold);
-  face = mix(face, vec3(0.56, 0.62, 0.52), smoothstep(3.6, 0.4, vWorld.y) * 0.5);
+  vec3 face = vec3(0.860, 0.852, 0.825) * (0.84 + 0.18 * fold);
+  if (cliff > 0.01) {
+    vec3 worn2 = wallStuff(2, n, 0.62, 0.10);
+    face *= mix(vec3(1.0), worn2, 0.62);
+    float bed2 = vWorld.y + (mid.r - 0.5) * 1.1 + (q.x + q.y) * 0.006;
+    float seam = smoothstep(0.90, 0.985, sin(bed2 * 2.35)) * smoothstep(0.42, 0.62, fine.r * 0.4 + mid.b * 0.6);
+    face = mix(face, vec3(0.36, 0.36, 0.38), seam * 0.62 * (1.0 - smoothstep(120.0, 700.0, dist) * 0.7));
+    float weep = texture2D(uNoise, vec2((q.x - q.y) * 0.05, vWorld.y * 0.006)).g;
+    face = mix(face, vec3(0.62, 0.60, 0.50), smoothstep(0.56, 0.78, weep) * 0.40);
+    float moss = smoothstep(16.5, 20.5, vWorld.y + (mid.g - 0.5) * 5.0 + (weep - 0.5) * 6.0);
+    face = mix(face, turf * 0.86, moss * 0.85);
+  }
+  face = mix(face, vec3(0.42, 0.47, 0.36), smoothstep(3.4, 0.6, vWorld.y + (mid.g - 0.5) * 1.8) * 0.72);
   c = mix(c, face, cliff);
   float strand = vMore.z * smoothstep(6.4, 3.6, vWorld.y + (mid.r - 0.5) * 3.0) * (1.0 - cliff);
-  c = mix(c, mix(vec3(0.66, 0.565, 0.40), vec3(0.42, 0.39, 0.30), smoothstep(1.3, 0.1, vWorld.y)), strand);
+  c = mix(c, mix(vec3(0.66, 0.565, 0.40), vec3(0.42, 0.39, 0.30), smoothstep(1.3, 0.1, vWorld.y)) * stuff(4, q, 0.35), strand);
 
   float roughCut = (mid.g - 0.5) * 0.05 + ((fine.g - 0.5) * 0.34 + (grit.g - 0.5) * 0.30) * close;
   float track = smoothstep(0.44, 0.56, ink.r + roughCut);
@@ -134,8 +162,8 @@ void main() {
   float pebble = near > 0.0 ? texture2D(uNoise, q * 4.3).g : 0.5;
   float flint = near > 0.0 ? texture2D(uNoise, q * 0.93 + 0.37).b : 0.5;
   way *= mix(1.0, 0.86 + 0.28 * fine.g, close);
-  way *= mix(1.0, 0.72 + 0.56 * pebble, near);
-  way = mix(way, vec3(0.80, 0.78, 0.73), smoothstep(0.62, 0.72, pebble * 0.5 + flint * 0.5) * near * 0.8);
+  way *= mix(1.0, 0.72 + 0.56 * pebble, near * (1.0 - 0.7 * uReal)) * stuff(1, q * 0.55, 0.3);
+  way = mix(way, vec3(0.80, 0.78, 0.73), smoothstep(0.62, 0.72, pebble * 0.5 + flint * 0.5) * near * (0.8 - 0.4 * uReal));
   way = mix(way, way * vec3(0.74, 0.70, 0.62), smoothstep(0.60, 0.78, ink.r) * (1.0 - smoothstep(0.80, 0.92, ink.r)) * close * 0.35);
   way = mix(way, turf, crown * 0.85);
   c = mix(c, way, track);
@@ -147,6 +175,14 @@ void main() {
   c = mix(c, mix(c * 0.62, vec3(0.34, 0.29, 0.19), 0.35), lip * 0.9);
   vec3 bed = mix(vec3(0.720, 0.715, 0.690), vec3(0.860, 0.858, 0.840), smoothstep(0.28, 0.66, mid.r * 0.6 + far.b * 0.4));
   float tuft = smoothstep(0.66, 0.76, fine.b * 0.6 + mid.b * 0.4) * close;
+  bed *= mix(vec3(1.0), stuff(4, q * 1.4, 0.1), 0.42);
+  vec2 lean = normalize(uSun.xz) * mix(0.75, 2.5, uRise);
+  float bank = texture2D(uInk, (q + lean) / 800.0 + 0.5).g;
+  float shadeCut = cut * (1.0 - smoothstep(0.22, 0.62, bank));
+  float litBank = (1.0 - cut) * smoothstep(0.30, 0.62, bank) ;
+  bed = mix(bed, vec3(0.290, 0.350, 0.430), shadeCut * 0.80);
+  bed = mix(bed, bed * vec3(0.86, 0.88, 0.82), smoothstep(0.42, 0.70, mid.g * 0.5 + far.r * 0.5) * 0.55);
+  c = mix(c, c * 0.60, litBank * 0.75);
   c = mix(c, mix(bed, turf, tuft * 0.8), cut);
 
   float old = giantLine(q + (mid.rg - 0.5) * 0.5);
@@ -160,11 +196,21 @@ void main() {
   float slopeX = texture2D(uInk, q / 800.0 + 0.5 + texel.xy).g - texture2D(uInk, q / 800.0 + 0.5 - texel.xy).g;
   float slopeZ = texture2D(uInk, q / 800.0 + 0.5 + texel.yx).g - texture2D(uInk, q / 800.0 + 0.5 - texel.yx).g;
   bump += vec3(slopeX, 0.0, slopeZ) * 0.55;
+  if (uReal > 0.0 && dist < 190.0) {
+    float hold = 1.0 - smoothstep(60.0, 190.0, dist);
+    int kind = track > 0.5 ? 1 : cut > 0.5 || strand > 0.5 ? 4 : max(max(wood, clay), grain) > 0.5 ? 3 : 0;
+    float zoom = kind == 1 ? 0.55 : kind == 4 && cut > 0.5 ? 1.4 : kind == 3 && clay > 0.5 ? 0.6 : 1.0;
+    vec3 grown = relief(kind, q * zoom);
+    float flatly = 1.0 - max(cliff, stony);
+    bump += vec3(grown.x, 0.0, -grown.y) * 0.85 * hold * flatly;
+    ao *= mix(1.0, clamp(0.72 + grown.z * 1.3, 0.45, 1.12), hold * flatly);
+  }
+  if (uReal > 0.0 && max(cliff, stony) > 0.02) bump += wallRelief(2, n, cliff > stony ? 0.62 : 0.8) * 1.1 * max(cliff, stony) * (1.0 - smoothstep(300.0, 900.0, dist) * 0.6);
   n = normalize(n + bump);
   gl_FragColor = finish(light(c, n, ao, 0.18, 0.0));
 }`
 
-export const createGround = (land: Land, air: Air, ink: THREE.Texture, giant: Giant, step: number) => {
+export const createGround = (land: Land, air: Air, ink: THREE.Texture, giant: Giant, step: number, scans: Scans) => {
   const half = 376
   const count = Math.round((half * 2) / step) + 1
   const positions: number[] = []
@@ -227,7 +273,7 @@ export const createGround = (land: Land, air: Air, ink: THREE.Texture, giant: Gi
   geometry.setAttribute('aKind', new THREE.Float32BufferAttribute(kinds, 4))
   geometry.setAttribute('aMore', new THREE.Float32BufferAttribute(more, 3))
   geometry.setIndex(indices)
-  const { surface, depth } = paint({ air, vertex: GROUND_VERTEX, fragment: `${EARTH}\n${GROUND_FRAGMENT}`, uniforms: { uInk: { value: ink }, ...giant } })
+  const { surface, depth } = paint({ air, vertex: GROUND_VERTEX, fragment: `${EARTH}\n${STUFF}\n${GROUND_FRAGMENT}`, uniforms: { uInk: { value: ink }, ...giant, ...scans.surfaces } })
   const mesh = new THREE.Mesh(geometry, surface)
   mesh.customDepthMaterial = depth
   mesh.castShadow = true

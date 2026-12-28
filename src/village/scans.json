@@ -49,9 +49,9 @@
    "asset": "reed_roof_04",
    "sizeMetres": 2.5,
    "meanAlbedoLinear": [
-    0.3533,
-    0.2579,
-    0.1497
+    0.3567,
+    0.2613,
+    0.1524
    ]
   },
   "plaster": {
@@ -359,11 +359,11 @@
     "row": 1,
     "col": 0,
     "name": "fir branch a",
-    "sizeMetres": 1.787,
+    "sizeMetres": 1.867,
     "meanAlbedoLinear": [
-     0.1124,
-     0.1449,
-     0.0457
+     0.1129,
+     0.1457,
+     0.0459
     ]
    },
    {
