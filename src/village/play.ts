@@ -253,17 +253,6 @@ export const createPlay = (air: Air, things: Things, giant: Giant, camera: THREE
       const wide = goal.yaw === undefined ? Math.max(5, Math.min(24, away * 0.04)) * now : Math.max(4.4, Math.min(12, away * 0.021)) * now
       rings.push({ x: goal.x, y: goal.y + 0.35, z: goal.z, yaw: goal.yaw ?? 0, wide, long: goal.yaw === undefined ? wide : 38, solid: 1, strength: strength * Math.min(1, now * 1.5), tint: BLOSSOM[tint] })
     }
-    for (const goal of goals) {
-      if (!goal.hex) continue
-      const wish = goal.id === focus ? 1.5 : focus ? 0.8 : 1
-      const was = grown.get(goal.id) ?? 0
-      const now = was + (wish - was) * (1 - Math.exp(-dt * 10))
-      grown.set(goal.id, now)
-      const x = goal.x + METRES * 0.42
-      const z = goal.z - METRES * 0.16
-      const ground = heightAt(x, z)
-      flags.push({ x, y: ground - 0.1, z, yaw: eye, size: camera.position.distanceTo(probe.set(x, ground, z)) * 0.0052 * now, tint: dyed(tint), seed: Math.abs(goal.x * 0.013 + goal.z * 0.017) % 1 })
-    }
     if (!goals.length) grown.clear()
     const winner = props.game.phase === 'game-over' ? props.game.winnerId : undefined
     if (winner) {

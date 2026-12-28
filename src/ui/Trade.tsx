@@ -72,7 +72,7 @@ export function TradeTable({ game, humanId, onClose, onAction }: TradeProps) {
       note={outgoing ? undefined : (resource) => `${held[resource] - give[resource]} left`}
       canAdd={(resource) => !accepted && give[resource] < held[resource] && !get[resource]}
       onAdd={outgoing ? undefined : (resource) => edit(() => setGive(step(resource, 1)))} onTake={outgoing ? undefined : (resource) => edit(() => setGive(step(resource, -1)))} />
-    <Slab className="between">
+    <Slab className="between" framed>
       <p className={`deal ${accepted ? 'done' : ''}`} role="status" key={line} onAnimationEnd={accepted ? onClose : undefined}>{line}</p>
       {swaps.length && !ready && !outgoing && !accepted ? <dl className="rates" aria-label="Harbour rates">
         <dt>The harbour takes</dt>
@@ -110,7 +110,7 @@ export function TradeResponse({ game, humanId, onAction }: Omit<TradeProps, 'onC
     <Neighbour color={from?.color} />
     <Goods label="You give" tint="plain" values={countering ? give : fill(trade.receive)} note={countering ? (resource) => `${held[resource] - give[resource]} left` : (resource) => `you have ${held[resource]}`}
       canAdd={(resource) => give[resource] < held[resource] && !get[resource]} onAdd={countering ? (resource) => setGive(step(resource, 1)) : undefined} onTake={countering ? (resource) => setGive(step(resource, -1)) : undefined} />
-    <Slab className="between" title={countering ? undefined : name}><p className="deal" role="status">{line}</p></Slab>
+    <Slab className="between" framed title={countering ? undefined : name}><p className="deal" role="status">{line}</p></Slab>
     <Goods label="You get" tint={from?.color} values={countering ? get : fill(trade.give)}
       canAdd={(resource) => !give[resource]} onAdd={countering ? (resource) => setGet(step(resource, 1)) : undefined} onTake={countering ? (resource) => setGet(step(resource, -1)) : undefined} />
   </Place>

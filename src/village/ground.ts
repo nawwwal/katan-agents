@@ -43,18 +43,25 @@ float bone(vec2 p, vec2 a, vec2 b) {
 
 float giantLine(vec2 world) {
   if (uGiant.w <= 0.001) return 0.0;
-  vec2 p = (world - uGiant.xy) / uGiant.z * vec2(1.12, 0.92);
+  float turned = atan(uGiant.x, 820.0 - uGiant.y);
+  vec2 away = world - uGiant.xy;
+  vec2 p = vec2(away.x * cos(turned) - away.y * sin(turned), away.x * sin(turned) + away.y * cos(turned)) / uGiant.z * mix(vec2(1.12, 0.92), vec2(0.98, 1.08), uRise);
+  p.y -= 0.21 * uRise;
+  p.x *= 1.0 - 0.34 * uRise * smoothstep(0.02, 0.36, p.y) * smoothstep(0.34, 0.24, abs(p.x));
   if (dot(p, p) > 0.72) return 0.0;
   float d = abs(length(p - uGiantJoint[0]) - 0.058);
-  float body = min(bone(p, uGiantJoint[1], uGiantJoint[2]) - 0.075, 1.0);
+  float body = min(bone(p, uGiantJoint[1], uGiantJoint[2]) - mix(0.075, 0.052, uRise), 1.0);
   float limbs = min(min(bone(p, uGiantJoint[1], uGiantJoint[3]), bone(p, uGiantJoint[3], uGiantJoint[4])), min(bone(p, uGiantJoint[1], uGiantJoint[5]), bone(p, uGiantJoint[5], uGiantJoint[6])));
   float legs = min(min(bone(p, uGiantJoint[2], uGiantJoint[7]), bone(p, uGiantJoint[7], uGiantJoint[8])), min(bone(p, uGiantJoint[2], uGiantJoint[9]), bone(p, uGiantJoint[9], uGiantJoint[10])));
-  float solid = min(body, min(limbs - 0.032, legs - 0.040));
+  float solid = min(body, min(limbs - mix(0.032, 0.022, uRise), legs - mix(0.040, 0.030, uRise)));
   d = min(d, abs(solid));
-  float staves = min(bone(p, uGiantJoint[4] + vec2(-0.015, -0.42), uGiantJoint[4] + vec2(0.01, 0.40)), bone(p, uGiantJoint[6] + vec2(0.015, -0.42), uGiantJoint[6] + vec2(-0.01, 0.40)));
+  vec2 above = vec2(0.015, mix(0.42, 0.12, uRise)), under = vec2(0.01, mix(0.40, 0.66, uRise));
+  float staves = min(bone(p, uGiantJoint[4] - above, uGiantJoint[4] + under), bone(p, uGiantJoint[6] + vec2(above.x, -above.y), uGiantJoint[6] + vec2(-under.x, under.y)));
+  vec2 crownAt = p - uGiantJoint[0];
+  solid = min(solid, min(length(crownAt) - 0.052, bone(crownAt, vec2(-0.085, -0.045), vec2(0.085, -0.045)) - 0.012));
   d = min(d, staves);
   float w = 1.0 / uGiant.z;
-  return (1.0 - smoothstep(0.7 * w, (1.15 + uRise * 0.5) * w, d)) * uGiant.w;
+  return max(1.0 - smoothstep((0.7 + uRise * 0.55) * w, (1.15 + uRise * 0.75) * w, d), uRise * smoothstep(0.012, 0.0, solid)) * uGiant.w;
 }
 
 vec3 skin(int kind, vec2 q, float chroma, float need) {
@@ -139,7 +146,7 @@ void main() {
   vec3 floorWood = woodColour(far);
   floorWood *= mix(1.0, 0.8 + 0.4 * fine.g, close * 0.6) * skin(3, q, 0.4, step(0.01, wood));
 
-  vec3 pit = mix(vec3(0.440, 0.120, 0.066), vec3(0.560, 0.185, 0.105), smoothstep(0.3, 0.75, far.r));
+  vec3 pit = mix(vec3(0.400, 0.092, 0.050), vec3(0.500, 0.142, 0.080), smoothstep(0.3, 0.75, far.r));
   pit = mix(pit, vec3(0.270, 0.066, 0.040), smoothstep(0.10, 0.45, steep) * 0.7);
   float layer = vWorld.y * 0.62 + (mid.r - 0.5) * 0.9;
   layer = mix(layer, vWorld.y * 0.19 + (mid.r - 0.5) * 0.35, uRise);
@@ -153,7 +160,7 @@ void main() {
   float beds = texture2D(uNoise, vec2((q.x - q.y * 0.4) * 0.021, vWorld.y * 0.009 + q.y * 0.006)).r * 0.6 + texture2D(uNoise, vec2((q.x + q.y) * 0.07, vWorld.y * 0.028)).g * 0.4;
   vec3 crag = mix(vec3(0.200, 0.205, 0.225), vec3(0.440, 0.430, 0.415), smoothstep(0.32, 0.66, beds));
   crag *= (0.86 + 0.28 * mid.g);
-  float stony = rock * (1.0 - smoothstep(0.835, 0.885, n.y + torn * 0.30) * smoothstep(66.0, 54.0, vWorld.y + torn * 9.0) * 0.96) * mix(1.0, smoothstep(45.0, 51.0, vWorld.y + torn * 8.0), uRise);
+  float stony = rock * (1.0 - smoothstep(0.735, 0.815, n.y + torn * 0.42) * smoothstep(78.0, 60.0, vWorld.y + torn * 16.0) * 0.96) * mix(1.0, smoothstep(45.0, 51.0, vWorld.y + torn * 8.0), uRise);
   if (stony > 0.01 && handy > 0.01) crag *= mix(vec3(1.0), wallStuff(2, n, 0.8, 0.15), 0.9 * handy);
   crag = mix(crag, turf * 0.92, 1.0 - stony / max(rock, 0.001));
   
@@ -183,7 +190,10 @@ void main() {
     face = mix(face, vec3(0.36, 0.36, 0.38), seam * 0.62 * (1.0 - smoothstep(120.0, 500.0, dist) * 0.92));
     float weep = texture2D(uNoise, vec2((q.x - q.y) * 0.05, vWorld.y * 0.006)).g;
     face = mix(face, vec3(0.62, 0.60, 0.50), smoothstep(0.56, 0.78, weep) * mix(0.40, 0.16, uRise));
-    float sod = vWorld.y + torn * 4.5 + (weep - 0.5) * mix(4.0, 7.0, uRise);
+    float lobes = texture2D(uNoise, vec2((q.x - q.y) * 0.019, vWorld.y * 0.012 + 0.3)).r;
+    float cleft = smoothstep(0.50, 0.30, texture2D(uNoise, vec2((q.x - q.y) * 0.034 + 0.2, vWorld.y * 0.009)).g);
+    face *= mix(vec3(1.0), vec3(0.62, 0.68, 0.80), cleft * mix(0.45, 0.85, uRise));
+    float sod = vWorld.y + mix(torn * 4.5 + (weep - 0.5) * 4.0, (lobes - 0.42) * 15.0 + (small - 0.5) * 1.6, uRise);
     face *= 1.0 - 0.34 * smoothstep(31.6, 34.0, sod);
     face = mix(face, turf * 0.90, smoothstep(33.4, 34.2, sod));
   }
@@ -209,10 +219,11 @@ void main() {
     c = mix(c, laid, stone);
   }
   float roughCut = (mid.g - 0.5) * 0.05 + ((fine.g - 0.5) * 0.34 + (grit.g - 0.5) * 0.30) * close;
-  float track = smoothstep(mix(0.44, 0.24, uRise), mix(0.56, 0.36, uRise), ink.r + roughCut);
+  float lofty = smoothstep(15.0, 30.0, dist);
+  float track = smoothstep(mix(mix(0.44, 0.30, lofty), 0.24, uRise), mix(mix(0.56, 0.42, lofty), 0.36, uRise), ink.r + roughCut * (1.0 - 0.6 * lofty));
   float worn = smoothstep(0.10, 0.36, ink.r + roughCut);
   c = mix(c, mix(turf, vec3(0.56, 0.52, 0.38), 0.5), worn * 0.8 * (1.0 - cliff));
-  float crown = smoothstep(0.872, 0.900, ink.r + (fine.g - 0.5) * 0.030 + (grit.g - 0.5) * 0.030) * close;
+  float crown = smoothstep(0.872, 0.900, ink.r + (fine.g - 0.5) * 0.030 + (grit.g - 0.5) * 0.030) * close * (1.0 - lofty);
   float wheel = smoothstep(0.82, 0.845, ink.r) * (1.0 - smoothstep(0.858, 0.88, ink.r)) * close;
   vec3 way = mix(vec3(0.755, 0.738, 0.690), vec3(0.670, 0.645, 0.590), smoothstep(0.35, 0.7, far.r));
   float near = 1.0 - smoothstep(5.0, 34.0, dist);
@@ -223,6 +234,7 @@ void main() {
   way *= 1.0 - 0.13 * wheel;
   way = mix(way, vec3(0.80, 0.78, 0.73), smoothstep(0.62, 0.72, pebble * 0.5 + flint * 0.5) * near * (0.8 - 0.4 * uReal));
   way = mix(way, way * vec3(0.74, 0.70, 0.62), smoothstep(0.60, 0.78, ink.r) * (1.0 - smoothstep(0.80, 0.92, ink.r)) * close * 0.35);
+  way = mix(way, vec3(0.900, 0.845, 0.735) * (0.92 + 0.16 * fine.g), lofty * 0.8);
   way = mix(way, turf, crown * 0.94);
   c = mix(c, way, track);
   c = mix(c, turf * 1.12, smoothstep(0.12, 0.34, ink.b) * 0.8 * (1.0 - track));
@@ -265,6 +277,7 @@ void main() {
     ao *= mix(1.0, clamp(0.72 + grown.z * 1.3, 0.45, 1.12), hold * flatly);
   }
   if (uReal > 0.0 && handy > 0.01 && max(cliff, stony) > 0.02) bump += wallRelief(2, n, cliff > stony ? 0.62 : 0.8) * 1.1 * max(cliff, stony) * handy;
+  c *= 1.0 + vec3(1.75, 1.55, 1.10) * smoothstep(0.40, -0.08, dot(n, uSun)) * (1.0 - cliff) * (1.0 - rock) * (1.0 - track);
   n = normalize(n + bump);
   gl_FragColor = finish(light(c, n, ao, 0.18, 0.0));
 }`
@@ -314,7 +327,7 @@ export const createGround = (land: Land, air: Air, ink: THREE.Texture, giant: Gi
     field[cell + 1] = pack(terrain === 'grain' ? smooth(5, 7, depth) : 0)
     field[cell + 2] = pack(terrain === 'lumber' ? k : 0)
     field[cell + 3] = pack(hush * (terrain === 'desert' ? 1 + k : terrain === 'wool' ? 1 : terrain === 'ore' ? flat : 1 - k))
-    kinds.push(terrain === 'grain' ? k : 0, terrain === 'lumber' ? k : 0, terrain === 'brick' ? k : 0, terrain === 'ore' ? k : 0)
+    kinds.push(terrain === 'grain' ? k : 0, terrain === 'lumber' ? k : 0, terrain === 'brick' ? smooth(13, 18, depth + wobble * 0.8) : 0, terrain === 'ore' ? k : 0)
     more.push(terrain === 'desert' ? k : 0, 1 - smooth(5, 12, depth + wobble * 0.4), smooth(-4, -9, depth) * (1 - smooth(0.1, 0.6, land.coveAt(x, z).strength)), smooth(0.3, 0.8, land.coveAt(x, z).strength) * smooth(-4, -9, depth))
   }
   for (let j = 0; j < count - 1; j += 1) for (let i = 0; i < count - 1; i += 1) {
