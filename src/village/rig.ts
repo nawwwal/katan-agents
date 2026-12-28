@@ -269,7 +269,7 @@ export const createRig = (air: Air, tilt: { sin: number; cos: number }, px: numb
       if (name === 'good') {
         const resource = el.dataset.good as Resource
         const amount = Number(el.dataset.count ?? 1)
-        const base = up(box.bottom - (resource === 'lumber' ? 15 : 6))
+        const base = up(box.bottom - (resource === 'lumber' ? 15 : 6) - (amount ? 9 : 0))
         const unit = Math.min(box.width / 2.1, box.height / 1.75) / px
         const wish = amount ? 1 : 0.70
         state.lift += (wish + (hot ? 0.10 : 0) - (down ? 0.12 : 0) - state.lift) * (1 - Math.exp(-dt * 16))

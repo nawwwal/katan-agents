@@ -384,7 +384,7 @@ export default function App() {
       pendingAction={pendingAction}
       error={hudError}
       onDialog={setDialog}
-      onPlacementMode={setPlacementMode}
+      onPlacementMode={(mode) => { setPendingAction(undefined); setPlacementMode(mode) }}
       onAction={act}
       onConfirmAction={confirmPendingAction}
       onCancelAction={() => {
