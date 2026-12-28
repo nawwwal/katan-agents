@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { DAYLIGHT, vector } from './daylight'
 import type { Air } from './light'
+import { DRAWN, FLAG, SLIP } from './drawn'
 
 const NEAR_SLICE = 0.1
 
@@ -225,6 +226,78 @@ void main() {
   oPicture = vec4(c + (ign(gl_FragCoord.xy) - 0.5) / 255.0, 1.0);
 }`
 
+const DRAW = `${FLAG}
+${HEAD}${SEEN}
+out vec4 oPicture;
+uniform sampler2D uScene;
+uniform sampler2D uNoise;
+uniform vec2 uSize;
+uniform float uPixel;
+uniform float uTruckPixel;
+uniform float uLine;
+uniform float uSlip;
+uniform float uDot;
+uniform mat4 uStand;
+uniform vec3 uHaze;
+uniform float uClear;
+float near1(vec2 at) {
+  float d = texture(uDepth, at).r;
+  return d >= 0.999999 ? 0.0 : -1.0 / seen(at, d).z;
+}
+void main() {
+  float d = texture(uDepth, vAt).r;
+  bool sky = d >= 0.999999, truck = d < ${NEAR_SLICE.toFixed(3)};
+  vec4 here = texture(uScene, vAt);
+  vec3 c = here.rgb;
+  vec2 px = 1.0 / uSize;
+  float grain = uDot / 5.2;
+  vec2 out1 = (vAt - vec2(0.5, 0.52)) * vec2(1.0, 0.8);
+  if (!truck && uSlip > 0.0) {
+    float push = uSlip * grain * (0.35 + 6.5 * smoothstep(0.06, 0.62, length(out1))) * here.a;
+    vec2 o = vec2(0.94, -0.34) * push * px;
+    if (texture(uDepth, vAt + o).r >= ${NEAR_SLICE.toFixed(3)} && texture(uDepth, vAt - o).r >= ${NEAR_SLICE.toFixed(3)}) {
+      vec4 one = texture(uScene, vAt + o), two = texture(uScene, vAt - o);
+      if (one.a > 0.5) c.r = one.r;
+      if (two.a > 0.5) { c.g = mix(c.g, two.g, 0.85); c.b = mix(c.b, two.b, 0.5); }
+    }
+  }
+  vec3 p = seen(vAt, d);
+  float z = sky ? 1e5 : -p.z;
+  if (!sky || LOUD == 0) c *= 0.42;
+  if (!sky) {
+    if (!truck) {
+      float away = max(length(p) - uClear, 0.0);
+      c = mix(LOUD == 1 ? vec3(0.62, 0.20, 0.34) : vec3(0.46, 0.27, 0.27), c, exp(-min(away * (uHaze.x + uHaze.z) * 0.8, 1.2)));
+    }
+  }
+  float most = max(c.r, max(c.g, c.b));
+  if (most > 0.72) c *= (0.72 + 0.28 * (1.0 - exp(-(most - 0.72) / 0.28))) / most;
+  float l = bright(c);
+  c = max(mix(vec3(l), c, sky ? 1.0 : 1.16), 0.0);
+  if (uLine > 0.0) {
+    vec2 hand = texture(uNoise, gl_FragCoord.xy / (uDot * 46.0)).rg - 0.5;
+    vec2 at = vAt + hand * px * grain * 2.4;
+    float shade = 1.0 - smoothstep(0.05, 0.30, l);
+    float close = truck ? 0.72 : 1.0 - smoothstep(5.0, 70.0, z);
+    float r = uLine * grain * mix(0.55, 1.25, close) * mix(0.72, 1.25, shade);
+    vec2 s = max(r, 0.75) * px;
+    float w = near1(at), e = near1(at + vec2(s.x, 0.0)), f = near1(at - vec2(s.x, 0.0)), g = near1(at + vec2(0.0, s.y)), h = near1(at - vec2(0.0, s.y));
+    float a1 = near1(at + s), a2 = near1(at - s);
+    float top = max(max(w, max(a1, a2)), max(max(e, f), max(g, h)));
+    float jump = max(abs(e + f - 2.0 * w), max(abs(g + h - 2.0 * w), abs(a1 + a2 - 2.0 * w))) / max(top, 1e-6);
+    float fold = jump / ((truck ? uTruckPixel : uPixel) * max(r, 0.75));
+    float rim = smoothstep(0.022, 0.060, jump);
+    float crease = smoothstep(0.75, 1.5, fold) * mix(0.55, 0.85, shade) * smoothstep(160.0, 40.0, truck ? 0.0 : 1.0 / max(top, 1e-6));
+    float broken = mix(1.0, smoothstep(0.36, 0.46, texture(uNoise, gl_FragCoord.yx / (uDot * 30.0)).g), 0.75 * (1.0 - shade));
+    float ink = max(rim, crease * broken) * min(1.0, uLine * 1.4) * mix(1.0, 0.42, truck ? 0.0 : smoothstep(120.0, 620.0, 1.0 / max(top, 1e-6)));
+    ink *= mix(0.3, 1.0, here.a);
+    c = mix(c, c * 0.10 + vec3(0.016, 0.006, 0.030), clamp(ink, 0.0, 1.0));
+  }
+  c = clamp(c, 0.0, 1.0);
+  c = mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
+  oPicture = vec4(c, 1.0);
+}`
+
 type Uniforms = Record<string, THREE.IUniform>
 
 const pass = <U extends Uniforms>(fragmentShader: string, uniforms: U) => {
@@ -259,7 +332,7 @@ export const createPicture = (renderer: THREE.WebGLRenderer, air: Air, finish: F
   const scene = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, samples: finish.samples, depthTexture: depth, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter })
   const shade = [0, 1].map(() => new THREE.WebGLRenderTarget(2, 2, { ...half, format: THREE.RGFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }))
   const downs = Array.from({ length: finish.levels }, () => new THREE.WebGLRenderTarget(2, 2, half))
-  const ups = Array.from({ length: finish.levels - 1 }, () => new THREE.WebGLRenderTarget(2, 2, half))
+  const ups = Array.from({ length: Math.max(0, finish.levels - 1) }, () => new THREE.WebGLRenderTarget(2, 2, half))
   const shaft = new THREE.WebGLRenderTarget(2, 2, { ...half, format: THREE.RedFormat })
   const white = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1)
   const black = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1)
@@ -282,6 +355,11 @@ export const createPicture = (renderer: THREE.WebGLRenderer, air: Air, finish: F
     uShaftTint: { value: vector(day.shaft.colour) }, uShaftGain: { value: 0 }, uCurve: { value: new THREE.Vector4(day.grade.contrast, day.grade.shoulder, b, day.grade.brightest) },
     uExposure: air.uExposure, uSaturation: { value: day.grade.saturation }, uCrisp: { value: new THREE.Vector2(day.grade.crisp, day.grade.body) },
     uCool: { value: vector(day.grade.cool) }, uWarm: { value: vector(day.grade.warm) }, uCorners: { value: day.grade.corners },
+  })
+
+  const draw = pass(DRAW, {
+    uDepth: { value: depth }, uBack: back, uScene: { value: scene.texture }, uNoise: air.uNoise, uSize: { value: size }, uPixel: { value: 1 }, uTruckPixel: { value: 1 }, uLine: air.uLine, uSlip: { value: SLIP }, uDot: air.uDot,
+    uStand: { value: new THREE.Matrix4() }, uHaze: { value: new THREE.Vector3(day.haze.near, day.haze.falloff, day.haze.far) }, uClear: air.uClear,
   })
 
   const triangle = new THREE.BufferGeometry()
@@ -318,6 +396,14 @@ export const createPicture = (renderer: THREE.WebGLRenderer, air: Air, finish: F
     renderer.shadowMap.needsUpdate = false
     back.value[0].copy(truck.inverse)
     back.value[1].copy(camera.projectionMatrixInverse)
+    if (DRAWN) {
+      draw.uniforms.uPixel.value = 2 / (camera.projectionMatrix.elements[5] * size.y)
+      draw.uniforms.uTruckPixel.value = 1 / (truck.side * size.y)
+      lay(draw, null)
+      renderer.shadowMap.autoUpdate = auto
+      renderer.shadowMap.needsUpdate = wanted
+      return
+    }
     if (finish.contact) {
       texel(contact.uniforms.uTexel.value, scene)
       contact.uniforms.uScale.value.set(size.y / size.x, camera.projectionMatrix.elements[5] * 0.5)
@@ -371,7 +457,7 @@ export const createPicture = (renderer: THREE.WebGLRenderer, air: Air, finish: F
     look: { contact: contact.uniforms, print: print.uniforms },
     dispose: () => {
       for (const target of [scene, ...shade, ...downs, ...ups, shaft]) target.dispose()
-      for (const material of [contact, smooth, down, up, shafts, print]) material.dispose()
+      for (const material of [contact, smooth, down, up, shafts, print, draw]) material.dispose()
       depth.dispose(); white.dispose(); black.dispose(); triangle.dispose()
     },
   }

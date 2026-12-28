@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import type { PlayerColor } from '../game/types'
 import { paint, type Air } from './light'
+import { DRAWN, swatch } from './drawn'
 import { barn, church, hall, longCottage, smallCottage, VARIANTS } from './masonry'
 import book from './scans.json'
 import { SHELF } from './scans'
@@ -110,11 +111,31 @@ const mean = (name: 'thatch' | 'plaster' | 'flint') => book.surfaces[name].meanA
 const luma = ([r, g, b]: number[]) => (r * 0.2126 + g * 0.7152 + b * 0.0722).toFixed(4)
 const metres = (name: 'thatch' | 'plaster' | 'flint') => book.surfaces[name].sizeMetres.toFixed(3)
 
+const STONES = `
+vec3 drawnStones(vec2 q, vec3 tone) {
+  vec2 p = q * vec2(2.7, 3.4);
+  vec2 i = floor(p);
+  float one = 9.0, two = 9.0, id = 0.0;
+  for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) {
+    vec2 g = i + vec2(x, y);
+    vec2 h = fract(sin(vec2(dot(g, vec2(127.1, 311.7)), dot(g, vec2(269.5, 183.3)))) * 43758.5453);
+    float d = length(g + 0.15 + h * 0.7 - p);
+    if (d < one) { two = one; one = d; id = h.x; } else two = min(two, d);
+  }
+  float far = smoothstep(40.0, 110.0, length(cameraPosition - vWorld));
+  float gap = 1.0 - cutAt(0.09, two - one);
+  return mix(tone * (0.72 + 0.50 * id), tone * mix(0.55, 0.10, clamp(uLine, 0.0, 1.0)), gap * (1.0 - far));
+}
+`
+
 export const RUBBLE = `
-uniform sampler2D uFlint;
+${STONES}uniform sampler2D uFlint;
 uniform sampler2D uFlintN;
 uniform float uScan;
 vec3 rubble(vec2 q, inout vec3 n) {
+#if DRAWN
+  return drawnStones(q, vec3(0.560, 0.530, 0.500));
+#endif
   vec2 uv = q / ${metres('flint')};
   vec3 stone = texture2D(uFlint, uv).rgb / vec3(${mean('flint').join(', ')});
   float near = uScan * (1.0 - smoothstep(60.0, 180.0, length(cameraPosition - vWorld)) * 0.7);
@@ -125,7 +146,7 @@ vec3 rubble(vec2 q, inout vec3 n) {
 }`
 
 const HOME_FRAGMENT = `
-uniform sampler2D uThatch;
+${STONES}uniform sampler2D uThatch;
 uniform sampler2D uThatchN;
 uniform sampler2D uPlaster;
 uniform sampler2D uPlasterN;
@@ -231,6 +252,12 @@ void main() {
     c *= mix(1.0, 0.88 + 0.24 * straw, close * (1.0 - detail * 0.6));
     c *= mix(1.0, clamp(1.0 + (reed - 1.0) * 1.15, 0.35, 1.8), 0.9 * detail);
     c *= 1.0 - 0.025 * close * smoothstep(0.6, 1.0, fract(vCoord.y * 1.6 + fine.r * 0.7));
+#if DRAWN
+    float reeds = texture2D(uNoise, vec2(q.x * 2.6, q.y * 0.26)).g;
+    float wisps = texture2D(uNoise, vec2(q.x * 0.9 + 0.4, q.y * 0.12)).r;
+    c = mix(vec3(0.430, 0.235, 0.075), vec3(0.560, 0.340, 0.110), cutAt(0.52, wisps));
+    c *= 1.0 - 0.72 * cutAt(0.60, reeds) * (1.0 - smoothstep(60.0, 180.0, dist) * 0.7);
+#endif
     c *= mix(0.48, 1.0, smoothstep(0.3, 0.95, vAo));
 #ifndef PHONE
     relief = (texture2D(uThatchN, uv).rg * 2.0 - 1.0) * 0.8 * detail;
@@ -244,6 +271,9 @@ void main() {
     c *= mix(vec3(1.0), vec3(0.80, 0.82, 0.72), (1.0 - smoothstep(0.02, 0.3, vLocal.y)) * 0.6);
 #ifndef PHONE
     relief = (texture2D(uFlintN, q / ${metres('flint')}).rg * 2.0 - 1.0) * 1.1 * detail;
+#endif
+#if DRAWN
+    c = drawnStones(q, vec3(0.640, 0.600, 0.560));
 #endif
     bump = (fine - 0.5) * 0.1;
   } else if (part == 2) {
@@ -419,6 +449,7 @@ const loadScans = () => {
       const uniform: THREE.IUniform = { value: null }
       uniforms[normal ? `${key}N` : key] = uniform
       if (typeof document === 'undefined') continue
+      if (DRAWN) { uniform.value = swatch(mean(name), normal); textures.push(uniform.value); pending = 1; continue }
       pending += 1
       const texture = new THREE.TextureLoader().load(`${SHELF()}surface-${name}${normal ? '-n' : ''}.webp`, () => { pending -= 1 })
       texture.wrapS = texture.wrapT = THREE.RepeatWrapping

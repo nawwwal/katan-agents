@@ -139,6 +139,10 @@ void main() {
   float wave = texture2D(uNoise, q * 0.009 - uWind.xy * uTime * 0.07).r;
   vec3 corn = cornColour(q, wave);
   corn *= 1.0 + drill * 0.05 * (1.0 - smoothstep(160.0, 900.0, dist));
+#if DRAWN
+  corn *= 1.0 - 0.30 * cutAt(0.55, sin((q.x * 0.94 + q.y * 0.34) * 2.1 + mid.r * 5.0) * 0.5 + 0.5) * step(0.40, texture2D(uNoise, q * vec2(0.09, 0.05)).g) * (1.0 - smoothstep(150.0, 420.0, dist));
+  turf *= 1.0 - 0.34 * cutAt(0.62, texture2D(uNoise, vec2(q.x * 0.62, q.y * 0.20)).g) * (1.0 - smoothstep(40.0, 260.0, dist));
+#endif
   corn *= skin(3, q * 0.7, 0.2, step(0.01, grain));
   float straw = 1.0 - smoothstep(40.0, 260.0, dist);
   if (straw > 0.0) corn *= 1.0 + (texture2D(uNoise, vec2(q.x * 0.94 + q.y * 0.34, q.x * -0.34 + q.y * 0.94) * vec2(0.42, 0.11)).g - 0.5) * 0.55 * straw;
@@ -236,6 +240,13 @@ void main() {
   way = mix(way, way * vec3(0.74, 0.70, 0.62), smoothstep(0.60, 0.78, ink.r) * (1.0 - smoothstep(0.80, 0.92, ink.r)) * close * 0.35);
   way = mix(way, vec3(0.900, 0.845, 0.735) * (0.92 + 0.16 * fine.g), lofty * 0.8);
   way = mix(way, turf, crown * 0.94);
+#if DRAWN
+  float sweep1 = texture2D(uNoise, vec2(q.x * 0.34 + q.y * 0.10, q.y * 0.075 - q.x * 0.02)).g;
+  float sweep2 = texture2D(uNoise, vec2(q.x * 0.11 + 0.4, q.y * 0.52)).r;
+  way = mix(vec3(0.800, 0.720, 0.630), vec3(0.690, 0.585, 0.510), cutAt(0.57, sweep1));
+  way = mix(way, vec3(0.880, 0.815, 0.720), cutAt(0.64, sweep2) * (1.0 - smoothstep(30.0, 90.0, dist)));
+  way = mix(way, turf, crown * 0.94);
+#endif
   c = mix(c, way, track);
   c = mix(c, turf * 1.12, smoothstep(0.12, 0.34, ink.b) * 0.8 * (1.0 - track));
 
@@ -279,7 +290,11 @@ void main() {
   if (uReal > 0.0 && handy > 0.01 && max(cliff, stony) > 0.02) bump += wallRelief(2, n, cliff > stony ? 0.62 : 0.8) * 1.1 * max(cliff, stony) * handy;
   c *= 1.0 + vec3(0.55, 0.65, 0.95) * smoothstep(0.10, -0.30, dot(n, uSun)) * (1.0 - cliff) * (1.0 - rock) * (1.0 - track);
   n = normalize(n + bump);
+  gPlain = max(cut, old);
   gl_FragColor = finish(light(c, n, ao, 0.18, 0.0) * mix(vec3(1.0), vec3(1.45, 1.50, 1.62), cut * uRise));
+#if DRAWN
+  gl_FragColor.a = 1.0 - max(cut, old);
+#endif
 }`
 
 export const createGround = (land: Land, air: Air, ink: THREE.Texture, giant: Giant, step: number, scans: Scans) => {

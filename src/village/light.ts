@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { colour, DAYLIGHT, vector } from './daylight'
+import { DRAW_LIGHT, FLAG, LINE } from './drawn'
 
 const NOISE_SIZE = 256
 
@@ -92,6 +93,8 @@ export const createAir = () => ({
   uGlobe: { value: 1 / 30000 },
   uDip: { value: 0 },
   uClouds: { value: null as THREE.Texture | null },
+  uLine: { value: LINE },
+  uDot: { value: 9 },
 })
 
 export const AIR_VERTEX = `
@@ -115,6 +118,7 @@ vec3 gust(vec3 world) {
 `
 
 export const AIR_FRAGMENT = `
+${FLAG}
 precision highp float;
 #include <packing>
 #define TAU 6.28318531
@@ -197,6 +201,7 @@ vec3 airGlow(vec3 rd) {
 
 float lum1(vec3 x) { return dot(x, vec3(0.2126, 0.7152, 0.0722)); }
 
+${DRAW_LIGHT}
 vec3 light(vec3 albedo, vec3 n, float ao, float soft, float through) {
   albedo = mix(albedo, vec3(0.50, 0.49, 0.47), uClay);
   vec3 v = normalize(cameraPosition - vWorld);
@@ -204,6 +209,9 @@ vec3 light(vec3 albedo, vec3 n, float ao, float soft, float through) {
   float dark = gloom(vWorld);
   float sunny = max(cloudShade(vWorld) * (1.0 - 0.62 * uHush), poolLight(vWorld)) * (1.0 - mix(0.40, 0.72, uRise) * dark);
   ao *= 1.0 - 0.30 * dark;
+#if DRAWN
+  return drawnLight(albedo, n, ao, soft, through, shadow, sunny);
+#endif
   float ndl = dot(n, uSun);
   float wrap = clamp((ndl + soft) / ((1.0 + soft) * (1.0 + soft)), 0.0, 1.0);
   float direct = pow(wrap, 0.72) * shadow * sunny;

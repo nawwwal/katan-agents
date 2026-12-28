@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { paint, type Air } from './light'
 import type { Plant } from './plants'
 import { TREES, type Scans } from './scans'
+import { DRAWN } from './drawn'
 
 const FIRS = [3, 5, 4, 5]
 const BROAD = [0, 2, 1, 0]
@@ -265,7 +266,7 @@ export const createGrove = (air: Air, scans: Scans, phone: boolean) => {
     focus: (eye: THREE.Vector3, d: number) => {
       if (!scans.ready.trees) return
       cards.visible = true
-      if (!phone && d < 200 && !asked) void fetchNear().catch(() => undefined)
+      if (!phone && !DRAWN && d < 200 && !asked) void fetchNear().catch(() => undefined)
       const reach = d > 130 || !close.size ? 0 : 46
       if (seen.reach === reach && (reach === 0 || Math.hypot(eye.x - seen.x, eye.z - seen.z) < 6)) return
       Object.assign(seen, { x: eye.x, z: eye.z, reach })

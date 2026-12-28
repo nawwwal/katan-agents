@@ -164,7 +164,11 @@ void main() {
     ink = vec4(mix(vec3(0.94, 0.92, 0.85), ink.rgb, ink.a), 1.0);
   }
   if (ink.a < 0.4) discard;
+  gPlain = 1.0;
   gl_FragColor = finish(light(ink.rgb * (vSail > 0.5 ? 0.8 : 1.0), normalize(vNormalW), 1.0, 0.5, vSail * 0.4));
+#if DRAWN
+  gl_FragColor.a = 0.0;
+#endif
 }`
 
 export type Sign = { x: number; y: number; z: number; yaw: number; width: number; height: number; cell: number; swell: number; shift: [number, number, number]; seed: number }

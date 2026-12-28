@@ -27,6 +27,13 @@ void main() {
   if (c.a < 0.45) discard;
   vec3 n = normalize(vNormalW);
   float open = castShadow(vWorld, n);
+#if DRAWN
+  vec3 flat1 = flatten(c.rgb, 9.0);
+  float sunlit = cutAt(0.5, open);
+  float dusk = 1.0 - cutAt(0.24, dot(c.rgb, vec3(0.3, 0.6, 0.1)));
+  gl_FragColor = vec4(flat1 * mix(vec3(1.05, 0.85, 1.55), vec3(2.55, 2.20, 1.85), sunlit) * (1.0 - 0.18 * min(DOTS, 2.0) * dusk * dots(gl_FragCoord.xy, 0.25)), 1.0);
+  return;
+#endif
   gl_FragColor = vec4(c.rgb * (uSunCol * 0.36 * mix(0.35, 1.0, open) + uSkyCol * 0.42), 1.0);
 }`
 

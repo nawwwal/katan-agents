@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { DRAWN } from './drawn'
 import type { GameAction, GameDisplayState } from '../game/types'
 import type { GamePresentation } from '../game/useGame'
 import { before, clearance, inView, landing, settle } from './corners'
@@ -66,7 +67,7 @@ const tierFor = (): Tier => {
   const touch = matchMedia('(pointer: coarse)').matches
   return touch
     ? { name: 'phone', step: 3.2, shadow: 1024, ratio: 1.5, finish: { samples: 4, contact: false, levels: 4 } }
-    : { name: 'desk', step: 2.05, shadow: 4096, ratio: 2, finish: { samples: 4, contact: true, levels: 6 } }
+    : { name: 'desk', step: 2.05, shadow: DRAWN ? 2048 : 4096, ratio: 2, finish: { samples: 4, contact: !DRAWN, levels: DRAWN ? 0 : 6 } }
 }
 
 type Terrain = { land: Land; group: THREE.Group; heightAt: (x: number, z: number) => number; dispose: () => void }
@@ -348,6 +349,7 @@ export const createWorld = (host: HTMLElement) => {
     width = Math.max(1, Math.round(box.width))
     height = Math.max(1, Math.round(box.height))
     ratio = Math.min(devicePixelRatio, tier.ratio, Math.sqrt((tier.name === 'phone' ? 1_500_000 : 5_200_000) / (width * height))) * easing
+    air.uDot.value = Math.max(4, 5.2 * ratio)
     renderer.setPixelRatio(ratio)
     renderer.setSize(width, height, false)
     picture.fit(width * ratio, height * ratio)
@@ -460,7 +462,7 @@ export const createWorld = (host: HTMLElement) => {
     if (open) return
     const { trees, surfaces, sprays } = scans.ready
     const done = Boolean(terrain && told) && trees && ((surfaces && sprays) || performance.now() - born > 6000) && sky.cloudy.value > 0.98
-    scans.surfaces.uReal.value = surfaces ? 1 : 0
+    scans.surfaces.uReal.value = surfaces && !DRAWN ? 1 : 0
     steady = done && dt < 0.12 ? steady + 1 : 0
     if (steady < 6 && performance.now() - born < 14000) return
     open = true

@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import book from './scans.json'
+import { DRAWN, drawTrees } from './drawn'
 
 export const SURFACES = ['turf', 'path', 'chalk', 'soil', 'shore'] as const
 type Surface = (typeof SURFACES)[number]
@@ -103,9 +104,19 @@ export const createScans = (renderer: THREE.WebGLRenderer, phone: boolean) => {
     start: () => {
       if (started) return
       started = true
+      if (DRAWN) {
+        const sheet = drawTrees(TREES)
+        trees.uTrees.value = sheet.colour
+        trees.uTreesN.value = sheet.facing
+        trees.uTreeMean.value.forEach((mean) => mean.copy(sheet.mean))
+        held.push(sheet.colour, sheet.facing)
+        Object.assign(ready, { trees: true, sprays: true, surfaces: true })
+        return
+      }
       void loadTrees().then(loadSurfaces).then(loadSprays).catch(() => undefined)
     },
     step: (dt: number) => {
+      if (DRAWN) return
       if (ready.surfaces) uniforms.uReal.value = Math.min(1, uniforms.uReal.value + dt * 1.4)
       if (ready.sprays) sprays.uSprayed.value = 1
     },
