@@ -295,7 +295,7 @@ const hedgerow = (name: string, lean: boolean) => {
     shape.positions.push(side * (lean ? 0.44 : 0.38), y, x)
     shape.normals.push(side, 0.12, 0)
     shape.uvs.push(x, y)
-    shape.info.push(3, lean ? (y > 0 ? 0.86 : 0.5) : 0.52, 0)
+    shape.info.push(3, lean ? (y > 0 ? 0.86 : 0.5) : 0.30, 0)
   }
   shape.indices.push(from, from + 1, from + 2, from, from + 2, from + 3, from + 4, from + 5, from + 6, from + 4, from + 6, from + 7)
   if (!lean) pebbles(shape, random, half)
@@ -405,13 +405,15 @@ void main() {
     ao = 0.55;
   } else if (vInfo.x > 2.5) {
     float chalky = texture2D(uNoise, vWorld.xz * 0.6 + vWorld.y * 0.9).g;
-    c = mix(vec3(0.46, 0.45, 0.41), vec3(0.74, 0.73, 0.68), clamp((vInfo.y - 0.6) * 1.6 + (chalky - 0.5) * 0.8, 0.0, 1.0));
+    c = mix(vec3(0.30, 0.30, 0.28), vec3(0.70, 0.685, 0.63), clamp((vInfo.y - 0.45) * 1.5 + (chalky - 0.5) * 0.8, 0.0, 1.0));
+    float lichen = texture2D(uNoise, vWorld.xz * 0.9 + vWorld.y * 1.7 + 0.4).b;
+    c = mix(c, vec3(0.34, 0.38, 0.20), smoothstep(0.54, 0.70, lichen) * 0.55);
     ao = min(vInfo.y, 1.0) * mix(0.62, 1.0, smoothstep(-0.8, 0.5, n.y));
     if (dot(vBloom, vec3(1.0)) > 0.02) c = mix(c, vBloom, uRise * 0.5);
   } else {
     float tint = vLook.y;
     vec3 deep = vLook.z < 0.5 ? vec3(0.026, 0.062, 0.030) : vec3(0.050, 0.108, 0.026);
-    vec3 crisp = vLook.z < 0.5 ? vec3(0.088, 0.165, 0.058) : vec3(0.225, 0.340, 0.078);
+    vec3 crisp = vLook.z < 0.5 ? vec3(0.088, 0.165, 0.058) : mix(vec3(0.225, 0.340, 0.078), vec3(0.120, 0.225, 0.062), step(0.5, vLook.w));
     bool blooming = dot(vBloom, vec3(1.0)) > 0.02;
     float clump = texture2D(uNoise, vWorld.xz * 0.11 + vWorld.y * 0.07).r;
     if (vInfo.x > 1.5) {
@@ -419,6 +421,10 @@ void main() {
       float dapple = texture2D(uNoise, vWorld.xz * 0.34 + vWorld.y * 0.29).g;
       c = mix(deep, crisp, clamp(vInfo.y * 0.25 + h * 0.42 + (tint - 0.5) * 0.45 + (clump - 0.5) * 0.4 + (dapple - 0.5) * 0.9, 0.0, 1.0));
       if (blooming) c = mix(c, vBloom * 0.95, smoothstep(0.50, 0.58, texture2D(uNoise, vWorld.xz * 0.9 + vWorld.y * 0.7).g) * 0.9 * smoothstep(0.24, 0.29, vInfo.y));
+      vec2 face = abs(n.y) > 0.62 ? vWorld.xz : abs(n.x) > abs(n.z) ? vWorld.zy : vWorld.xy;
+      vec2 wrap = face * 1.9;
+      vec4 twig = textureGrad(uLeaf, vec2(0.02, 0.52) + fract(wrap) * 0.46, dFdx(wrap) * 0.46, dFdy(wrap) * 0.46);
+      c = mix(deep * 0.45, c * (0.62 + 0.62 * twig.g), smoothstep(0.3, 0.6, twig.r));
       ao = (0.42 + 0.52 * h) * (0.78 + 0.44 * dapple);
       n = normalize(n + vec3(dapple - 0.5, 0.0, clump - 0.5) * 0.9);
       through = 0.4;

@@ -90,7 +90,7 @@ export const plantOut = (land: Land, heightAt: HeightAt, ink: Ink, game: Pick<Ga
     for (const { side, verge, gate, number } of lane.sides) {
       const gated = (along: number, half = 2) => Math.abs(along - gate) < half
       if (color) {
-        for (let along = ends[0]; along < lane.length - ends[1]; along += 1.92) {
+        for (let along = ends[0]; along < lane.length - ends[1]; along += 1.72) {
           if (gated(along) && verge !== 'cliff') continue
           const { x, z, yaw } = lane.at(along, (2.52 + Math.sin(along * 0.31 + side * 2 + lane.angle * 9) * 0.24) * side)
           if (heightAt(x, z) < 8 || clearance(homes, x, z) < 0.7) continue

@@ -7,7 +7,7 @@ export const desert: Block = {
   dress: (sow, variant) => {
     if (variant === 1) for (let stone = 0; stone < 9; stone += 1) {
       const angle = (stone / 9) * Math.PI * 2
-      sow.prop('stone', 0.52 + Math.cos(angle) * 0.09, -0.40 + Math.sin(angle) * 0.09, -angle, 2.6 + sow.roll())
+      sow.prop('stone', 0.52 + Math.cos(angle) * 0.09, -0.40 + Math.sin(angle) * 0.09, -angle, 1.5 + sow.roll() * 0.8)
     }
     sow.prop('bench', -0.5, -0.36, 0.5)
     sow.scatter(6, 5, 16, (u, v) => { sow.tree(u, v, 0.4 + sow.roll() * 0.4) })

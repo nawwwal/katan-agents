@@ -36,10 +36,10 @@ export const WASH: Record<PlayerColor, [number, number, number]> = {
 }
 
 const LIME: Record<PlayerColor, [number, number, number]> = {
-  coral: [0.555, 0.225, 0.170],
-  blue: [0.150, 0.270, 0.445],
-  amber: [0.640, 0.430, 0.170],
-  ivory: [0.800, 0.760, 0.650],
+  coral: [0.760, 0.330, 0.245],
+  blue: [0.225, 0.370, 0.560],
+  amber: [0.800, 0.565, 0.235],
+  ivory: [0.840, 0.805, 0.710],
 }
 
 export const TRIM: Record<PlayerColor, [number, number, number]> = {
@@ -197,7 +197,7 @@ void main() {
     float reed = lum(mix(texture2D(uThatch, uv).rgb, texture2D(uThatch, uv * vec2(0.77, 0.61) + vec2(0.31, 0.47)).rgb, 0.45)) / ${luma(mean('thatch'))};
     float strand = texture2D(uNoise, vec2(q.x * 1.3, q.y * 0.07)).g;
     float straw = texture2D(uNoise, vec2(q.x * 5.1, q.y * 0.22)).g;
-    c = mix(vec3(0.455, 0.305, 0.140), vec3(0.350, 0.245, 0.135), smoothstep(0.3, 0.7, broad.r * 0.6 + fract(vSeed * 7.7) * 0.4));
+    c = mix(vec3(0.400, 0.300, 0.175), vec3(0.310, 0.240, 0.155), smoothstep(0.3, 0.7, broad.r * 0.6 + fract(vSeed * 7.7) * 0.4));
     if (part == 12) c = mix(c, vec3(lum(c)), 0.12) * 1.17;
     c *= 0.92 + 0.16 * strand;
     c *= mix(1.0, 0.88 + 0.24 * straw, close * (1.0 - detail * 0.6));

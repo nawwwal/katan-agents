@@ -60,7 +60,7 @@ export type Air = ReturnType<typeof createAir>
 
 export const createAir = () => ({
   uTime: { value: 0 },
-  uSun: { value: new THREE.Vector3(-0.76, 0.56, 0.20).normalize() },
+  uSun: { value: new THREE.Vector3(-0.62, 0.58, 0.50).normalize() },
   uSunCol: { value: new THREE.Color(2.55, 2.28, 1.88) },
   uSkyCol: { value: new THREE.Color(0.345, 0.445, 0.61) },
   uBounceCol: { value: new THREE.Color(0.46, 0.43, 0.32) },

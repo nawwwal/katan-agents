@@ -325,17 +325,17 @@ export const layStreet = (land: Land, heightAt: HeightAt, game: Pick<GameDisplay
       for (const side of shuffled(roll, lane.sides)) {
         if (side.verge === 'wall' || side.verge === 'fence' || side.verge === 'cliff') continue
         for (let along = 12; along < lane.length - 12; along += 4) {
-          const point = lane.at(along, side.side * (TRACK + 1.15))
+          const point = lane.at(along, side.side * (TRACK + 1.3))
           if (Math.hypot(point.x - cx, point.z - cz) > 42 || Math.abs(along - side.gate) < 4) continue
-          const ends = [lane.at(along - 2, side.side * (TRACK + 1.15)), lane.at(along + 2, side.side * (TRACK + 1.15))]
-          if (![point, ...ends].every((end) => sound(end.x, end.z, 0.8) && room(end.x, end.z, 1.1) && clear(end.x, end.z) > TRACK + 0.95)) continue
+          const ends = [lane.at(along - 2.4, side.side * (TRACK + 1.3)), lane.at(along + 2.4, side.side * (TRACK + 1.3))]
+          if (![point, ...ends].every((end) => sound(end.x, end.z, 0.8) && room(end.x, end.z, 1.1) && clear(end.x, end.z) > TRACK + 1.15)) continue
           for (const end of [point, ...ends]) taken.push({ x: end.x, z: end.z, r: 1.1 })
           drop(roll, kind, point, Math.atan2(ends[1].x - ends[0].x, ends[1].z - ends[0].z) + (roll() < 0.5 ? Math.PI : 0), tint)
           return
         }
       }
     }
-    const spot = place(roll, cx, cz, 7, 26, 2.4, TRACK + 2.6)
+    const spot = place(roll, cx, cz, 7, 26, 2.4, TRACK + 2.7)
     if (spot) drop(roll, kind, spot, facing(spot.x, spot.z) + (roll() < 0.5 ? Math.PI : 0), tint)
   }
 
@@ -351,13 +351,13 @@ export const layStreet = (land: Land, heightAt: HeightAt, game: Pick<GameDisplay
     const civic = (['postbox', 'parcel', 'defib'] as const)[turn % 3]
     const stand = place(roll, pivot.x, pivot.z, 3, 14, 0.9, TRACK + 0.85)
     if (stand) drop(roll, civic, stand, facing(stand.x, stand.z), civic === 'parcel' ? pick(roll, TOYS) : PLAIN)
-    const bins = place(roll, pivot.x, pivot.z, 4, 16, 0.8, TRACK + 0.7)
+    const bins = place(roll, pivot.x, pivot.z, 4, 16, 0.8, TRACK + 0.9)
     if (bins) drop(roll, 'bins', bins, facing(bins.x, bins.z), pick(roll, WHEELIES))
     if (turn % 2 === 0) {
       const sign = place(roll, pivot.x, pivot.z, 2.5, 9, 0.5, TRACK + 0.5)
       if (sign) drop(roll, 'fingerpost', sign, roll() * Math.PI * 2)
     } else {
-      const shelter = place(roll, pivot.x, pivot.z, 4, 18, 1.9, TRACK + 1.7)
+      const shelter = place(roll, pivot.x, pivot.z, 4, 18, 1.9, TRACK + 1.9)
       if (shelter) {
         const yaw = facing(shelter.x, shelter.z)
         street.stills.push({ kind: 'shelter', x: shelter.x, y: ground(shelter.x, shelter.z), z: shelter.z, yaw, size: 1, tint: PLAIN })
