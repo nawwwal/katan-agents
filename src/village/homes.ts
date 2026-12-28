@@ -200,7 +200,7 @@ void main() {
     float grain = lum(texture2D(uPlaster, q / ${metres('plaster')}).rgb) / ${luma(mean('plaster'))};
     lime *= mix(1.0, clamp(grain, 0.65, 1.35), 0.32 * detail);
     float sunned = smoothstep(-0.1, 0.8, dot(n, uSun));
-    lime *= 1.0 + vec3(0.70, 1.30, 0.70) * smoothstep(0.25, -0.35, dot(n, uSun)) * smoothstep(0.05, 0.4, max(lime.r, max(lime.g, lime.b)) - min(lime.r, min(lime.g, lime.b)));
+    lime *= 1.0 + vec3(0.55, 0.62, 0.45) * smoothstep(0.25, -0.35, dot(n, uSun)) * smoothstep(0.05, 0.4, max(lime.r, max(lime.g, lime.b)) - min(lime.r, min(lime.g, lime.b)));
     float chalk = smoothstep(0.9, 3.8, vCoord.y + (fine.r - 0.5) * 1.6) * (0.35 + 0.65 * sunned);
     lime = mix(lime, vec3(lum(lime)) * 1.12 + 0.055, chalk * 0.10);
     float gap = vPane.w > 0.5 ? vPane.x : 9.0;
