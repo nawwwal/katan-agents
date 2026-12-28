@@ -326,8 +326,12 @@ export const person = () => {
     { geometry: loft([[1.34, 0.06, 0.035, 0, -0.112], [1.42, 0.115, 0.065, 0, -0.102], [1.49, 0.098, 0.062, 0, -0.092], [1.53, 0.045, 0.03, 0, -0.08]], 9), slot: 'top', style: WORN.hood },
     { geometry: loft([[0.985, 0.176, 0.118], [1.03, 0.168, 0.122], ...around(TRUNK, 0.022, 1, 7)], 16, false, 0.05, Math.PI * 2 - 0.05), slot: 'bottom', tone: [0.40, 0.42, 0.38], style: WORN.gilet, fold: [1.08, 1.17, 1.26, 1.35] },
     { geometry: loft([[1.06, 0.09, 0.045, 0, -0.165], [1.12, 0.128, 0.075, 0, -0.178], [1.34, 0.122, 0.070, 0, -0.170], [1.41, 0.07, 0.04, 0, -0.145]], 10), tone: [0.11, 0.13, 0.07], style: WORN.backpack },
-    { geometry: box(0.07, 0.26, 0.28, -0.305, 0.66, 0.02), tone: [0.62, 0.55, 0.40], style: WORN.tote },
-    { geometry: tube([-0.285, 0.78, 0.0], [-0.168, 1.43, 0.0], 0.008, 0.008, 4, false), tone: [0.45, 0.40, 0.29], style: WORN.tote },
+    { geometry: loft([[0.515, 0.030, 0.105, -0.305, 0.02], [0.530, 0.052, 0.135, -0.305, 0.02], [0.62, 0.066, 0.150, -0.305, 0.02], [0.72, 0.056, 0.152, -0.305, 0.02], [0.800, 0.042, 0.156, -0.305, 0.02]], 12), tone: [0.80, 0.70, 0.50], style: WORN.tote },
+    { geometry: loft([[0.735, 0.060, 0.156, -0.305, 0.02], [0.765, 0.057, 0.158, -0.305, 0.02]], 12), slot: 'top', style: WORN.tote },
+    { geometry: tube([-0.305, 0.66, 0.09], [-0.325, 0.985, 0.155], 0.030, 0.026, 8), tone: [0.62, 0.36, 0.13], style: WORN.tote },
+    ...[-0.085, -0.062, -0.040, -0.018, 0.006, 0.028].map((z, index): Piece => ({ geometry: tube([-0.302, 0.74, z * 0.6], [-0.300 + ((index * 7) % 5 - 2) * 0.026, 0.880 + ((index * 3) % 4) * 0.022, z * 1.5], 0.007, 0.015, 5), tone: index % 3 === 1 ? [0.24, 0.42, 0.09] : [0.12, 0.27, 0.06], style: WORN.tote })),
+    { geometry: tube([-0.290, 0.79, -0.075], [-0.176, 1.42, -0.012], 0.007, 0.007, 5, false), tone: [0.80, 0.70, 0.50], style: WORN.tote },
+    { geometry: tube([-0.290, 0.79, 0.095], [-0.176, 1.42, 0.012], 0.007, 0.007, 5, false), tone: [0.80, 0.70, 0.50], style: WORN.tote },
     { geometry: loft([[0.56, 0.205, 0.168], [0.76, 0.200, 0.152], [0.93, 0.193, 0.131, 0, -0.004], [1.03, 0.156, 0.110], [1.08, 0.140, 0.101]], 12, false), slot: 'top', wear: WEAR.dress, fold: [0.62, 0.80] },
     { geometry: loft([[0.56, 0.180, 0.140], [0.86, 0.180, 0.132], [0.975, 0.172, 0.122], [1.06, 0.154, 0.112]], 7, false, -1.05, 1.05), tone: [0.035, 0.15, 0.11], wear: WEAR.apron },
     { geometry: loft([[1.06, 0.154, 0.112], [1.16, 0.155, 0.122, 0, 0.004], [1.28, 0.178, 0.132, 0, 0.006]], 5, false, -0.55, 0.55), tone: [0.035, 0.15, 0.11], wear: WEAR.apron },
@@ -786,18 +790,25 @@ export const bench = () => bind([
 ])
 
 export const terrace = () => bind([
-  { geometry: rod(0.62, 0.05, 0, 0.74, 0, 0, 0, 0, 0.62, 20), tone: OAK },
+  { geometry: rod(0.62, 0.045, 0, 0.74, 0, 0, 0, 0, 0.62, 24), tone: OAK },
   { geometry: rod(0.035, 0.72, 0, 0.36, 0), tone: STEEL },
+  { geometry: rod(0.26, 0.06, 0, 0.03, 0, 0, 0, 0, 0.20, 16), tone: STEEL },
   { geometry: rod(0.025, 2.4, 0, 1.4, 0), tone: WHITE },
   { geometry: place(new THREE.ConeGeometry(1.45, 0.5, 8), 0, 2.45, 0), slot: 'tint' },
+  { geometry: egg(0.035, 0.05, 0.035, 0, 2.73, 0, 8), tone: WHITE },
+  { geometry: loft([[0.765, 0.050, 0.050, 0.24, 0.14], [0.82, 0.066, 0.066, 0.24, 0.14], [0.90, 0.046, 0.046, 0.24, 0.14], [0.955, 0.056, 0.056, 0.24, 0.14]], 12), tone: [0.24, 0.40, 0.52] },
+  ...[[-0.30, 0.22], [0.06, -0.38], [-0.34, -0.16]].map(([x, z]): Piece => ({ geometry: loft([[0.765, 0.028, 0.028, x, z], [0.79, 0.038, 0.038, x, z], [0.85, 0.042, 0.042, x, z]], 10), tone: WHITE })),
   ...[0, 1, 2].flatMap((index): Piece[] => {
     const angle = index * 2.1 + 0.4
-    const x = Math.cos(angle) * 1.02
-    const z = Math.sin(angle) * 1.02
+    const seat = (geometry: THREE.BufferGeometry, tone: Rgb): Piece => ({ geometry: place(geometry, Math.cos(angle) * 1.02, 0, Math.sin(angle) * 1.02, 0, -angle, 0), tone })
     return [
-      { geometry: place(new THREE.BoxGeometry(0.42, 0.05, 0.42), x, 0.45, z, 0, -angle, 0), tone: WHITE },
-      { geometry: place(new THREE.BoxGeometry(0.05, 0.42, 0.42), x + Math.cos(angle) * 0.2, 0.68, z + Math.sin(angle) * 0.2, 0, -angle, 0), tone: WHITE },
-      { geometry: rod(0.02, 0.45, x, 0.22, z), tone: STEEL },
+      ...[-0.15, -0.05, 0.05, 0.15].map((x) => seat(box(0.082, 0.022, 0.42, x, 0.455, 0), OAK)),
+      ...[0.66, 0.77, 0.88].map((y) => seat(box(0.020, 0.075, 0.42, 0.232 + (y - 0.45) * 0.14, y, 0), OAK)),
+      ...[-0.19, 0.19].flatMap((z) => [
+        seat(tube([-0.20, 0, z], [0.215, 0.46, z], 0.012, 0.012, 6), DARK),
+        seat(tube([0.24, 0, z * 0.9], [-0.19, 0.46, z * 0.9], 0.012, 0.012, 6), DARK),
+        seat(tube([0.215, 0.44, z], [0.305, 0.94, z], 0.012, 0.012, 6), DARK),
+      ]),
     ]
   }),
 ])
@@ -806,12 +817,12 @@ export const washing = () => bind([
   ...[-2.6, 2.6].map((x): Piece => ({ geometry: rod(0.04, 2.1, x, 1.05, 0, 0, 0, 0, 0.035, 6), tone: STEEL })),
   { geometry: rod(0.009, 5.2, 0, 1.98, 0, 0, 0, Math.PI / 2, 0.009, 4), tone: DARK },
   ...([
-    [-1.85, 'cloth', [[-0.5, 0], [0.5, 0], [0.5, -1.15], [-0.5, -1.15]]],
-    [-0.75, 'tint', [[-0.16, 0], [0.16, 0], [0.45, -0.2], [0.36, -0.36], [0.23, -0.29], [0.23, -0.78], [-0.23, -0.78], [-0.23, -0.29], [-0.36, -0.36], [-0.45, -0.2]]],
-    [0.25, 'cloth', [[-0.36, 0], [0.36, 0], [0.36, -0.62], [-0.36, -0.62]]],
-    [1.05, 'fixed', [[-0.2, 0], [0.2, 0], [0.25, -0.98], [0.07, -0.98], [0, -0.35], [-0.07, -0.98], [-0.25, -0.98]]],
-    [1.95, 'cloth', [[-0.45, 0], [0.45, 0], [0.45, -0.8], [-0.45, -0.8]]],
-  ] as Array<[number, Slot, Array<[number, number]>]>).flatMap(([x, slot, outline]): Piece[] => {
+    [-1.85, WHITE, [[-0.5, 0], [0.5, 0], [0.5, -1.15], [-0.5, -1.15]]],
+    [-0.75, [0.50, 0.20, 0.15], [[-0.16, 0], [0.16, 0], [0.45, -0.2], [0.36, -0.36], [0.23, -0.29], [0.23, -0.78], [-0.23, -0.78], [-0.23, -0.29], [-0.36, -0.36], [-0.45, -0.2]]],
+    [0.25, [0.46, 0.60, 0.66], [[-0.36, 0], [0.36, 0], [0.36, -0.62], [-0.36, -0.62]]],
+    [1.05, [0.09, 0.17, 0.34], [[-0.2, 0], [0.2, 0], [0.25, -0.98], [0.07, -0.98], [0, -0.35], [-0.07, -0.98], [-0.25, -0.98]]],
+    [1.95, WHITE, [[-0.45, 0], [0.45, 0], [0.45, -0.8], [-0.45, -0.8]]],
+  ] as Array<[number, Rgb, Array<[number, number]>]>).flatMap(([x, tone, outline]): Piece[] => {
     const points = outline.map(([u, v]) => new THREE.Vector2(u, v))
     const faces = THREE.ShapeUtils.triangulateShape(points, [])
     const fine: number[] = []
@@ -827,7 +838,7 @@ export const washing = () => bind([
     g.setAttribute('position', new THREE.Float32BufferAttribute(fine, 3))
     g.computeVertexNormals()
     return [
-      { geometry: g, slot: slot === 'fixed' ? 'cloth' : slot, tone: slot === 'fixed' ? [0.09, 0.17, 0.34] : WHITE, limb: 6, joint: [x, 1.975, 0] },
+      { geometry: g, slot: 'cloth', tone, limb: 6, joint: [x, 1.975, 0] },
       ...[-0.14, 0.14].map((u): Piece => ({ geometry: box(0.03, 0.08, 0.03, x + u, 1.985, 0), tone: OAK })),
     ]
   }),

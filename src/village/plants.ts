@@ -318,6 +318,13 @@ const hedgerow = (name: string, lean: boolean) => {
       if (y < 0.66) shape.positions[slot] = Math.sign(at.x) * Math.max(Math.sign(at.x) * shape.positions[slot], 0.47 + (0.62 - y) * 0.08 + (slot % 5) * 0.011)
     }
   }
+  if (!lean) for (const end of [-1, 1]) for (let index = 0; index < 24; index += 1) {
+    const angle = index * 2.39996
+    const ring = Math.sqrt((index + 0.5) / 24)
+    const out = new THREE.Vector3(Math.cos(angle) * ring * 0.8, Math.sin(angle) * ring * 0.8, end).normalize()
+    const at = new THREE.Vector3(Math.cos(angle) * ring * 0.42, 0.82 + Math.sin(angle) * ring * 0.44, end * (1.20 - ring * 0.12))
+    card(shape, at, jitter(out, random, 0.8), 0.30 + random() * 0.16, random() * 6.28, [0, index % 9 < 3 ? 1 : 0], 0.24 + 0.5 * Math.max(0, out.y * 0.55 + 0.45), 0.4, 0.5, false, out)
+  }
   return finishSoft(shape)
 }
 

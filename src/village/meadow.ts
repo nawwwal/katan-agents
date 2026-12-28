@@ -53,7 +53,7 @@ void main() {
   float headed = aBlade.x;
   float flower = step(0.945 + 0.03 * heath, r1) * (1.0 - grain) * (1.0 - wood) * step(ling, 0.4);
   float away = smoothstep(14.0, 70.0, length(vec3(q.x, field.r, q.y) - cameraPosition));
-  float scale = headed > 0.5 ? max(flower * mix(0.062 + 0.03 * r2, 0.066, away), grain * mix(0.021, 0.055, away)) : 1.0;
+  float scale = headed > 0.5 ? max(flower * mix(0.042 + 0.018 * r2, 0.062, away), grain * mix(0.021, 0.055, away)) : 1.0;
   if (flower > 0.5 && headed > 0.5) girth = mix(1.0, girth, away);
   vPetal = grain * headed > 0.5 ? vec3(p.y, p.x + p.z, -1.0) : vec3(p.xz, flower * headed);
   vec3 local;
