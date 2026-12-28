@@ -476,7 +476,11 @@ void main() {
       ao = mix(0.46, 1.0, vInfo.y);
       through = 0.75;
     }
-    if (blooming) c = mix(c, vBloom, (0.04 + 0.74 * uRise) * step(0.5, vLook.w));
+    if (blooming) {
+      float afar = smoothstep(34.0, 90.0, length(cameraPosition - vWorld));
+      float drifts = smoothstep(0.36, 0.52, texture2D(uNoise, vWorld.xz * 0.23 + vWorld.y * 0.2).g);
+      c = mix(c, vBloom, max(0.04 + 0.74 * uRise, afar * drifts * 0.92) * step(0.5, vLook.w));
+    }
   }
   vec3 lit = light(c, n, ao, 0.42, through);
   gl_FragColor = vec4(develop(breathe(lit, vWorld)), alpha);

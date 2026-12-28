@@ -316,7 +316,8 @@ export const createWorld = (host: HTMLElement) => {
       const mine = village.filter((home) => home.playerId === table.visit)
       table.visit = undefined
       const home = mine[mine.length - 1]
-      if (home) view.fly({ ...doorstep(home.vertexId), d: view.now.d < 40 ? 14 : 80 }, 2.6)
+      const step = home && doorstep(home.vertexId)
+      if (step) view.fly(view.now.d < 40 ? { ...step, d: 14 } : view.clear({ ...step, d: 80 }), 2.6)
     }
     if (table.home) { table.home = false; view.fly({ x: 0, z: 0, d: view.home(), yaw: 0, look: 0 }, 2.8) }
     shown += ((told.cinematic ? 0 : 1) - shown) * (1 - Math.exp(-dt * 4))
@@ -331,7 +332,7 @@ export const createWorld = (host: HTMLElement) => {
     folded += ((leaving ? 1 : 0) - folded) * (1 - Math.exp(-dt * (leaving ? 2.4 : 7)))
     if (folded < 0.002) folded = 0
     bed.fold(folded)
-    signs.under(1 - 2 * (mine ? 166 - folded * 96 : 166 * (1 - folded)) * shown / height)
+    signs.between(2 * (bed.depth() + 58) * shown / height - 1, 1 - 2 * (mine ? 162 - folded * 92 : 162 * (1 - folded)) * shown / height)
     bed.follow(dt, shown, reducing.matches)
     say('--fold', `${(folded * -170).toFixed(1)}px`)
     say('--clear', (1 - bed.clear()).toFixed(2))

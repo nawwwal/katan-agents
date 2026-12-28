@@ -107,6 +107,23 @@ export const createView = (heightAt: (x: number, z: number) => number, obstacles
     if (wasHome) goal.d = reach
   }
 
+  const clear = (pose: Pose): Pose => {
+    const pitch = (tilt(pose.d) * Math.PI) / 180
+    const base = heightAt(pose.x, pose.z) + liftAt(pose.d) + 2
+    const blocked = (yaw: number) => {
+      let worst = 0
+      for (let step = 3; step <= 16; step += 1) {
+        const along = (step / 16) * pose.d
+        const flat = along * Math.cos(pitch)
+        worst = Math.max(worst, heightAt(pose.x + Math.sin(yaw) * flat, pose.z + Math.cos(yaw) * flat) + 3.5 - base - along * Math.sin(pitch))
+      }
+      return worst
+    }
+    const swings = [0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.4, -1.4, 1.9, -1.9, 2.5, -2.5]
+    const best = swings.map((swing) => ({ yaw: pose.yaw + swing, cost: blocked(pose.yaw + swing) + Math.abs(swing) * 1.6 })).sort((left, right) => left.cost - right.cost)[0]
+    return { ...pose, yaw: best.yaw }
+  }
+
   const place = () => {
     const level = now.d
     const lane = 1 - smooth(16, 70, level)
@@ -205,7 +222,7 @@ export const createView = (heightAt: (x: number, z: number) => number, obstacles
   const steer = (change: Partial<Pose>, quick = 11) => { Object.assign(goal, change); bound(); pace = quick }
 
   return {
-    camera, now, goal, target,
+    clear, camera, now, goal, target,
     step, settle, fit, fly, steer, place,
     home: () => reach,
     calm: (value: boolean) => { calm = value },

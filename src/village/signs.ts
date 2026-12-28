@@ -97,6 +97,7 @@ attribute vec4 aShift;
 varying vec2 vUv;
 varying float vSail;
 uniform float uBar;
+uniform float uFloor;
 void main() {
   float cell = floor(aSign.z + 0.5);
   vUv = (vec2(mod(cell, 6.0), floor(cell / 6.0)) + vec2(uv.x, 1.0 - uv.y)) / vec2(6.0, 3.0);
@@ -117,7 +118,7 @@ void main() {
     p = vec3(position.x * aSign.x * grow, (position.y * aSign.y + aShift.y) * mix(1.0, grow, step(cell, 16.5)) , 0.0);
     if (cell < 16.5) p.y = aShift.y + position.y * aSign.y * grow + aSign.y * grow * 0.36;
     p.y = p.y * step(0.01, grow);
-    float crownTop = aShift.w + aSign.y * grow * 0.9;
+    float crownTop = cell < 16.5 ? aShift.y + aSign.y * grow * 0.90 : aSign.y + 3.6 * grow * 0.90;
     vec4 foot = projectionMatrix * viewMatrix * vec4(aSpot.xyz, 1.0);
     vec4 crown = projectionMatrix * viewMatrix * vec4(aSpot.xyz + vec3(0.0, crownTop, 0.0), 1.0);
     float footY = foot.y / foot.w;
@@ -126,7 +127,8 @@ void main() {
     if (cell < 16.5) p.y -= crownTop * (1.0 - keep);
     else p.y *= keep;
     float edge = abs(crown.x / crown.w) + aSign.x * grow * 0.62 * projectionMatrix[0][0] / crown.w;
-    p *= step(0.80, keep) * step(edge, 0.985);
+    vec4 sill = projectionMatrix * viewMatrix * vec4(aSpot.xyz + vec3(0.0, (crownTop - 3.6 * grow) * keep, 0.0), 1.0);
+    p *= step(0.42, keep) * step(edge, 0.985) * step(uFloor, sill.y / sill.w);
   }
   float c = cos(turn), s = sin(turn);
   vWorld = aSpot.xyz + vec3(p.x * c + p.z * s, p.y, -p.x * s + p.z * c);
@@ -149,7 +151,8 @@ export type Sign = { x: number; y: number; z: number; yaw: number; width: number
 export const createSigns = (air: Air, capacity = 320) => {
   const atlas = buildAtlas()
   const bar = { value: 2 }
-  const { surface, depth } = paint({ air, vertex: SIGN_VERTEX, fragment: SIGN_FRAGMENT, uniforms: { uSigns: { value: atlas }, uBar: bar }, side: THREE.DoubleSide })
+  const floor = { value: -2 }
+  const { surface, depth } = paint({ air, vertex: SIGN_VERTEX, fragment: SIGN_FRAGMENT, uniforms: { uSigns: { value: atlas }, uBar: bar, uFloor: floor }, side: THREE.DoubleSide })
   depth.dispose()
   const source = new THREE.PlaneGeometry(1, 1)
   const geometry = new THREE.InstancedBufferGeometry()
@@ -167,7 +170,7 @@ export const createSigns = (air: Air, capacity = 320) => {
   mesh.frustumCulled = false
   return {
     mesh,
-    under: (value: number) => { bar.value = value },
+    between: (low: number, high: number) => { floor.value = low; bar.value = high },
     fill: (signs: Sign[]) => {
       const count = Math.min(capacity, signs.length)
       for (let index = 0; index < count; index += 1) {
