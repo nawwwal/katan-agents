@@ -1,5 +1,5 @@
 import type { GameDisplayState } from '../game/types'
-import { clearance } from './corners'
+import { clearance, inView, landing } from './corners'
 import { FOOTPRINT, type HeightAt, type Home } from './homes'
 import { lanePoint, seeded, vertexPoint, type Land } from './land'
 import { layLanes, type Lane } from './lanes'
@@ -7,7 +7,7 @@ import { WEAR } from './things'
 
 type Rgb = [number, number, number]
 
-export const STILLS = ['van', 'car', 'ev', 'bins', 'postbox', 'parcel', 'defib', 'shelter', 'fingerpost', 'scooter', 'trampoline', 'paddling', 'rotary', 'solar', 'board', 'pole', 'bench', 'tubs', 'stall', 'crates', 'bike', 'picnic', 'cone', 'trestle', 'pram', 'barrow'] as const
+export const STILLS = ['van', 'car', 'ev', 'bins', 'postbox', 'parcel', 'defib', 'shelter', 'fingerpost', 'scooter', 'trampoline', 'paddling', 'rotary', 'solar', 'board', 'pole', 'bench', 'tubs', 'stall', 'crates', 'bike', 'picnic', 'cone', 'trestle', 'pram', 'barrow', 'olive', 'can'] as const
 export type StillKind = (typeof STILLS)[number]
 export const POSE = { stand: 0, work: 1, wave: 2, cycle: 5, push: 6, sit: 7, chat: 8, lean: 9 } as const
 
@@ -34,7 +34,7 @@ const BEYOND = 3.4
 const SIZES: Record<StillKind, [number, number]> = {
   car: [0.98, 2.12], ev: [0.98, 2.12], van: [1.08, 2.46], shelter: [1.65, 0.75], bench: [0.86, 0.35], stall: [1.1, 0.5], picnic: [0.8, 0.8], board: [0.75, 0.15], tubs: [0.6, 0.3],
   bins: [0.7, 0.4], trestle: [0.8, 0.28], cone: [0.17, 0.17], barrow: [0.34, 0.6], bike: [0.25, 0.85], crates: [0.55, 0.25], postbox: [0.3, 0.3], parcel: [0.9, 0.33], defib: [0.23, 0.12],
-  fingerpost: [0.1, 0.1], scooter: [0.18, 0.33], trampoline: [1.33, 1.33], paddling: [0.82, 0.82], rotary: [1.1, 1.1], solar: [1.26, 0.08], pole: [0.14, 0.14], pram: [0.3, 0.5],
+  fingerpost: [0.1, 0.1], scooter: [0.18, 0.33], trampoline: [1.33, 1.33], paddling: [0.82, 0.82], rotary: [1.1, 1.1], solar: [1.26, 0.08], pole: [0.14, 0.14], pram: [0.3, 0.5], olive: [0.4, 0.4], can: [0.1, 0.1],
 }
 const TRACK = 1.7
 const AWNINGS: Rgb[] = [[0.06, 0.20, 0.14], [0.48, 0.06, 0.04], [0.05, 0.13, 0.32]]
@@ -52,21 +52,6 @@ const shuffled = <T,>(roll: Roll, list: readonly T[]) => {
     ;[out[index], out[other]] = [out[other], out[index]]
   }
   return out
-}
-
-export const doorLane = (land: Land, heightAt: HeightAt, game: Pick<GameDisplayState, 'roadOwners' | 'buildings'>, vertexId: string) => {
-  const board = land.board
-  const lives = game.buildings[vertexId]?.playerId
-  const pivot = vertexPoint(board, vertexId)
-  return board.vertices[vertexId].edges.map((edgeId) => {
-    const start = vertexPoint(board, board.edges[edgeId].vertices[0])
-    const forward = Math.hypot(start.x - pivot.x, start.z - pivot.z) < 1
-    const near = lanePoint(board, edgeId, forward ? 7 / 72 : 1 - 7 / 72)
-    const far = lanePoint(board, edgeId, forward ? 23 / 72 : 1 - 23 / 72)
-    const yaw = Math.atan2(far.x - near.x, far.z - near.z)
-    const climb = Math.max(0, Math.abs(heightAt(near.x, near.z) - heightAt(far.x, far.z)) - 2.5)
-    return { edgeId, forward, near, yaw, score: (!game.roadOwners[edgeId] ? 0 : game.roadOwners[edgeId] === lives ? 3 : 0.4) + Math.cos(yaw) - climb * 0.8 }
-  }).sort((left, right) => right.score - left.score)[0]
 }
 
 export const sizeAt = (game: Pick<GameDisplayState, 'buildings'>, homes: Home[], vertexId: string): Size => game.buildings[vertexId].type === 'city'
@@ -258,6 +243,9 @@ export const layStreet = (land: Land, heightAt: HeightAt, game: Pick<GameDisplay
     return false
   }
 
+  const views = Object.keys(game.buildings).map((vertexId) => landing(land, heightAt, game, vertexId))
+  const seen = (x: number, z: number, open = 0.32, far = 70) => views.some((view) => inView(view, x, z, open, far, 1.2))
+
   const route: Array<{ x: number; z: number }> = []
   for (const lane of lanes.values()) for (let along = 0; along <= lane.length; along += 1.2) route.push(lane.at(along, 0))
 
@@ -275,7 +263,7 @@ export const layStreet = (land: Land, heightAt: HeightAt, game: Pick<GameDisplay
       const reach = near + roll() * (far - near)
       const x = cx + Math.sin(angle) * reach
       const z = cz + Math.cos(angle) * reach
-      if (!free(x, z, r, verge)) continue
+      if (!free(x, z, r, verge) || seen(x, z)) continue
       const yaw = facing(x, z)
       if (!fits(x, z, yaw, half, false)) continue
       taken.push({ x, z, r })
@@ -306,7 +294,7 @@ export const layStreet = (land: Land, heightAt: HeightAt, game: Pick<GameDisplay
   }
 
   for (const vertexId of Object.keys(game.buildings)) {
-    const door = doorLane(land, heightAt, game, vertexId)
+    const door = landing(land, heightAt, game, vertexId)
     const eye = lanePoint(board, door.edgeId, door.forward ? 22 / 72 : 1 - 22 / 72)
     taken.push({ x: eye.x, z: eye.z, r: 3.6 })
   }
@@ -314,7 +302,7 @@ export const layStreet = (land: Land, heightAt: HeightAt, game: Pick<GameDisplay
   for (const vertexId of Object.keys(game.buildings)) {
     const roll = seeded(`${land.seed}/street/door/${vertexId}`)
     const size = sizeAt(game, homes, vertexId)
-    const door = doorLane(land, heightAt, game, vertexId)
+    const door = landing(land, heightAt, game, vertexId)
     const lane = lanes.get(door.edgeId)!
     const scenes = shuffled(roll, DOORSTEP)
     const first: 1 | -1 = roll() < 0.5 ? 1 : -1
@@ -380,7 +368,7 @@ export const layStreet = (land: Land, heightAt: HeightAt, game: Pick<GameDisplay
       const c = Math.cos(yaw)
       const s = Math.sin(yaw)
       const spine = [-1.4, 0, 1.4].map((v) => ({ x: x + s * v, z: z + c * v }))
-      if (!fits(x, z, yaw, half, true) || !spine.every((point) => sound(point.x, point.z, 0.3) && room(point.x, point.z, 1.1) && clear(point.x, point.z) > TRACK + 1.1)) return false
+      if (seen(x, z, 0.2, 40) || !fits(x, z, yaw, half, true) || !spine.every((point) => sound(point.x, point.z, 0.3) && room(point.x, point.z, 1.1) && clear(point.x, point.z) > TRACK + 1.1)) return false
       if (Math.abs(ground(spine[0].x, spine[0].z) - ground(spine[2].x, spine[2].z)) > 0.7) return false
       for (const point of spine) taken.push({ ...point, r: 1.1 })
       street.stills.push({ kind, x, y: ground(x, z), z, yaw, size: 1, tint })
@@ -541,7 +529,7 @@ export const layStreet = (land: Land, heightAt: HeightAt, game: Pick<GameDisplay
     let last: { x: number; y: number; z: number; yaw: number } | undefined
     for (let along = 10 + roll() * 6; along < lane.length - 6; along += 21) {
       const point = lane.at(along, 4.3 * line)
-      if (gated(lane, line, along, 0) || !sound(point.x, point.z, 1.2) || !room(point.x, point.z, 0.4) || owned(point.x, point.z) < BEYOND) { last = undefined; continue }
+      if (seen(point.x, point.z, 0.45, 90) || gated(lane, line, along, 0) || !sound(point.x, point.z, 1.2) || !room(point.x, point.z, 0.4) || owned(point.x, point.z) < BEYOND) { last = undefined; continue }
       const here = { x: point.x, y: ground(point.x, point.z), z: point.z, yaw: tangent(lane, along) }
       street.stills.push({ kind: 'pole', ...here, size: 1, tint: PLAIN })
       if (last) for (const arm of [-0.48, 0.48]) street.wires.push([
@@ -573,14 +561,9 @@ export const layStreet = (land: Land, heightAt: HeightAt, game: Pick<GameDisplay
   const chance = (own: Roll) => own() < 0.6 ? WEAR.folk | WEAR.hair : WEAR.folk
   for (const vertexId of Object.keys(game.buildings)) {
     const own = seeded(`${land.seed}/street/hero/${vertexId}`)
-    const door = doorLane(land, heightAt, game, vertexId)
-    const beyond = board.vertices[vertexId].edges.filter((id) => id !== door.edgeId).sort((left, right) => Number(Boolean(game.roadOwners[right])) - Number(Boolean(game.roadOwners[left])))[0]
-    if (beyond) street.movers.push({
-      kind: 'wheel', route: [beyond, door.edgeId], span: [44, 86], start: 24 + own() * 12, pace: 0.95, off: -0.85, size: 0.98, wear: chance(own),
-      top: own() < 0.5 ? TOPS[4] : top(own), bottom: LEGS[own() < 0.5 ? 0 : 1], paint: pick(own, PAINT), seed: own(),
-    })
+    const door = landing(land, heightAt, game, vertexId)
     street.movers.push({
-      kind: 'child', route: [door.edgeId], span: door.forward ? [2, 14] : [58, 70], start: own() * 20, pace: 2.1, off: -0.45, size: 0.66, wear: WEAR.folk | WEAR.child,
+      kind: 'child', route: [door.edgeId], span: door.forward ? [1, 12] : [60, 71], start: own() * 8, pace: 1.9, off: -0.55, size: 0.66, wear: chance(own) | WEAR.child,
       top: LEGS[0], bottom: LEGS[2], paint: PLAIN, seed: own(),
     })
   }
@@ -592,10 +575,7 @@ export const layStreet = (land: Land, heightAt: HeightAt, game: Pick<GameDisplay
   const longest = roads.map(joined).sort((left, right) => right.length - left.length)
   if (longest.length) street.vans.push({ route: longest[0], start: 14, pace: 4.4 })
 
-  const cameras = Object.keys(game.buildings).map((vertexId) => {
-    const door = doorLane(land, heightAt, game, vertexId)
-    return { x: door.near.x + Math.sin(door.yaw) * 14, z: door.near.z + Math.cos(door.yaw) * 14 }
-  })
+  const cameras = views.map((view) => view.eye)
   const reach = (x: number, z: number) => cameras.reduce((least, eye) => Math.min(least, Math.hypot(eye.x - x, eye.z - z)), 1e9)
   street.souls = street.souls.filter((item) => reach(item.x, item.z) >= 7.5)
   street.beasts = street.beasts.filter((item) => reach(item.x, item.z) >= 7)
@@ -606,6 +586,32 @@ export const layStreet = (land: Land, heightAt: HeightAt, game: Pick<GameDisplay
     item.yaw = Math.atan2(item.x - eye.x, item.z - eye.z) + (item.seed - 0.5) * 0.7
     item.pose = item.seed < 0.4 ? POSE.chat : POSE.stand
   }
+  Object.keys(game.buildings).forEach((vertexId, index) => {
+    const view = views[index]
+    const own = seeded(`${land.seed}/street/cast/${vertexId}`)
+    const color = BLOOMS[({ coral: 0, blue: 1, amber: 4, ivory: 4 } as Record<string, number>)[game.players.find((player) => player.id === game.buildings[vertexId].playerId)?.color ?? 'ivory']]
+    const away = view.yaw + Math.PI
+    const spot = (ahead: number, across: number) => {
+      const x = view.eye.x - Math.sin(view.yaw) * ahead + Math.cos(view.yaw) * across
+      const z = view.eye.z - Math.cos(view.yaw) * ahead - Math.sin(view.yaw) * across
+      return { x, y: ground(x, z), z }
+    }
+    const still = (kind: StillKind, ahead: number, across: number, yaw: number, tint: Rgb = PLAIN, lift = 0, scale = 1) => {
+      const at = spot(ahead, across)
+      if (clearance(homes, at.x, at.z) < 0.1) return
+      street.stills.push({ kind, ...at, y: at.y + lift, yaw, size: scale, tint })
+    }
+    still('bike', 5.75, -0.82, away - 0.1, [0.030, 0.135, 0.095])
+    street.souls.push({ ...spot(5.6, -1.30), yaw: away - 0.12, size: 0.98, pose: POSE.push, wear: WEAR.folk | WEAR.hair, top: [0.84, 0.83, 0.79], bottom: [0.075, 0.150, 0.33], seed: own() })
+    still('olive', 5.4, 3.75, own() * 6, PLAIN, 0, 1.12)
+    for (const [ahead, across, scale] of [[6.7, 3.9, 1.25], [7.6, 4.1, 1.0], [8.9, 4.0, 1.35]]) still('tubs', ahead, across, view.yaw + own() - 0.5, color, 0.05, scale)
+    const watering = spot(8.3, 3.35)
+    if (clearance(homes, watering.x, watering.z) > 0.2) {
+      const turn = away + 0.55
+      street.souls.push({ ...watering, y: watering.y + 0.05, yaw: turn, size: 0.98, pose: POSE.push, wear: WEAR.folk | WEAR.hair | WEAR.cap, top: [0.20, 0.24, 0.30], bottom: [0.075, 0.150, 0.33], seed: own() })
+      street.stills.push({ kind: 'can', x: watering.x + Math.sin(turn) * 0.44, y: watering.y + 0.92, z: watering.z + Math.cos(turn) * 0.44, yaw: turn, size: 1.15, tint: PLAIN })
+    }
+  })
 
   return street
 }

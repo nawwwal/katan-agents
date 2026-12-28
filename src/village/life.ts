@@ -46,7 +46,7 @@ export const createLife = (things: Things) => {
   const templates = new Map<StillKind, THREE.BufferGeometry>(STILLS.map((kind) => [kind, ({
     van: models.van, car: models.car, ev: models.ev, parcel: models.parcel, defib: models.defib, shelter: models.stop, fingerpost: models.signpost, scooter: models.scooter,
     trampoline: models.trampoline, paddling: models.paddling, rotary: models.rotary, solar: models.solar, bins: models.bins, postbox: models.postbox, board: models.board, pole: models.pole, bench: models.bench, tubs: models.pots,
-    stall: models.stall, crates: models.crates, bike: models.bicycle, picnic: models.picnic, cone: models.cone, trestle: models.trestle, pram: models.pram, barrow: models.barrow,
+    stall: models.stall, crates: models.crates, bike: models.bicycle, picnic: models.picnic, cone: models.cone, trestle: models.trestle, pram: models.pram, barrow: models.barrow, olive: models.olive, can: models.can,
   })[kind]()]))
 
   let land: Land | undefined

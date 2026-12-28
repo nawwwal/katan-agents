@@ -19,6 +19,7 @@ export type Home = {
   scale: number
   seed: number
   pivot: { x: number; z: number }
+  variant?: number
 }
 
 export const FOOTPRINT: Record<HomeKind, { length: number; width: number }> = {
@@ -430,7 +431,7 @@ const loadScans = () => {
 const CAPACITY: Record<HomeKind, number> = { long: 180, small: 220, barn: 70, hall: 20, church: 20 }
 const SHAPES: Record<HomeKind, (variant: number, far: boolean) => THREE.BufferGeometry> = { long: longCottage, small: smallCottage, barn, hall, church }
 
-const variantOf = (home: Home) => Math.floor(((home.seed * 7.31) % 1) * VARIANTS[home.kind])
+const variantOf = (home: Home) => home.variant ?? Math.floor(((home.seed * 7.31) % 1) * VARIANTS[home.kind])
 
 export type Homes = ReturnType<typeof createHomes>
 

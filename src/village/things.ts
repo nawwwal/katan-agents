@@ -971,6 +971,52 @@ const zinc = (x: number, z: number, w: number, h: number): Piece[] => [
   { geometry: box(w + 0.03, 0.035, w * 0.55 + 0.03, x, h, z), tone: [0.50, 0.53, 0.56] },
 ]
 
+export const olive = () => {
+  const roll = seeded('great-olive')
+  const pieces: Piece[] = [
+    { geometry: loft([[0, 0.24, 0.24], [0.10, 0.27, 0.27], [0.46, 0.38, 0.38], [0.60, 0.39, 0.39]], 18, true), tone: [0.50, 0.205, 0.095] },
+    { geometry: loft([[0.58, 0.425, 0.425], [0.60, 0.44, 0.44], [0.68, 0.44, 0.44], [0.70, 0.42, 0.42]], 18, true), tone: [0.56, 0.235, 0.110] },
+    { geometry: loft([[0.66, 0.37, 0.37], [0.67, 0.01, 0.01]], 18, false), tone: [0.09, 0.060, 0.040] },
+    { geometry: tube([0.01, 0.62, 0], [0.05, 1.20, 0.03], 0.050, 0.036, 7), tone: [0.24, 0.19, 0.14] },
+  ]
+  const leaves: number[] = []
+  const facing: number[] = []
+  const tones: Array<[number, number, number]> = []
+  for (let limb = 0; limb < 15; limb += 1) {
+    const turn = limb * 2.39996
+    const rise = 0.30 + ((limb * 0.618) % 1) * 0.72
+    const reach = 0.56 * Math.sqrt(Math.max(0.12, 1 - Math.pow(rise * 1.6 - 1.0, 2)))
+    const from = new THREE.Vector3(0.05, 1.12 + rise * 0.12, 0.03)
+    const to = new THREE.Vector3(0.05 + Math.cos(turn) * reach, 1.16 + rise * 0.86, 0.03 + Math.sin(turn) * reach)
+    pieces.push({ geometry: tube(from.toArray() as Vec, to.toArray() as Vec, 0.017, 0.005, 4, false), tone: [0.25, 0.20, 0.15] })
+    for (let leaf = 0; leaf < 52; leaf += 1) {
+      const root = from.clone().lerp(to, 0.32 + roll() * 0.74).add(new THREE.Vector3((roll() - 0.5) * 0.26, (roll() - 0.5) * 0.22, (roll() - 0.5) * 0.26))
+      const run = new THREE.Vector3(Math.cos(turn) + (roll() - 0.5) * 2, 0.2 + roll() * 0.9, Math.sin(turn) + (roll() - 0.5) * 2).normalize()
+      const wide = new THREE.Vector3(roll() - 0.5, roll() - 0.5, roll() - 0.5).cross(run).normalize()
+      const long = 0.075 + roll() * 0.05
+      const tip = root.clone().addScaledVector(run, long)
+      const left = root.clone().addScaledVector(run, long * 0.5).addScaledVector(wide, 0.013)
+      const right = root.clone().addScaledVector(run, long * 0.5).addScaledVector(wide, -0.013)
+      const out = root.clone().sub(new THREE.Vector3(0.05, 1.5, 0.03)).normalize().add(new THREE.Vector3(0, 0.45, 0)).normalize()
+      const tone = roll()
+      for (const point of [root, left, tip, root, tip, right]) { leaves.push(point.x, point.y, point.z); facing.push(out.x, out.y, out.z); tones.push(tone < 0.3 ? [0.36, 0.42, 0.30] : tone < 0.7 ? [0.17, 0.25, 0.11] : [0.24, 0.32, 0.17]) }
+    }
+  }
+  const crown = new THREE.BufferGeometry()
+  crown.setAttribute('position', new THREE.Float32BufferAttribute(leaves, 3))
+  crown.setAttribute('normal', new THREE.Float32BufferAttribute(facing, 3))
+  let at = 0
+  pieces.push({ geometry: crown, shade: () => tones[at++] })
+  return bind(pieces)
+}
+
+export const can = () => bind([
+  { geometry: loft([[0, 0.085, 0.085], [0.02, 0.095, 0.095], [0.20, 0.085, 0.085], [0.21, 0.07, 0.07]], 12, true), tone: [0.075, 0.200, 0.130] },
+  { geometry: tube([0, 0.05, 0.08], [0, 0.23, 0.30], 0.014, 0.010, 6, false), tone: [0.075, 0.200, 0.130] },
+  { geometry: rod(0.034, 0.02, 0, 0.24, 0.31, 0.9, 0, 0, 0.026, 10), tone: [0.50, 0.40, 0.16] },
+  { geometry: torus(0.085, 0.009, 0, 0.21, -0.02, 0, Math.PI / 2, 0, 5, 14), tone: [0.060, 0.160, 0.105] },
+])
+
 export const pots = () => bind([
   ...terracotta(-0.04, 0, 0.21, 0.36),
   { geometry: egg(0.19, 0.15, 0.19, -0.04, 0.43, 0, 7), tone: LEAF },

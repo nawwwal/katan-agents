@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import type { GameAction, GameDisplayState } from '../game/types'
 import type { GamePresentation } from '../game/useGame'
-import { settle } from './corners'
+import { inView, landing, settle } from './corners'
 import { createGiant, createGround } from './ground'
 import { createHomes, FOOTPRINT, type Home } from './homes'
 import { createInk, INK_SPAN } from './ink'
@@ -15,7 +15,6 @@ import { createMeadow } from './meadow'
 import { plantOut } from './plant'
 import { createPlants, type Plant } from './plants'
 import { createScans } from './scans'
-import { doorLane } from './street'
 import * as models from './things'
 import { createView, type Pose } from './view'
 import { createSea, createSky } from './weather'
@@ -27,6 +26,8 @@ import { table } from './table'
 import { currentActorId } from '../game/engine'
 import { visibleScore } from '../game/room'
 import { scape } from '../audio/scape'
+
+const TALL = new Set<Prop>(['bus', 'terrace', 'lamp', 'signpost', 'washing', 'cabin', 'stack', 'turbine', 'digger', 'dumper'])
 
 export type PlacementMode = 'road' | 'settlement' | 'city' | null
 
@@ -165,13 +166,11 @@ export const createWorld = (host: HTMLElement) => {
     walls = village.map((home) => ({ x: home.x, z: home.z, yaw: home.yaw, length: FOOTPRINT[home.kind].length * home.scale, width: FOOTPRINT[home.kind].width * home.scale }))
     homes.sync(village, air.uTime.value)
     const stock = plantOut(terrain.land, terrain.heightAt, ink, game, village)
-    const eyes = told?.word ? [] : Object.keys(game.buildings).map((vertexId) => {
-      const door = doorLane(terrain!.land, terrain!.heightAt, game, vertexId)
-      return { x: door.near.x + Math.sin(door.yaw) * 14, z: door.near.z + Math.cos(door.yaw) * 14, yaw: door.yaw }
-    })
-    const clear = (item: { x: number; z: number }) => eyes.every((eye) => { const x = item.x - eye.x, z = item.z - eye.z, ahead = -x * Math.sin(eye.yaw) - z * Math.cos(eye.yaw); return ahead < 0 || ahead > 80 || Math.abs(x * Math.cos(eye.yaw) - z * Math.sin(eye.yaw)) > 3 + ahead * 0.14 })
+    const views = told?.word ? [] : Object.keys(game.buildings).map((vertexId) => landing(terrain!.land, terrain!.heightAt, game, vertexId))
+    const eyes = views.map((view) => view.eye)
+    const clear = (open: number, far: number) => (item: { x: number; z: number }) => views.every((view) => !inView(view, item.x, item.z, open, far, 1.6))
     const apart = (reach: number) => (item: { x: number; z: number }) => eyes.every((eye) => Math.hypot(eye.x - item.x, eye.z - item.z) > reach)
-    const inView = (tall: number) => (plant: Plant) => {
+    const lowered = (tall: number) => (plant: Plant) => {
       let room = 1e9
       for (const home of village) {
         const front = plant.z - home.z
@@ -181,20 +180,20 @@ export const createWorld = (host: HTMLElement) => {
       const size = Math.min(plant.size, room / tall)
       return size === plant.size ? plant : size < 0.3 ? [] : { ...plant, size }
     }
-    stock.trees = stock.trees.filter(apart(7)).filter(clear).flatMap(inView(8.5))
-    stock.pines = stock.pines.filter(apart(6)).filter(clear).flatMap(inView(14))
+    stock.trees = stock.trees.filter(apart(7)).filter(clear(0.24, 110)).flatMap(lowered(8.5))
+    stock.pines = stock.pines.filter(apart(6)).filter(clear(0.24, 110)).flatMap(lowered(14))
     stock.shrubs = stock.shrubs.filter(apart(3))
     plants.sync(stock)
-    for (const kind of Object.keys(props) as Prop[]) props[kind].fill((stock.props.get(kind) ?? []).filter(apart(kind === 'terrace' || kind === 'bus' ? 6.5 : 3.2)))
-    signs.fill([...life.sync(terrain.land, terrain.heightAt, ink, game, village, stock.trees), ...(told?.word ? [] : [...gateSigns(terrain.land, terrain.heightAt, stock.gates), ...fieldFlags(terrain.land, terrain.heightAt)])])
+    for (const kind of Object.keys(props) as Prop[]) props[kind].fill((stock.props.get(kind) ?? []).filter(apart(kind === 'terrace' || kind === 'bus' ? 6.5 : 3.2)).filter(TALL.has(kind) ? clear(0.3, 60) : () => true))
+    signs.fill([...life.sync(terrain.land, terrain.heightAt, ink, game, village, stock.trees), ...(told?.word ? [] : [...gateSigns(terrain.land, terrain.heightAt, stock.gates), ...fieldFlags(terrain.land, terrain.heightAt).filter(clear(0.3, 110))])])
     renderer.shadowMap.needsUpdate = true
     if (import.meta.env.DEV) console.info('populate', Math.round(performance.now() - t0))
   }
 
   const doorstep = (vertexId: string) => {
     if (!terrain || !told) return undefined
-    const door = doorLane(terrain.land, terrain.heightAt, told.game, vertexId)
-    return { x: door.near.x, z: door.near.z, yaw: door.yaw, d: 14, look: 0 }
+    const { near, yaw } = landing(terrain.land, terrain.heightAt, told.game, vertexId)
+    return { x: near.x, z: near.z, yaw, d: 14, look: 0 }
   }
 
   const rest = (x: number, z: number, yaw: number) => {

@@ -297,6 +297,37 @@ const bush = (name: string, lean: boolean) => {
   return finishSoft(shape)
 }
 
+const cobble = (shape: Soft, side: number, along: number, high: number, wide: number, tall: number, proud: number, tone: number, turn: number) => {
+  const start = shape.positions.length / 3
+  const rings = [[1, 0], [0.90, 0.50], [0.60, 0.86], [0, 1]]
+  const sides = 8
+  for (const [reach, out] of rings) for (let step = 0; step < (reach ? sides : 1); step += 1) {
+    const angle = (step / sides) * Math.PI * 2 + 0.2
+    const rough = 1 + 0.10 * Math.sin(angle * 3 + turn) + 0.06 * Math.sin(angle * 5 + turn * 2.3)
+    const c = Math.cos(angle)
+    const s = Math.sin(angle)
+    const square = Math.pow(Math.abs(c) ** 3 + Math.abs(s) ** 3, -1 / 3) * reach * rough
+    const y = high + s * square * tall
+    const x = 0.40 + (0.62 - y) * 0.076
+    shape.positions.push(side * (x - 0.035 + out * proud), y, along + c * square * wide)
+    const lift = Math.max(0.12, out)
+    const n = new THREE.Vector3(side * lift, s * reach * 0.95, c * reach * 0.95).normalize()
+    shape.normals.push(n.x, n.y, n.z)
+    shape.uvs.push(tone, out)
+    shape.info.push(5, Math.min(1, 0.72 + high * 0.5), 0)
+  }
+  for (let ring = 0; ring < rings.length - 1; ring += 1) for (let step = 0; step < sides; step += 1) {
+    const a = start + ring * sides + step
+    const b = start + ring * sides + (step + 1) % sides
+    const last = ring === rings.length - 2
+    const c = last ? start + rings.length * sides - sides : a + sides
+    const d = b + sides
+    const faces = last ? [a, b, c] : [a, b, d, a, d, c]
+    if (side > 0) faces.reverse()
+    shape.indices.push(...faces)
+  }
+}
+
 const hedgerow = (name: string, lean: boolean) => {
   const random = seeded(name)
   const shape = softShape()
@@ -327,6 +358,18 @@ const hedgerow = (name: string, lean: boolean) => {
     }
     shape.indices.push(...(end > 0 ? [first, first + 1, first + 2, first, first + 2, first + 3] : [first, first + 2, first + 1, first, first + 3, first + 2]))
   }
+  if (!lean) for (const side of [-1, 1]) {
+    let floor = -0.16
+    for (let row = 0; row < 4; row += 1) {
+      const tall = [0.245, 0.215, 0.195, 0.165][row]
+      for (let along = -half - random() * 0.12; along < half;) {
+        const wide = tall * (0.95 + random() * 0.95)
+        cobble(shape, side, along + wide / 2, floor + tall / 2 + (random() - 0.5) * 0.02, wide * 0.53, tall * (0.50 + random() * 0.07), 0.085 + random() * 0.055, random(), random() * 6)
+        along += wide
+      }
+      floor += tall * 0.965
+    }
+  }
   const mounds = lean ? [[0, 0.86, 0, 0.56]] : [[-0.03, 0.80, -0.72, 0.42], [0.05, 0.88, 0.02, 0.46], [-0.02, 0.79, 0.74, 0.42]]
   for (const [mx, my, mz, r] of mounds) core(shape, new THREE.Vector3(mx, my, mz), r * (lean ? 0.94 : 0.72), r * (lean ? 0.92 : 0.70), lean ? 1.3 : r * 1.2, lean ? 0.30 : 0.10, 0.2, 1)
   const cards = lean ? 8 : 250
@@ -336,7 +379,7 @@ const hedgerow = (name: string, lean: boolean) => {
     const wave = Math.sin(across * 2.9 + 0.6) * 0.09 + (random() - 0.4) * 0.16
     const out = new THREE.Vector3(Math.cos(angle), Math.sin(angle), (random() - 0.5) * 0.6).normalize()
     const at = new THREE.Vector3(Math.cos(angle) * (0.38 + 0.12 * Math.max(0, Math.sin(angle)) + wave * 0.8), 0.76 + Math.sin(angle) * (0.52 + wave), across)
-    const flower = lean || index % 9 < 4
+    const flower = lean || index % 9 < 2
     const start = shape.positions.length
     card(shape, at, jitter(out, random, lean ? 0.2 : 0.9), lean ? 0.95 : (flower ? 0.28 : 0.27) + random() * 0.17, random() * 6.28, [0, flower ? 1 : 0], 0.20 + 0.72 * Math.max(0, out.y * 0.55 + 0.45), 0.4, 0.5, false, out)
     for (let slot = start; slot < shape.positions.length; slot += 3) {
@@ -344,13 +387,17 @@ const hedgerow = (name: string, lean: boolean) => {
       if (y < 0.66) shape.positions[slot] = Math.sign(at.x) * Math.max(Math.sign(at.x) * shape.positions[slot], 0.47 + (0.62 - y) * 0.08 + (slot % 5) * 0.011)
     }
   }
-  if (!lean) for (let index = 0; index < 60; index += 1) {
-    const angle = Math.PI * (-0.10 + 1.20 * ((index * 0.618 + 0.13) % 1))
-    const across = -1.16 + ((index * 0.7549 + 0.4) % 1) * 2.32
-    const out = jitter(new THREE.Vector3(Math.cos(angle), Math.sin(angle) + 0.18, 0), random, 0.7).normalize()
-    const swell = 0.10 + random() * 0.10
-    const at = new THREE.Vector3(Math.cos(angle) * (0.50 + swell + 0.10 * Math.max(0, Math.sin(angle))), 0.78 + Math.sin(angle) * (0.56 + swell), across)
-    blossom(shape, at, out, 0.045 + random() * 0.032, random() * 6.28, 0.62 + 0.38 * Math.max(0, out.y))
+  if (!lean) for (let bunch = 0; bunch < 19; bunch += 1) {
+    const angle = Math.PI * (-0.08 + 1.16 * ((bunch * 0.618 + 0.13) % 1))
+    const across = -1.10 + ((bunch * 0.7549 + 0.4) % 1) * 2.20
+    const many = 3 + Math.floor(random() * 4)
+    for (let index = 0; index < many; index += 1) {
+      const turn = angle + (random() - 0.5) * 0.42
+      const out = jitter(new THREE.Vector3(Math.cos(turn), Math.sin(turn) + 0.18, 0), random, 0.7).normalize()
+      const swell = 0.10 + random() * 0.09
+      const at = new THREE.Vector3(Math.cos(turn) * (0.50 + swell + 0.10 * Math.max(0, Math.sin(turn))), 0.78 + Math.sin(turn) * (0.56 + swell), across + (random() - 0.5) * 0.26)
+      blossom(shape, at, out, 0.029 + random() * 0.016, random() * 6.28, 0.62 + 0.38 * Math.max(0, out.y))
+    }
   }
   if (!lean) for (const end of [-1, 1]) for (let index = 0; index < 24; index += 1) {
     const angle = index * 2.39996
@@ -455,6 +502,14 @@ void main() {
     float bark = texture2D(uNoise, vec2(vUv.x * 1.4, vWorld.y * 0.11)).g;
     c = mix(vec3(0.105, 0.075, 0.052), vec3(0.285, 0.195, 0.130), bark);
     ao = 0.55;
+  } else if (vInfo.x > 4.5) {
+    float grit = texture2D(uNoise, vStone * 1.9 + vUv.x * 7.0).g;
+    float mottle = texture2D(uNoise, vStone * 0.55 + vUv.x * 3.0).b;
+    c = mix(vec3(0.560, 0.530, 0.465), vec3(0.830, 0.815, 0.765), vUv.x * 0.6 + mottle * 0.4) * (0.74 + 0.52 * grit);
+    c = mix(c, c * vec3(0.72, 0.80, 0.50), smoothstep(0.55, 0.72, mottle) * 0.34);
+    n = normalize(n + (vec3(grit, mottle, texture2D(uNoise, vStone * 2.7).r) - 0.5) * 0.34);
+    ao = mix(0.34, 1.0, smoothstep(0.0, 0.62, vUv.y)) * vInfo.y;
+    if (dot(vBloom, vec3(1.0)) > 0.02) c = mix(c, vBloom, uRise * 0.25);
   } else if (vInfo.x > 3.5) {
     c = vUv.x > 1.5 ? vec3(0.70, 0.46, 0.07) : vBloom * mix(0.30, 1.08, vUv.x) * (0.80 + 0.40 * texture2D(uNoise, vWorld.xz * 2.3 + vWorld.y).g) + 0.02 * vUv.x;
     ao = mix(0.55, 1.0, min(vUv.x, 1.0)) * vInfo.y;
