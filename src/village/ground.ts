@@ -172,6 +172,10 @@ void main() {
   vec3 face = vec3(0.930, 0.920, 0.890) * (0.86 + 0.18 * fold);
   if (cliff > 0.01) {
     if (handy > 0.01) face *= mix(vec3(1.0), wallStuff(2, n, 0.62, 0.10), 0.44 * handy);
+    float streak = texture2D(uNoise, vec2((q.x - q.y) * 0.061, vWorld.y * 0.011)).r * 0.5 + texture2D(uNoise, vec2((q.x + q.y) * 0.11, vWorld.y * 0.05)).g * 0.5;
+    face *= mix(1.0, 0.70 + 0.62 * smoothstep(0.34, 0.62, streak), uRise);
+    float shelfy = texture2D(uNoise, vec2((q.x + q.y) * 0.012, vWorld.y * 0.075)).b;
+    face *= mix(1.0, 0.84 + 0.22 * smoothstep(0.40, 0.56, shelfy), uRise);
     float bed2 = vWorld.y + (mid.r - 0.5) * 1.1 + (q.x + q.y) * 0.006;
     float seam = smoothstep(0.90, 0.985, sin(bed2 * 2.35)) * smoothstep(0.42, 0.62, fine.r * 0.4 + mid.b * 0.6);
     face = mix(face, vec3(0.36, 0.36, 0.38), seam * 0.62 * (1.0 - smoothstep(120.0, 700.0, dist) * 0.7));

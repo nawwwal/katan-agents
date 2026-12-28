@@ -13,18 +13,18 @@ void main() {
   float turn = atan(rd.x, -rd.z);
   vec3 low = airGlow(rd);
   vec3 c = mix(uBlue, uZenith, smoothstep(0.03, 0.62, h));
-  c = mix(low, c, smoothstep(-0.01, 0.17, h));
+  c = mix(low, c, smoothstep(-0.01, mix(0.17, 0.10, uRise), h));
   float s = max(dot(rd, uSun), 0.0);
   c += vec3(0.22, 0.21, 0.18) * pow(s, 14.0) + vec3(0.34, 0.33, 0.29) * pow(s, 70.0) + vec3(0.75, 0.71, 0.62) * pow(s, 420.0) + vec3(2.4, 2.25, 1.95) * pow(s, 2600.0) + vec3(5.0, 4.7, 4.1) * smoothstep(0.99962, 0.99992, s);
   float up = asin(clamp(h, 0.0, 1.0));
   vec4 cloud = texture2D(uClouds, vec2(turn / 6.2831853 + 0.5 + uTime * 0.00022, sqrt(up / 1.5707963)));
   c = mix(c, cloud.rgb, cloud.a * uCloudy * smoothstep(0.05, 0.09, h));
-  c = mix(c, low, 0.55 * smoothstep(0.09, 0.0, h));
+  c = mix(c, low, 0.35 * smoothstep(0.05, 0.0, h));
   for (int row = 0; row < 2; row++) {
     float k = float(row);
     vec2 p = vec2(turn * mix(5.2, 8.6, k) + k * 3.7 + uTime * 0.0006, 0.0);
     float bank = texture2D(uNoise, vec2(p.x * 0.047, 0.31 + k * 0.4)).r;
-    float tall = smoothstep(0.44, 0.70, bank) * mix(0.052, 0.026, k);
+    float tall = smoothstep(0.38, 0.60, bank) * mix(0.052, 0.026, k);
     vec2 s1 = vec2(turn, h * 1.15) * mix(3.1, 5.6, k);
     float puff = texture2D(uNoise, s1 + k).r * 0.62 + texture2D(uNoise, s1 * 2.7 + 0.3).g * 0.38;
     float puffed = texture2D(uNoise, s1 + k + vec2(-0.022, 0.030)).r * 0.62 + texture2D(uNoise, s1 * 2.7 + 0.3 + vec2(-0.03, 0.04)).g * 0.38;
@@ -33,17 +33,17 @@ void main() {
     float lit = clamp(0.62 + (puff - puffed) * 3.6 + smoothstep(0.0, 0.05, h) * 0.3 - smoothstep(0.004, 0.022, body) * 0.24, 0.0, 1.0);
     c = mix(c, mix(mix(uFogCol * 0.86, uBlue, 0.12), vec3(1.10, 1.08, 1.03), lit), a * mix(0.92, 0.7, k));
   }
-  for (int i = 0; i < 11; i++) {
+  for (int i = 0; i < 21; i++) {
     float k = float(i);
     float r = fract(sin(k * 12.9898) * 43758.5453), r2 = fract(r * 71.7);
-    float mid1 = (k - 5.0) * 0.5712 + (r - 0.5) * 0.30;
-    float wide = 0.055 + 0.085 * r2;
+    float mid1 = (k - 10.0) * 0.2992 + (r - 0.5) * 0.16;
+    float wide = 0.050 + 0.075 * r2;
     float far1 = step(0.5, fract(k * 0.5 + 0.25));
     float t = (turn - mid1) / wide;
     if (abs(t) > 1.0) continue;
     float edge = texture2D(uNoise, vec2(turn * 1.7 + k, 0.4)).r * 0.6 + texture2D(uNoise, vec2(turn * 7.0, 0.8)).g * 0.4;
-    float top = pow(1.0 - t * t, 0.8) * mix(0.014, 0.011, far1) * (0.45 + 1.1 * edge);
-    float foot = mix(-0.012, -0.0015, far1);
+    float top = pow(1.0 - t * t, 0.8) * mix(0.024, 0.017, far1) * (0.45 + 1.1 * edge);
+    float foot = -0.0015;
     float solid = smoothstep(0.0007, -0.0004, h - foot - top) * smoothstep(-0.0004, 0.0004, h - foot);
     float up1 = (h - foot) / 0.012;
     float bluff = smoothstep(0.50, 0.36, up1 + (texture2D(uNoise, vec2(turn * 9.0 + k, 0.15)).r - 0.5) * 1.1);

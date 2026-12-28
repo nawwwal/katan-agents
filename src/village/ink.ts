@@ -6,7 +6,7 @@ import { lanePoint, seeded, vertexPoint, type Land } from './land'
 
 export const INK_SPAN = 800
 
-export const numeralSpot = (terrain: string, z: number) => ({ u: 0, v: terrain === 'ore' ? 0.34 : terrain === 'brick' ? -0.02 : 0.05, height: 42 - z * 0.034 - (terrain === 'ore' ? 4 : 0) })
+export const numeralSpot = (terrain: string, z: number) => ({ u: 0, v: terrain === 'ore' ? 0.26 : terrain === 'brick' ? -0.02 : 0.05, height: 42 - z * 0.034 - (terrain === 'ore' ? 4 : 0) })
 
 export type Ink = ReturnType<typeof createInk>
 

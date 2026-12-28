@@ -87,7 +87,7 @@ export const createView = (heightAt: (x: number, z: number) => number, obstacles
     aspect = width / Math.max(1, height)
     shelf = bottom / Math.max(1, height)
     const t = Math.tan((lens(860) * Math.PI) / 360)
-    const air = top ? top / Math.max(1, height) : aspect < 1 ? 0.19 : 0.118
+    const air = top ? top / Math.max(1, height) : aspect < 1 ? 0.19 : 0.102
     const roof = 1 - air * 2
     const front = -1 + shelf * 2
     let next = FARTHEST
@@ -109,7 +109,7 @@ export const createView = (heightAt: (x: number, z: number) => number, obstacles
       }
     }
     raised = front + (roof - front - (best.back - best.front)) * 0.5 - best.front
-    horizon = raised + best.back + (aspect < 1 ? 0.075 : 0.062)
+    horizon = raised + best.back + (aspect < 1 ? 0.075 : 0.05)
     if (!rise) rise = raised
     const wasHome = Math.abs(goal.d - reach) < 2
     reach = next
