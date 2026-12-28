@@ -65,6 +65,7 @@ export const createView = (heightAt: (x: number, z: number) => number, obstacles
   let reach = 1000
   let rise = 0
   let calm = false
+  let climb = 0
 
   const spring = (value: number, velocity: number, to: number, omega: number, dt: number) => {
     const offset = value - to
@@ -105,7 +106,7 @@ export const createView = (heightAt: (x: number, z: number) => number, obstacles
   const place = () => {
     const level = now.d
     const lane = 1 - smooth(16, 70, level)
-    const pitch = (pitchAt(level) * Math.PI) / 180 + now.look * (0.25 + 0.75 * lane)
+    const pitch = (pitchAt(level) * Math.PI) / 180 + now.look * (0.25 + 0.75 * lane) + climb
     const flat = Math.cos(pitch)
     const ground = heightAt(now.x, now.z)
     target.set(now.x, floor + liftAt(level), now.z)
@@ -147,6 +148,18 @@ export const createView = (heightAt: (x: number, z: number) => number, obstacles
     return ground
   }
 
+  const crest = () => {
+    const gate = smooth(34, 62, now.d) * (1 - smooth(260, 420, now.d))
+    if (gate <= 0) return 0
+    const from = heightAt(now.x, now.z) + liftAt(now.d) + 1.5
+    let steepest = -1
+    for (let along = 14; along < now.d; along += 7) {
+      const top = heightAt(now.x + Math.sin(now.yaw) * along, now.z + Math.cos(now.yaw) * along) + 3.5
+      steepest = Math.max(steepest, Math.atan2(top - from, along))
+    }
+    return Math.min(0.7, Math.max(0, steepest - (pitchAt(now.d) * Math.PI) / 180)) * gate
+  }
+
   const step = (dt: number) => {
     if (calm) {
       const blend = 1 - Math.exp(-dt * 14)
@@ -169,10 +182,11 @@ export const createView = (heightAt: (x: number, z: number) => number, obstacles
     }
     const wanted = heightAt(now.x, now.z)
     floor += (wanted - floor) * (1 - Math.exp(-dt * (calm ? 30 : 7)))
+    climb += (crest() - climb) * (1 - Math.exp(-dt * 3.2))
     place()
   }
 
-  const settle = () => { Object.assign(now, goal); for (const key of Object.keys(speed) as Array<keyof Pose>) speed[key] = 0; floor = heightAt(now.x, now.z); place() }
+  const settle = () => { Object.assign(now, goal); for (const key of Object.keys(speed) as Array<keyof Pose>) speed[key] = 0; floor = heightAt(now.x, now.z); climb = crest(); place() }
 
   const bound = () => {
     const far = Math.hypot(goal.x, goal.z)

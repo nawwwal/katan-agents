@@ -112,7 +112,13 @@ void main() {
 
   vec3 pit = mix(vec3(0.440, 0.120, 0.070), vec3(0.540, 0.175, 0.100), smoothstep(0.3, 0.75, far.r));
   pit = mix(pit, vec3(0.300, 0.068, 0.042), smoothstep(0.10, 0.45, steep) * 0.7);
-  pit *= mix(1.0, 0.88 + 0.24 * fine.g, close) * stuff(3, q * 0.6, 0.15);
+  float layer = vWorld.y * 0.62 + (mid.r - 0.5) * 0.9;
+  float seams = smoothstep(0.62, 0.95, fract(layer)) * smoothstep(0.06, 0.24, steep);
+  pit = mix(pit, pit * vec3(1.42, 1.62, 1.70), (1.0 - smoothstep(0.10, 0.34, fract(layer))) * smoothstep(0.06, 0.24, steep) * 0.45);
+  pit *= 1.0 - 0.38 * seams;
+  float ruts = smoothstep(0.70, 0.96, abs(sin((q.x * 0.36 + q.y * 0.93) * 0.62 + far.r * 5.0))) * (1.0 - smoothstep(0.04, 0.16, steep));
+  pit *= 1.0 - 0.16 * ruts;
+  pit *= mix(1.0, 0.94 + 0.12 * fine.g, close) * mix(vec3(1.0), stuff(1, q * 0.3, 0.1), 0.5);
 
   float beds = texture2D(uNoise, vec2((q.x - q.y * 0.4) * 0.021, vWorld.y * 0.009 + q.y * 0.006)).r * 0.6 + texture2D(uNoise, vec2((q.x + q.y) * 0.07, vWorld.y * 0.028)).g * 0.4;
   vec3 crag = mix(vec3(0.200, 0.205, 0.225), vec3(0.440, 0.430, 0.415), smoothstep(0.32, 0.66, beds));
@@ -203,7 +209,7 @@ void main() {
     float zoom = kind == 1 ? 0.55 : kind == 4 && cut > 0.5 ? 1.4 : kind == 3 && clay > 0.5 ? 0.6 : 1.0;
     vec3 grown = relief(kind, q * zoom);
     float flatly = 1.0 - max(cliff, stony);
-    bump += vec3(grown.x, 0.0, -grown.y) * 0.85 * hold * flatly;
+    bump += vec3(grown.x, 0.0, -grown.y) * 0.85 * hold * flatly * (1.0 - 0.72 * clay);
     ao *= mix(1.0, clamp(0.72 + grown.z * 1.3, 0.45, 1.12), hold * flatly);
   }
   if (uReal > 0.0 && max(cliff, stony) > 0.02) bump += wallRelief(2, n, cliff > stony ? 0.62 : 0.8) * 1.1 * max(cliff, stony) * (1.0 - smoothstep(300.0, 900.0, dist) * 0.6);
