@@ -1,7 +1,7 @@
 import type { GameDisplayState } from '../game/types'
 import { MAY } from './blocks/kit'
 import { before, clearance, inView, type Landing } from './corners'
-import type { HeightAt, Home } from './homes'
+import { FOOTPRINT, type HeightAt, type Home } from './homes'
 import type { Ink } from './ink'
 import { seeded, type Land } from './land'
 import type { Stock } from './plant'
@@ -10,6 +10,13 @@ import { BLOSSOM, type Plant } from './plants'
 const LEAFY: Plant['bloom'] = [0, 0, 0]
 
 export const gardens = (land: Land, heightAt: HeightAt, ink: Ink, game: Pick<GameDisplayState, 'buildings' | 'players'>, homes: Home[], views: Landing[], stock: Stock, viewer?: string) => {
+  const decks = homes.filter((home) => home.kind === 'hall')
+  const decked = (x: number, z: number) => decks.some((home) => {
+    const dx = x - home.x
+    const dz = z - home.z
+    const out = dx * Math.sin(home.yaw) + dz * Math.cos(home.yaw)
+    return out > 0 && out < FOOTPRINT.hall.width / 2 + 7 && Math.abs(dx * Math.cos(home.yaw) - dz * Math.sin(home.yaw)) < FOOTPRINT.hall.length / 2 + 1
+  })
   for (const view of views) {
     const roll = seeded(`${land.seed}/plots/${view.vertexId}`)
     const color = game.players.find((player) => player.id === game.buildings[view.vertexId]?.playerId)?.color ?? 'ivory'
@@ -22,7 +29,7 @@ export const gardens = (land: Land, heightAt: HeightAt, ink: Ink, game: Pick<Gam
       const y = heightAt(x, z)
       if (y < 11 || Math.abs(heightAt(x + 1.4, z) - heightAt(x - 1.4, z)) + Math.abs(heightAt(x, z + 1.4) - heightAt(x, z - 1.4)) > 3) return false
       const { plot, depth } = land.nearest(x, z)
-      return depth < (plot.terrain === 'grain' ? 6 : plot.terrain === 'brick' ? 12 : 24) && clearance(homes, x, z) > reach
+      return depth < (plot.terrain === 'grain' ? 6 : plot.terrain === 'brick' ? 12 : 24) && clearance(homes, x, z) > reach && !decked(x, z)
     }
     const bush = (x: number, z: number, size: number, bloom: Plant['bloom']) => stock.shrubs.push({ x, y: heightAt(x, z) - 0.12, z, yaw: roll() * 6.3, size, tint: roll(), leaf: 1, hedge: bloom === LEAFY ? 0 : 10, bloom })
     const row = (from: [number, number], to: [number, number]) => {
@@ -52,7 +59,7 @@ export const gardens = (land: Land, heightAt: HeightAt, ink: Ink, game: Pick<Gam
       if (pick > 1 || Math.abs(across) > 22 + Math.max(0, ahead) * 0.5) continue
       if (!open(x, z, pick > 0.92 ? 2.6 : 1.1)) continue
       if (pick < 0.52) bush(x, z, 0.55 + size * 0.5, petals)
-      else if (pick < 0.70) bush(x, z, 0.45 + size * 0.45, MAY)
+      else if (pick < 0.64) bush(x, z, 0.45 + size * 0.45, MAY)
       else if (pick < 0.92) bush(x, z, 0.6 + size * 0.6, LEAFY)
       else if (!inView(view, x, z, 0.2, 70, 1)) stock.trees.push({ x, y: heightAt(x, z) - 0.1, z, yaw: roll() * 6.3, size: 0.40 + size * 0.24, tint: roll(), leaf: 1, hedge: 0, bloom: LEAFY })
     }

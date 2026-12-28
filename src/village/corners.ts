@@ -227,7 +227,11 @@ export const settle = (land: Land, heightAt: HeightAt, game: Pick<GameDisplaySta
         }
       }
       behind('hall', [hand, -hand], [10.5, 13])
-      behind('church', [-hand, hand], [8, 10, 13])
+      const steeple = [26, 32, 20, 38].some((ahead) => [30, 35, 26].some((out) => [-dusk, dusk].some((side) => {
+        const at = spot(ahead, side * out)
+        return put('church', at.x, at.z, facing(uz * side, -ux * side))
+      })))
+      if (!steeple) behind('church', [-hand, hand], [8, 10, 13])
       beside(15, 3.5, ['long', 'small'], hand)
       ring(17, ['long'], 0.52 * hand)
       line(17, 5, ['long', 'small'])

@@ -438,7 +438,7 @@ export const createWorld = (host: HTMLElement) => {
     if (!name || !best) return
     const door = doorstep(best)
     if (name === 'lane' && door) view.fly(door)
-    if ((name === 'rooftops' || name === 'build') && door) view.fly(view.clear({ ...door, d: name === 'build' ? 190 : 44 }))
+    if ((name === 'rooftops' || name === 'build') && door) view.fly(view.clear({ ...door, d: name === 'build' ? 190 : 52 }))
     if (name === 'town' && door) view.fly(view.clear({ ...door, d: 110 }))
     view.settle()
   }

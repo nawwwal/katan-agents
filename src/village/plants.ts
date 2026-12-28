@@ -577,7 +577,7 @@ void main() {
     if (blooming) {
       float shrub = step(vLook.z, 1.5);
       float afar = smoothstep(mix(18.0, 8.0, shrub), mix(48.0, 26.0, shrub), length(cameraPosition - vWorld));
-      float drifts = smoothstep(0.36, 0.52, texture2D(uNoise, vWorld.xz * 0.23 + vWorld.y * 0.2).g);
+      float drifts = smoothstep(0.36, 0.52, texture2D(uNoise, vWorld.xz * mix(0.23, 1.05, shrub) + vWorld.y * mix(0.2, 0.8, shrub)).g);
       c = mix(c, mix(vBloom, vBloom * vBloom * 1.15, 0.22 * uRise), max(uRise * (0.74 + 0.22 * drifts), afar * drifts * 0.92) * step(0.5, vLook.w));
       through *= 1.0 - 0.85 * smoothstep(0.06, 0.30, max(c.r, c.b) - c.g);
     }
