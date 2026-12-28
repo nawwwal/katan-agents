@@ -56,9 +56,9 @@ void main() {
     float fold = texture2D(uNoise, p.xy * 0.020 + iLook.z).r - 0.5;
     float crease = texture2D(uNoise, p.xy * vec2(0.012, 0.045) + iLook.z).g - 0.5;
     float hem = 1.0 - smoothstep(0.0, 1.6, min(h.x - abs(p.x), h.y - abs(p.y)));
-    p.z += fold * 0.34 + crease * 0.22 + hem * 0.06;
-    p.x += (texture2D(uNoise, vec2(p.y * 0.035, iLook.z)).r - 0.5) * 2.2 * step(h.x - 0.2, abs(p.x));
-    p.y += (texture2D(uNoise, vec2(iLook.z, p.x * 0.030)).r - 0.5) * 1.6 * step(h.y - 0.2, abs(p.y));
+    p.z += (fold + 0.5) * 0.42 + (crease + 0.5) * 0.24 + hem * 0.05;
+    p.x += (texture2D(uNoise, vec2(p.y * 0.012, iLook.z)).r - 0.5) * 1.5 * step(h.x - 0.2, abs(p.x));
+    p.y += (texture2D(uNoise, vec2(iLook.z, p.x * 0.010)).r - 0.5) * 1.1 * step(h.y - 0.2, abs(p.y));
     n = normalize(n + vec3(crease * 1.1 + fold, fold * 0.9 - crease * 0.7, 0.0));
   }
   float c = cos(iPos.w);
@@ -316,7 +316,7 @@ export const createRig = (air: Air, capacity = 150) => {
       if (flat) {
         const near = onDeck(Math.max(0.1, y - h / 2))
         const far = onDeck(Math.max(0.2, y + h / 2))
-        put({ kind, x: x * lens(near * COS), y: -(near + far) / 2, z: 0.12, angle: 0, w: w * lens(near * COS), h: near - far, thick: THICK[kind], round: ROUND[kind], press: 0, seed: state.seed, flat, tint: TINT[el.dataset.tint ?? 'plain'] })
+        put({ kind, x: x * lens(near * COS), y: -(near + far) / 2, z: 0.12, angle: 0, w: w * lens(near * COS) * 1.07, h: near - far, thick: THICK[kind], round: ROUND[kind], press: 0, seed: state.seed, flat, tint: TINT[el.dataset.tint ?? 'plain'] })
         continue
       }
       const z = rests(box.bottom, box.top, Boolean(el.dataset.behind)) + OFF[kind] + (el.dataset.lift ? Number(el.dataset.lift) : 0)

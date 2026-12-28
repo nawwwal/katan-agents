@@ -31,3 +31,4 @@ All scanned assets come from [Poly Haven](https://polyhaven.com) under CC0. Bake
 - [coral_stone_wall](https://polyhaven.com/a/coral_stone_wall) CC0 (surface-flint)
 
 Run `python3 scripts/shrink-village.py` after changing any of these to rebuild the half-size copies phones load from `small/`.
+- `neighbour-*.webp` and `bush.webp`: painted for this game with GPT Image 2.5, from the trade and island concepts in `art/reference/chalk-country`.

@@ -95,7 +95,7 @@
 .place .standing:has(.spread) { padding: 0 max(18px, 12.5vw) 6px; gap: 10px 14px; }
 .spread { position: relative; width: 400px; flex: 1 1 400px; max-width: 460px; min-width: 0; pointer-events: auto; padding: 0 14px 10px; margin-bottom: 4px; }
 .place .tailboard:not(.trading) .spread { width: 560px; }
-.spread legend { float: left; width: 100%; padding: 11px 6px 0; font-size: 16px; font-weight: 750; }
+.spread legend { float: left; width: 100%; padding: 11px 34px 0; font-size: 16px; font-weight: 750; }
 .spread-goods { clear: both; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); min-height: 142px; }
 .good { position: relative; display: grid; align-items: end; }
 .good-face { display: grid; justify-items: center; align-content: end; width: 100%; height: calc(100% - 14px); padding: 0 0 6px; border: 0; background: none; font-size: 15px; font-weight: 600; line-height: 1.25; }
