@@ -191,6 +191,7 @@ export const createFeast = (things: Things, light: boolean) => {
     const deep = Math.max(...wash) - pale > 0.3 ? pale * 0.65 : 0
     paint = [(wash[0] - deep) * 0.8, (wash[1] - deep) * 0.8, (wash[2] - deep) * 0.8]
     dye = deep ? [Math.max(0.004, wash[0] - pale * 1.02) * 0.5, Math.max(0.004, wash[1] - pale * 1.02) * 0.5, Math.max(0.004, wash[2] - pale * 1.02) * 0.5] : paint
+    if (deep) paint = [dye[0] * 1.9, dye[1] * 1.9 + 0.012, dye[2] * 1.9]
     const pick = <T,>(list: T[]) => list[Math.floor(roll() * list.length)]
     const outfit = () => {
       const child = roll() < 0.16
@@ -312,7 +313,7 @@ export const createFeast = (things: Things, light: boolean) => {
     lawn.reserve(spots.length)
     lawn.pour([{ position: new Float32Array(spots.flat()), normal: flat, aTone: new Float32Array(tones.flat()), aSlot: new Float32Array(spots.length) }], 1)
 
-    const bloom = BLOSSOM[winner.color]
+    const bloom: Rgb = deep ? [dye[0] * 1.35, dye[1] * 1.35, dye[2] * 1.35] : BLOSSOM[winner.color]
     const border = (angle: number, out: number) => {
       const c = Math.cos(angle), n = Math.sin(angle)
       const reach = (c ** 6 + n ** 6) ** (-1 / 6)
@@ -328,7 +329,7 @@ export const createFeast = (things: Things, light: boolean) => {
         last = { x, z }
         along += 1.05
         if (byLane(x, z, 5.5) || crowdedBy(x, z, -1.5)) continue
-        hedges.push({ x, y: heightAt(x, z) - 0.06, z, yaw, size: 1.35 + roll() * 0.35, tint: 0.35 + roll() * 0.3, leaf: 1.6 + along, hedge: row ? 30 : 10, bloom })
+        hedges.push({ x, y: heightAt(x, z) - 0.06, z, yaw, size: 1.0 + roll() * 0.5, tint: 0.2 + roll() * 0.6, leaf: 1.6 + along, hedge: row ? 30 : 10, bloom: roll() < 0.84 ? bloom : [0, 0, 0] })
       }
     }
 
