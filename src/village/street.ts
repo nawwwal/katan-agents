@@ -570,5 +570,24 @@ export const layStreet = (land: Land, heightAt: HeightAt, game: Pick<GameDisplay
   const longest = roads.map(joined).sort((left, right) => right.length - left.length)
   if (longest.length) street.vans.push({ route: longest[0], start: 14, pace: 4.4 })
 
+  const cameras = Object.keys(game.buildings).map((vertexId) => {
+    const door = doorLane(land, game.roadOwners, vertexId)
+    const at = (metres: number) => lanePoint(board, door.edgeId, door.forward ? metres / 72 : 1 - metres / 72)
+    const near = at(7)
+    const far = at(23)
+    const yaw = Math.atan2(far.x - near.x, far.z - near.z)
+    return { x: near.x + Math.sin(yaw) * 16, z: near.z + Math.cos(yaw) * 16 }
+  })
+  const reach = (x: number, z: number) => cameras.reduce((least, eye) => Math.min(least, Math.hypot(eye.x - x, eye.z - z)), 1e9)
+  street.souls = street.souls.filter((item) => reach(item.x, item.z) >= 7.5)
+  street.beasts = street.beasts.filter((item) => reach(item.x, item.z) >= 7)
+  for (const item of street.souls) {
+    if (item.pose === POSE.sit) continue
+    const eye = cameras.find((spot) => Math.hypot(spot.x - item.x, spot.z - item.z) < 12)
+    if (!eye) continue
+    item.yaw = Math.atan2(item.x - eye.x, item.z - eye.z) + (item.seed - 0.5) * 0.7
+    item.pose = item.seed < 0.6 ? POSE.work : POSE.stand
+  }
+
   return street
 }

@@ -125,7 +125,8 @@ void main() {
     float keep = clamp((uBar - footY) / max(crownY - footY, 0.0001), 0.0, 1.0);
     if (cell < 16.5) p.y -= crownTop * (1.0 - keep);
     else p.y *= keep;
-    p *= step(0.45, keep);
+    float edge = abs(crown.x / crown.w) + aSign.x * grow * 0.62 * projectionMatrix[0][0] / crown.w;
+    p *= step(0.80, keep) * step(edge, 0.985);
   }
   float c = cos(turn), s = sin(turn);
   vWorld = aSpot.xyz + vec3(p.x * c + p.z * s, p.y, -p.x * s + p.z * c);

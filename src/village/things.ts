@@ -183,6 +183,22 @@ const strands = (x: number, y: number, z: number): Rgb => [Math.atan2(x, z), y, 
 
 const WORN = { longLeg: 6, bareLeg: 7, hood: 8, zip: 9, gilet: 10, backpack: 11, tote: 12, shades: 13, wellies: 14, trainers: 15, shoes: 16 } as const
 
+const parted = () => {
+  const cols = 20
+  return sheet([0, 0.2, 0.45, 0.7, 0.9, 1].map((t) => Array.from({ length: cols }, (_, col): Vec => {
+    const angle = (col / cols) * Math.PI * 2
+    const front = Math.max(0, Math.cos(angle))
+    const back = Math.max(0, -Math.cos(angle))
+    const sweep = front * front * front * Math.max(0, -Math.sin(angle - 0.5)) * 0.045
+    const floor = 1.652 + front * front * 0.066 - back * 0.076 - sweep + (Math.abs(Math.sin(angle)) > 0.9 ? -0.012 : 0)
+    const y = floor + (1.766 - floor) * t
+    const [rx, rz, cz] = headAt(Math.min(1.75, Math.max(1.57, y)))
+    const parting = Math.max(0, 1 - Math.abs(angle - 0.63) / 0.34)
+    const volume = t === 1 ? 0.22 : t > 0.8 ? 1.1 - parting * 0.14 + Math.max(0, -Math.sin(angle)) * 0.1 : 1.085 - (back + Math.abs(Math.sin(angle))) * (t < 0.3 ? 0.045 : 0)
+    return [Math.sin(angle) * (rx + 0.004) * volume, y + (t > 0.8 && t < 1 ? Math.max(0, -Math.sin(angle)) * 0.012 - parting * 0.008 : 0), cz + Math.cos(angle) * (rz + 0.004) * volume]
+  })), true, false)
+}
+
 const bob = () => sheet([0, 0.16, 0.34, 0.55, 0.76, 0.9, 1].map((t) => Array.from({ length: 22 }, (_, col): Vec => {
   const angle = (col / 22) * Math.PI * 2
   const face = Math.cos(angle) > 0.74
@@ -227,8 +243,8 @@ const curls = () => {
   return g
 }
 
-const HIPS: Ring[] = [[0.862, 0.085, 0.052], [0.895, 0.158, 0.092, 0, -0.004], [0.945, 0.166, 0.104, 0, -0.006], [0.99, 0.150, 0.100, 0, -0.002], [1.02, 0.142, 0.098]]
-const TRUNK: Ring[] = [[1.02, 0.142, 0.098], [1.08, 0.134, 0.096], [1.16, 0.142, 0.106, 0, 0.004], [1.25, 0.160, 0.118, 0, 0.008], [1.33, 0.176, 0.114, 0, 0.004], [1.395, 0.182, 0.096], [1.44, 0.158, 0.078, 0, -0.006], [1.468, 0.096, 0.064, 0, -0.008], [1.488, 0.052, 0.050, 0, -0.004]]
+const HIPS: Ring[] = [[0.862, 0.085, 0.052], [0.895, 0.164, 0.098, 0, -0.004], [0.945, 0.173, 0.110, 0, -0.008], [0.99, 0.150, 0.100, 0, -0.002], [1.02, 0.142, 0.098]]
+const TRUNK: Ring[] = [[1.02, 0.142, 0.098], [1.08, 0.140, 0.100], [1.16, 0.142, 0.106, 0, 0.004], [1.25, 0.160, 0.118, 0, 0.008], [1.33, 0.178, 0.114, 0, 0.004], [1.39, 0.186, 0.098], [1.438, 0.152, 0.080, 0, -0.006], [1.468, 0.096, 0.064, 0, -0.008], [1.488, 0.052, 0.050, 0, -0.004]]
 
 const around = (rings: Ring[], grow: number, from = 0, to = rings.length): Ring[] => rings.slice(from, to).map(([y, rx, rz, cx = 0, cz = 0]) => [y, rx + grow, rz + grow, cx, cz])
 
@@ -239,13 +255,14 @@ export const person = () => {
     const left = side < 0
     const leg = { limb: left ? 1 : 2, joint: [0, 0.90, 0] as Vec, bend: KNEE }
     const foot = { limb: left ? 13 : 14, joint: [1, 0.90, 0] as Vec }
+    const shade = (depth: number): Rgb => [depth, depth, depth]
     const arm = { limb: left ? 3 : 4, joint: [0, 1.40, 0] as Vec, bend: ELBOW }
     const hand = { limb: left ? 15 : 16, joint: [1, 1.40, 0] as Vec }
     const ring = (rows: Array<[number, number, number, number, number]>, sides: number) => loft(rows.map(([y, rx, rz, x, z]): Ring => [y, rx, rz, side * x, z]), sides, false)
-    const sleeve = (grow: number): Array<[number, number, number, number, number]> => [[1.06, 0.035 + grow, 0.037 + grow, 0.239, -0.006], [1.12, 0.036 + grow, 0.039 + grow, 0.234, -0.008], [1.18, 0.038 + grow, 0.041 + grow, 0.226, -0.008], [1.26, 0.043 + grow, 0.047 + grow, 0.213, -0.006], [1.35, 0.050 + grow, 0.056 + grow, 0.188, -0.004], [1.395, 0.049 + grow, 0.056 + grow, 0.176, -0.004], [1.428, 0.036, 0.046, 0.166, -0.004], [1.446, 0.012, 0.022, 0.156, -0.004]]
+    const sleeve = (grow: number): Array<[number, number, number, number, number]> => [[1.06, 0.036 + grow, 0.038 + grow, 0.224, -0.006], [1.12, 0.038 + grow, 0.041 + grow, 0.220, -0.008], [1.18, 0.040 + grow, 0.044 + grow, 0.213, -0.008], [1.26, 0.044 + grow, 0.049 + grow, 0.204, -0.006], [1.34, 0.049 + grow, 0.055 + grow, 0.188, -0.004], [1.39, 0.046 + grow, 0.054 + grow, 0.172, -0.004], [1.422, 0.032, 0.044, 0.158, -0.004], [1.440, 0.010, 0.022, 0.148, -0.004]]
     return [
-      { geometry: ring([[0.54, 0.056, 0.059, 0.101, 0.004], [0.68, 0.064, 0.069, 0.097, 0.002], [0.82, 0.073, 0.079, 0.089, 0], [0.89, 0.064, 0.073, 0.083, -0.002], [0.93, 0.030, 0.040, 0.078, 0]], 9), slot: 'bottom', fold: [0.87], ...leg },
-      { geometry: ring([[0.085, 0.043, 0.046, 0.108, -0.006], [0.20, 0.043, 0.047, 0.108, -0.010], [0.34, 0.056, 0.063, 0.106, -0.014], [0.44, 0.052, 0.056, 0.104, -0.004], [0.50, 0.053, 0.056, 0.102, 0.004], [0.56, 0.055, 0.058, 0.101, 0.004]], 7), slot: 'bottom', fold: [0.50, 0.11], style: WORN.longLeg, ...leg },
+      { geometry: ring([[0.54, 0.061, 0.064, 0.096, 0.004], [0.68, 0.070, 0.075, 0.093, 0.002], [0.82, 0.082, 0.087, 0.087, 0], [0.89, 0.070, 0.080, 0.082, -0.002], [0.93, 0.030, 0.042, 0.078, 0]], 8), slot: 'bottom', fold: [0.87], ...leg },
+      { geometry: ring([[0.082, 0.050, 0.056, 0.108, -0.002], [0.12, 0.047, 0.051, 0.108, -0.008], [0.20, 0.049, 0.053, 0.108, -0.010], [0.34, 0.059, 0.066, 0.104, -0.014], [0.44, 0.056, 0.060, 0.101, -0.004], [0.50, 0.059, 0.062, 0.098, 0.004], [0.56, 0.060, 0.063, 0.096, 0.004]], 8), slot: 'bottom', fold: [0.50, 0.11], style: WORN.longLeg, ...leg },
       { geometry: ring([[0.085, 0.030, 0.033, 0.108, -0.006], [0.18, 0.033, 0.036, 0.108, -0.012], [0.34, 0.048, 0.054, 0.106, -0.016], [0.46, 0.040, 0.043, 0.103, -0.002], [0.50, 0.044, 0.047, 0.102, 0.006], [0.56, 0.049, 0.052, 0.101, 0.004]], 7), slot: 'skin', style: WORN.bareLeg, ...leg },
       { geometry: loft([[0.0, 0.052, 0.128, side * 0.114, 0.036], [0.030, 0.054, 0.130, side * 0.114, 0.036]], 7), tone: [0.74, 0.73, 0.69], style: WORN.trainers, ...foot },
       { geometry: loft([[0.030, 0.050, 0.123, side * 0.114, 0.036], [0.062, 0.049, 0.104, side * 0.112, 0.026], [0.086, 0.044, 0.064, side * 0.109, 0.004], [0.115, 0.041, 0.046, side * 0.108, -0.006]], 7, false), tone: [0.42, 0.43, 0.45], style: WORN.trainers, ...foot },
@@ -253,11 +270,16 @@ export const person = () => {
       { geometry: loft([[0.0, 0.056, 0.134, side * 0.114, 0.036], [0.065, 0.055, 0.118, side * 0.112, 0.028], [0.11, 0.050, 0.062, side * 0.109, 0.0]], 7), tone: [0.045, 0.085, 0.06], style: WORN.wellies, ...foot },
       { geometry: ring([[0.09, 0.052, 0.056, 0.108, -0.006], [0.22, 0.054, 0.058, 0.108, -0.012], [0.33, 0.062, 0.069, 0.106, -0.014], [0.40, 0.066, 0.071, 0.105, -0.008]], 7), tone: [0.045, 0.085, 0.06], style: WORN.wellies, ...leg },
       { geometry: ring(sleeve(0), 8), slot: 'top', fold: [1.12], ...arm },
-      { geometry: ring([[0.87, 0.020, 0.025, 0.253, 0.022], [0.95, 0.029, 0.031, 0.249, 0.014], [1.02, 0.036, 0.037, 0.243, 0.004], [1.062, 0.032, 0.034, 0.239, -0.006]], 8), slot: 'skin', ...arm },
-      { geometry: ring([[0.755, 0.009, 0.016, 0.254, 0.034], [0.792, 0.015, 0.030, 0.256, 0.034], [0.835, 0.018, 0.036, 0.255, 0.030], [0.878, 0.017, 0.025, 0.253, 0.022]], 6), slot: 'skin', ...hand },
-      { geometry: tube([side * 0.250, 0.846, 0.048], [side * 0.243, 0.798, 0.075], 0.012, 0.008, 4, false), slot: 'skin', ...hand },
+      { geometry: ring([[1.058, 0.040, 0.042, 0.224, -0.006], [1.088, 0.041, 0.043, 0.222, -0.007]], 8), slot: 'top', tone: shade(0.34), ...arm },
+      { geometry: ring([[0.87, 0.021, 0.026, 0.230, 0.026], [0.95, 0.029, 0.031, 0.229, 0.016], [1.02, 0.036, 0.037, 0.227, 0.006], [1.062, 0.033, 0.035, 0.224, -0.006]], 7), slot: 'skin', ...arm },
+      { geometry: ring([[0.752, 0.010, 0.018, 0.230, 0.036], [0.788, 0.017, 0.033, 0.231, 0.037], [0.833, 0.021, 0.040, 0.231, 0.033], [0.878, 0.018, 0.027, 0.230, 0.026]], 7), slot: 'skin', ...hand },
+      { geometry: tube([side * 0.224, 0.850, 0.054], [side * 0.214, 0.795, 0.084], 0.014, 0.009, 5, false), slot: 'skin', ...hand },
       { geometry: ring(sleeve(0.010), 8), slot: 'top', wear: WEAR.jacket, fold: [1.12], ...arm },
-      { geometry: ring([[0.885, 0.033, 0.036, 0.252, 0.020], [1.06, 0.045, 0.047, 0.239, -0.006]], 8), slot: 'top', wear: WEAR.jacket, ...arm },
+      { geometry: ring([[0.885, 0.033, 0.036, 0.230, 0.024], [1.06, 0.046, 0.048, 0.224, -0.006]], 8), slot: 'top', wear: WEAR.jacket, ...arm },
+      { geometry: ring([[0.882, 0.037, 0.040, 0.230, 0.024], [0.915, 0.039, 0.042, 0.229, 0.020]], 8), slot: 'top', tone: shade(0.33), wear: WEAR.jacket, ...arm },
+      { geometry: tube([side * 0.052, 0.955, 0.108], [side * 0.128, 0.905, 0.083], 0.0045, 0.0045, 3, false), slot: 'bottom', tone: shade(0.28) },
+      { geometry: tube([side * 0.058, 1.035, 0.120], [side * 0.118, 0.975, 0.108], 0.0048, 0.0048, 3, false), slot: 'top', tone: shade(0.28), wear: WEAR.jacket },
+      { geometry: tube([side * 0.004, 1.447, 0.070], [side * 0.070, 1.466, 0.040], 0.017, 0.006, 4, false), slot: 'top', tone: shade(0.62) },
       { geometry: tube([side * 0.085, 1.22, 0.122], [side * 0.098, 1.45, 0.052], 0.014, 0.014, 4, false), tone: [0.06, 0.07, 0.08], style: WORN.backpack },
       head(box(0.034, 0.0085, 0.012, side * 0.034, 1.657, 0.0915, 0, side * 0.3, -side * 0.05), 'hair'),
       head(egg(0.0125, 0.0065, 0.005, side * 0.033, 1.637, 0.0865, 6), 'fixed', { tone: [0.028, 0.02, 0.018] }),
@@ -270,12 +292,14 @@ export const person = () => {
     ...limbs,
     { geometry: loft(HIPS, 10, false), slot: 'bottom', fold: [0.93] },
     { geometry: loft(TRUNK, 10, false), slot: 'top', fold: [1.08] },
-    { geometry: loft(around(HIPS, 0.004, 3, 5), 10, false), tone: [0.10, 0.075, 0.055] },
+    { geometry: loft(around(HIPS, 0.003, 3, 5), 10, false), slot: 'bottom', tone: [0.30, 0.30, 0.30] },
+    { geometry: loft(around(TRUNK, 0.004, 0, 2).map(([y, rx, rz, cx, cz]): Ring => [y === 1.02 ? 0.99 : 1.025, rx, rz, cx, cz]), 10, false), slot: 'top', tone: [0.36, 0.36, 0.36] },
+    { geometry: loft([[1.462, 0.056, 0.058, 0, -0.005], [1.488, 0.049, 0.052, 0, -0.003]], 9, false), slot: 'top', tone: [0.36, 0.36, 0.36] },
     { geometry: loft([[1.455, 0.047, 0.049, 0, -0.004], [1.50, 0.042, 0.044, 0, 0], [1.56, 0.043, 0.047, 0, 0.006]], 9, false), slot: 'skin' },
     head(skull(), 'skin', { shade: complexion }),
     head(box(0.034, 0.009, 0.007, 0, 1.567, 0.0975), 'fixed', { tone: [0.20, 0.06, 0.055] }),
     head(box(0.03, 0.006, 0.006, 0, 1.637, 0.101), 'fixed', { tone: [0.015, 0.018, 0.022], style: WORN.shades }),
-    head(shell(0.008, (front, back) => 1.645 + front * front * 0.070 - back * 0.072, 1.085, 4, 18), 'hair', { shade: strands }),
+    head(parted(), 'hair', { shade: strands }),
     head(loft([[1.36, 0.022, 0.016, 0, -0.135], [1.46, 0.040, 0.030, 0, -0.142], [1.58, 0.050, 0.042, 0, -0.140], [1.66, 0.042, 0.042, 0, -0.118], [1.70, 0.028, 0.030, 0, -0.095]], 8), 'hair', { style: 1, shade: strands }),
     head(bob(), 'hair', { style: 2, shade: strands }),
     head(egg(0.052, 0.048, 0.050, 0, 1.722, -0.103, 9), 'hair', { style: 3, shade: strands }),
@@ -294,7 +318,7 @@ export const person = () => {
     { geometry: tube([0, 1.25, 0.134], [0, 1.45, 0.094], 0.006, 0.006, 4, false), tone: [0.55, 0.56, 0.58], style: WORN.zip },
     { geometry: loft([[1.445, 0.082, 0.070, 0, -0.006], [1.51, 0.062, 0.064, 0, -0.008]], 10, false), slot: 'top', style: WORN.zip },
     { geometry: loft([[1.34, 0.06, 0.035, 0, -0.112], [1.42, 0.115, 0.065, 0, -0.102], [1.49, 0.098, 0.062, 0, -0.092], [1.53, 0.045, 0.03, 0, -0.08]], 9), slot: 'top', style: WORN.hood },
-    { geometry: loft([[0.985, 0.176, 0.116], [1.03, 0.160, 0.112], ...around(TRUNK, 0.022, 1, 7)], 10, false, 0.2, Math.PI * 2 - 0.2), tone: [0.075, 0.095, 0.075], style: WORN.gilet, fold: [1.08, 1.17, 1.26, 1.35] },
+    { geometry: loft([[0.985, 0.176, 0.116], [1.03, 0.160, 0.112], ...around(TRUNK, 0.022, 1, 7)], 12, false, 0.05, Math.PI * 2 - 0.05), tone: [0.085, 0.10, 0.08], style: WORN.gilet, fold: [1.08, 1.17, 1.26, 1.35] },
     { geometry: loft([[1.06, 0.09, 0.045, 0, -0.165], [1.12, 0.128, 0.075, 0, -0.178], [1.34, 0.122, 0.070, 0, -0.170], [1.41, 0.07, 0.04, 0, -0.145]], 10), tone: [0.11, 0.13, 0.07], style: WORN.backpack },
     { geometry: box(0.07, 0.26, 0.28, -0.305, 0.66, 0.02), tone: [0.62, 0.55, 0.40], style: WORN.tote },
     { geometry: tube([-0.285, 0.78, 0.0], [-0.168, 1.43, 0.0], 0.008, 0.008, 4, false), tone: [0.45, 0.40, 0.29], style: WORN.tote },
@@ -1204,6 +1228,7 @@ varying float vSeed;
 varying vec3 vTint;
 varying vec3 vCloth;
 varying float vHigh;
+varying float vGrey;
 vec3 turnX(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(p.x, p.y * c - p.z * s, p.y * s + p.z * c); }
 vec3 turnZ(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(p.x * c - p.y * s, p.x * s + p.y * c, p.z); }
 vec3 turnY(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(p.x * c + p.z * s, p.y, -p.x * s + p.z * c); }
@@ -1224,6 +1249,7 @@ void main() {
   float pose = code - outfit * 16.0;
   float wear = floor(aSlot / 16.0 + 0.01);
   float quiet = 1.0 - 0.75 * uStill;
+  vGrey = 0.0;
   if (outfit > 0.5) {
     bool cycling = pose > 4.5 && pose < 5.5;
     bool sitting = pose > 6.5 && pose < 7.5;
@@ -1238,6 +1264,13 @@ void main() {
     if (pose > 0.5 && pose < 1.5) lean = 0.42 + sin(uTime * 1.3 + seed * 20.0) * 0.06 * quiet;
     if (cycling) lean = 0.52;
     if (pose > 8.5 && pose < 9.5) lean = 0.13;
+    float breath = sin(uTime * 1.7 + seed * 19.0) * (1.0 - uStill);
+    vGrey = fract(seed * 29.3) < 0.16 && mod(floor(outfit / 32.0), 2.0) < 0.5 ? 1.0 : 0.0;
+    if (aLimb < 4.5 || aLimb > 5.5) {
+      float chest = smoothstep(1.08, 1.26, position.y) * (1.0 - smoothstep(1.36, 1.46, position.y));
+      p.z *= 1.0 + 0.022 * breath * chest * (1.0 - stride);
+      if (aLimb < 0.5) p.y += 0.004 * breath * chest;
+    }
     float side = 1.0;
     if ((aLimb > 0.5 && aLimb < 1.5) || (aLimb > 2.5 && aLimb < 3.5) || (aLimb > 12.5 && aLimb < 13.5) || (aLimb > 14.5 && aLimb < 15.5)) side = -1.0;
     bool leg = (aLimb > 0.5 && aLimb < 2.5) || (aLimb > 12.5 && aLimb < 14.5);
@@ -1246,7 +1279,8 @@ void main() {
       vec2 gait = side < 0.0 ? one : two;
       float a = -asin(gait.x / 0.9);
       float k = gait.y * 1.15 * stride;
-      if (idle && side != weight) { a = -0.085; k = 0.17; }
+      if (idle) { a = -0.025; k = 0.05; }
+      if (idle && side != weight) { a = -0.11; k = 0.22; }
       if (sitting) { a = -1.52; k = 1.5; }
       if (cycling) {
         float turn = beat * 1.6 + (side < 0.0 ? 0.0 : 3.14159);
@@ -1256,7 +1290,14 @@ void main() {
         a = -(atan(to.y, -to.x) + open);
         k = 3.14159 - acos(clamp((0.16 + 0.2116 - far * far) / 0.368, -1.0, 1.0));
       }
-      if (aLimb > 12.5) hinge(p, n, vec3(0.0, 0.085, 0.0), -(a + k) * (1.0 - 0.25 * gait.y));
+      if (aLimb > 12.5) {
+        hinge(p, n, vec3(0.0, 0.085, 0.0), -(a + k) * (1.0 - 0.25 * gait.y));
+        float u = fract(beat / 6.28318 + (side < 0.0 ? 0.0 : 0.5));
+        if (u < 0.5 && !sitting && !cycling) {
+          hinge(p, n, vec3(0.0, 0.0, -0.07), -0.30 * stride * (1.0 - smoothstep(0.0, 0.13, u)));
+          hinge(p, n, vec3(0.0, 0.0, 0.15), 0.42 * stride * smoothstep(0.36, 0.5, u));
+        }
+      }
       hinge(p, n, vec3(0.0, 0.50, 0.0), k * aJoint.x);
       hinge(p, n, vec3(0.0, 0.90, 0.0), a);
       if (idle && side != weight) p.x += side * 0.035 * (1.0 - smoothstep(0.1, 0.9, position.y));
@@ -1265,7 +1306,7 @@ void main() {
         float swing = (side < 0.0 ? one.x : two.x) / 0.36;
         float a = 0.46 * swing + 0.02;
         float e = -0.22 - 0.30 * max(0.0, -swing);
-        float raise = 0.035;
+        float raise = 0.0;
         float tuck = 0.0;
         float say = smoothstep(0.1, 0.8, sin(uTime * 0.9 + seed * 30.0)) * quiet;
         if (pose > 0.5 && pose < 1.5) { a = -0.85 + sin(uTime * 1.6 + seed * 20.0 + side) * 0.2 * quiet; e = -0.45; }
@@ -1281,10 +1322,10 @@ void main() {
         }
         float fore = aJoint.x;
         hinge(p, n, vec3(0.0, 1.12, 0.0), e * fore);
-        vec3 elbow = vec3(side * 0.234, 1.12, 0.0);
+        vec3 elbow = vec3(side * 0.219, 1.12, 0.0);
         p = turnZ(p - elbow, -side * tuck * fore) + elbow; n = turnZ(n, -side * tuck * fore);
         hinge(p, n, vec3(0.0, 1.40, 0.0), a);
-        vec3 shoulder = vec3(side * 0.18, 1.40, 0.0);
+        vec3 shoulder = vec3(side * 0.175, 1.40, 0.0);
         p = turnZ(p - shoulder, side * raise) + shoulder; n = turnZ(n, side * raise);
       } else if (aLimb > 4.5 && aLimb < 5.5) {
         if (mod(floor(outfit / 32.0), 2.0) > 0.5) p = (p - aJoint) * 1.2 + aJoint;
@@ -1293,6 +1334,8 @@ void main() {
         p = turnY(p - aJoint, look) + aJoint; n = turnY(n, look);
         hinge(p, n, aJoint, nod - lean * 0.55);
       }
+      if (idle) p.y -= weight * p.x * 0.085 * smoothstep(0.82, 0.95, position.y) * (1.0 - smoothstep(1.02, 1.2, position.y));
+      if (idle) p.y += weight * p.x * 0.045 * smoothstep(1.2, 1.38, position.y) * (1.0 - smoothstep(1.46, 1.52, position.y));
       float upper = arm ? 1.0 : smoothstep(0.94, 1.16, position.y);
       float twist = sin(beat) * 0.09 * stride * (upper * 1.7 - 0.7) * smoothstep(0.8, 1.0, position.y);
       p = turnY(p, twist); n = turnY(n, twist);
@@ -1425,6 +1468,7 @@ varying float vSeed;
 varying vec3 vTint;
 varying vec3 vCloth;
 varying float vHigh;
+varying float vGrey;
 void main() {
   vec3 n = normalize(vNormalW) * (gl_FrontFacing ? 1.0 : -1.0);
   vec3 c = vTone;
@@ -1436,10 +1480,16 @@ void main() {
   else if (slot == 2) { c = mix(vec3(0.74, 0.47, 0.34), vec3(0.24, 0.125, 0.075), smoothstep(0.1, 0.9, fract(vSeed * 7.3))) * vTone * 2.0; soft = 0.55; }
   else if (slot == 3) {
     c = mix(vec3(0.035, 0.022, 0.016), vec3(0.42, 0.24, 0.09), pow(fract(vSeed * 13.7), 2.0));
+    if (vGrey > 0.5) c = mix(vec3(0.30, 0.29, 0.28), vec3(0.62, 0.61, 0.58), fract(vSeed * 3.7));
+    if (vTone.y > 1.72) c *= 1.0 - 0.35 * (1.0 - smoothstep(0.02, 0.09, abs(vTone.x - 0.63)));
     if (vTone.y > 1.0) c *= 1.0 + 0.24 * sin(vTone.x * 41.0 + sin(vTone.y * 60.0) * 1.6) * sin(vTone.x * 17.0 + vTone.y * 23.0);
   }
-  else if (slot == 4) c = vTint;
-  else if (slot == 5) c = vCloth;
+  else if (slot == 4 || slot == 5) {
+    vec3 dye = slot == 4 ? vTint : vCloth;
+    float grey = dot(dye, vec3(0.30, 0.55, 0.15));
+    float loud = step(2.6 * dye.g, dye.r) + step(2.6 * dye.r, dye.b);
+    c = mix(vec3(grey), dye, loud > 0.5 ? 0.62 : 0.88) * vTone * 2.0;
+  }
   else if (slot == 6) {
     vec3 v = normalize(vWorld - cameraPosition);
     vec3 r = reflect(v, n);

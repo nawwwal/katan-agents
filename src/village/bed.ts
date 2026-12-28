@@ -876,6 +876,7 @@ export const createBed = (world: Air, shell: Element | null) => {
     uSun: { value: new THREE.Vector3(-0.46, 0.78, 0.42).normalize() },
     uFog: { value: new THREE.Vector4(0, 0, 0, 0) },
     uCloud: { value: 0 },
+    uHush: { value: 0 },
     uRise: { value: 0 },
     uClay: { value: 0 },
     uPool: { value: Array.from({ length: POOLS }, () => new THREE.Vector4(0, 0, 1, 0)) },

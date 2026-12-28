@@ -53,6 +53,7 @@ export const createPlay = (air: Air, things: Things, giant: Giant, camera: THREE
   let gloom = 0
   let pace = 0
   let storm = 0
+  let hush = 0
   let party = 0
   const grown = new Map<string, number>()
   const probe = new THREE.Vector3()
@@ -129,7 +130,7 @@ export const createPlay = (air: Air, things: Things, giant: Giant, camera: THREE
           if (!news.resourceDeltas[building.playerId]?.[resource]) continue
           const at = vertexPoint(land.board, vertexId)
           for (let count = 0; count < (building.type === 'city' ? 2 : 1); count += 1) flying.push({
-            resource, from: new THREE.Vector3(plot.x + count * 6, heightAt(plot.x, plot.z), plot.z), to: new THREE.Vector3(at.x, heightAt(at.x, at.z) + 6, at.z), at: clock + wait + 0.35 + count * 0.22, long: 1.25,
+            resource, from: new THREE.Vector3(plot.x + (at.x - plot.x) * 0.52 + count * 6, heightAt(plot.x + (at.x - plot.x) * 0.52, plot.z + (at.z - plot.z) * 0.52), plot.z + (at.z - plot.z) * 0.52), to: new THREE.Vector3(at.x, heightAt(at.x, at.z) + 6, at.z), at: clock + wait + 0.35 + count * 0.22, long: 1.25,
           })
         }
       }
@@ -260,6 +261,8 @@ export const createPlay = (air: Air, things: Things, giant: Giant, camera: THREE
       storm += ((age < 0 ? 0.6 : strength) - storm) * (1 - Math.exp(-dt * 5))
       if (age > sunny.long) { sunny = undefined; for (const pool of air.uPool.value) pool.w = 0 }
     } else storm += ((props.game.phase === 'move-robber' ? 0.7 : 0) - storm) * (1 - Math.exp(-dt * 3))
+    hush += ((sunny && clock > sunny.at ? 1 - smooth(sunny.long - 1.3, sunny.long, clock - sunny.at) : 0) - hush) * (1 - Math.exp(-dt * 6))
+    air.uHush.value = hush
     air.uCloud.value = (0.56 + 0.40 * storm) * (1 - 0.8 * party)
 
     const lists: Record<Resource, Stand[]> = { grain: [], wool: [], lumber: [], brick: [], ore: [] }

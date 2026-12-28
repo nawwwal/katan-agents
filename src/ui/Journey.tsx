@@ -95,7 +95,7 @@ export function Journey(props: JourneyProps) {
         <Slab title={title}>
           <ol className="standings">{standings.map((player) => {
             const extras = [game.longestRoad?.playerId === player.id ? 'longest road' : '', game.largestArmy?.playerId === player.id ? 'largest army' : '', player.controller === 'agent' ? 'agent' : ''].filter(Boolean).join(', ')
-            return <li key={player.id}><strong>{player.name}</strong><span>{extras}</span><b>{score(player.id)} points</b></li>
+            return <li key={player.id}><strong>{player.id === viewerPlayerId ? 'You' : player.name}</strong><span>{extras}</span><b>{score(player.id)} points</b></li>
           })}</ol>
         </Slab>
       </Tailboard>

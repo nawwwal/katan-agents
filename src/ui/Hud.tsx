@@ -103,7 +103,7 @@ function News({ game, humanId, presentation }: { game: GameDisplayState; humanId
   const awards = presentation.awardChanges
   const you = game.players.find((candidate) => candidate.id === humanId)?.name ?? ''
   const told = presentation.events.at(-1)?.message
-  const line = said && player ? `${player.id === humanId ? 'You' : player.name} ${said}.` : who === humanId && told?.startsWith(`${you} `) ? `You${told.slice(you.length)}` : told?.replace(` from ${you}.`, ' from you.')
+  const line = said && player ? `${player.id === humanId ? 'You' : player.name} ${said}.` : who === humanId && told?.startsWith(`${you} `) ? `You${told.slice(you.length)}` : told?.replace(` from ${you}.`, ' from you.').replace(` ${you}'s `, ' your ')
   const brief = who !== humanId && currentActorId(game) === humanId && !Object.keys(gains).length && !Object.keys(losses).length && !awards.length
   const goods = Object.keys(gains).length ? `You get ${describeResources(gains)}.` : Object.keys(losses).length && who !== humanId ? `You lose ${describeResources(losses)}.` : ''
   if ((!line || presentation.actionType === 'end-turn' || (who === humanId && !Object.keys(gains).length)) && !awards.length) return null
@@ -118,7 +118,7 @@ function Goods({ game, humanId, layout }: { game: GameDisplayState; humanId: str
       key={resource} type="button" data-roving="" tabIndex={index === roving.index ? 0 : -1} onFocus={() => roving.setActive(index)}
       className={`pile ${held[resource] ? '' : 'none'}`} style={{ left: layout.piles[index] - layout.pile / 2, width: layout.pile }}
       aria-label={`${held[resource]} ${RESOURCE_LABEL[resource].toLowerCase()}`}
-    >{layout.phone && !held[resource] ? <i className="stencil" aria-hidden="true">{RESOURCE_LABEL[resource]}</i> : null}<span className="prop hang tag" data-prop="tag"><b>{held[resource]}</b>{layout.phone ? null : <i>{RESOURCE_LABEL[resource]}</i>}</span></button>)}
+    ><span className="prop hang tag" data-prop="tag"><b>{held[resource]}</b><i>{RESOURCE_LABEL[resource]}</i></span></button>)}
   </div>
 }
 
@@ -181,7 +181,7 @@ export function Hud(props: HudProps) {
       ? <details className="menu" ref={menu} onClick={(event) => { if ((event.target as HTMLElement).closest('button')) menu.current?.removeAttribute('open') }}><summary className="prop" data-prop="finger" data-cords={2} data-cord={60} aria-label="Menu"><i /><i /><i /></summary><nav className="prop marks" data-prop="finger">{marks}</nav></details>
       : <nav className="prop marks" data-prop="finger" data-cords={2} data-cord={30} aria-label="Game">{marks}</nav>}
     <div className="words">
-      <p className="prop headline" data-fleeting="true" data-prop="banner" data-tint="bright" data-cords={2} data-cord={26} aria-live="polite" key={`${who}${what}`}><strong>{who}</strong> {what}</p>
+      <p className="prop headline" data-fleeting="true" data-prop="banner" data-tint="bright" data-cords={2} data-cord={26} aria-live="polite" key={presentation?.revision ?? 0}><strong>{who}</strong> {what}</p>
       {presentation ? <News key={presentation.revision} game={game} humanId={humanId} presentation={presentation} /> : null}
     </div>
     <TradeWatch game={game} humanId={humanId} />

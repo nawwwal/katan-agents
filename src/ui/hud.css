@@ -42,25 +42,27 @@
 .marks button:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
 .marks button:disabled { display: none; }
 
-.words { position: absolute; left: 0; right: 0; top: 106px; display: grid; justify-items: center; align-items: start; text-align: center; padding: 0 20px; }
+.words { --hoist: -210px; position: absolute; left: 0; right: 0; top: 106px; display: grid; justify-items: center; align-items: start; text-align: center; padding: 0 20px; }
 .words > * { grid-area: 1 / 1; }
 .words:has(.news) .headline { animation: later 4.6s linear both; }
-@keyframes later { 0%, 99% { visibility: hidden; opacity: 0; } 100% { visibility: visible; opacity: 1; } }
+@keyframes later { 0%, 93% { visibility: hidden; transform: translateY(var(--hoist)); } 93.1% { visibility: visible; transform: translateY(var(--hoist)); animation-timing-function: cubic-bezier(.22, 1, .36, 1); } 100% { visibility: visible; transform: none; } }
 .headline { padding: 9px 26px 10px; font-size: 18px; font-weight: 500; line-height: 1.3; text-wrap: balance; }
 .headline strong { font-weight: 800; }
 .headline strong::after { content: "."; }
 .news { display: flex; align-items: center; justify-content: center; gap: 18px; padding: 17px 26px; color: var(--chalk); font-size: 17px; font-weight: 600; line-height: 1.34; animation: said 4.6s linear both; }
-.news.roll { padding: 9px 24px 10px; gap: 14px; animation-delay: .95s; }
+.news.roll { padding: 9px 24px 10px; gap: 14px; animation-delay: .95s; animation-fill-mode: both; }
 .news.brief { animation-duration: 1.7s; }
 .words:has(.brief) .headline { animation-duration: 1.7s; }
 .news strong { font-size: 40px; font-weight: 800; line-height: 1; font-variant-numeric: lining-nums; }
 .news.roll p { text-align: left; }
 .news.roll span { display: inline; }
 .news span { display: block; font-weight: 500; font-size: 15.5px; color: var(--chalk-2); }
-@keyframes said { 0% { visibility: hidden; opacity: 0; } 1% { visibility: visible; } 5%, 93% { opacity: 1; } 99% { opacity: 0; visibility: visible; } 100% { visibility: hidden; opacity: 0; } }
+@keyframes said { 0% { visibility: visible; transform: translateY(var(--hoist)); animation-timing-function: cubic-bezier(.22, 1, .36, 1); } 9%, 86% { visibility: visible; transform: none; animation-timing-function: cubic-bezier(.5, 0, .8, .4); } 93% { visibility: visible; transform: translateY(var(--hoist)); } 93.1%, 100% { visibility: hidden; transform: translateY(var(--hoist)); } }
+.words:has(.news.roll) .headline { animation-duration: 5.55s; }
 
 .bed { position: absolute; left: 0; right: 0; bottom: 0; pointer-events: auto; transform: translate3d(0, var(--bed, 0px), 0); }
 .hud[inert] > :not(.flags) { visibility: hidden; }
+.hud[inert] .words { opacity: 0; }
 .bed button { position: absolute; top: 0; bottom: 0; background: none; border: 0; padding: 0; color: var(--ink); }
 .bed .tag { position: absolute; left: 50%; bottom: 7px; display: inline-flex; align-items: baseline; justify-content: center; gap: 6px; min-height: 0; min-width: 62px; translate: -50% 0; padding: 12px 13px 5px; font-size: 15px; line-height: 1.2; }
 .bed .tag b { font-size: 18px; font-weight: 800; font-variant-numeric: lining-nums tabular-nums; }
@@ -69,6 +71,7 @@
 .bed button:disabled .tag { color: rgba(34, 52, 59, .6); }
 .live .tag { color: #fff8ef; }
 .cost { position: absolute; top: -62px; transform: translateX(-50%); padding: 14px 20px; font-size: 15px; font-weight: 650; color: var(--chalk); white-space: nowrap; pointer-events: none; }
+.asking .cost { display: none; }
 
 .ask { position: absolute; left: 50%; display: grid; grid-template-columns: auto auto; gap: 0 14px; transform: translate(-50%, -100%); padding-bottom: 34px; justify-items: center; }
 .ask .board { grid-row: 1; min-height: 48px; padding: 14px 20px 10px; font-size: 18px; }
@@ -194,8 +197,9 @@
 .hud.phone .tools .tag { left: 0; right: 0; bottom: 2px; min-width: 0; height: 38px; translate: none; padding: 11px 0 0; font-size: 15px; }
 .hud.phone .goods .pile, .hud.phone .dice, .hud.phone .bell { bottom: 44px; }
 .hud.phone .goods .tag, .hud.phone .dice .tag, .hud.phone .bell .tag { bottom: 2px; min-width: 40px; padding: 10px 8px 2px; font-size: 14px; }
-.hud.phone .goods .tag b { font-size: 16px; }
-.stencil { position: absolute; left: 0; right: 0; bottom: 52px; text-align: center; font-style: normal; font-size: 13px; font-weight: 750; color: var(--chalk); opacity: .82; }
+.hud.phone .goods .tag { display: grid; justify-items: center; align-content: center; gap: 1px; width: calc(100% - 4px); min-width: 0; padding: 9px 0 3px; }
+.hud.phone .goods .tag b { font-size: 16px; line-height: 1; }
+.hud.phone .goods .tag i { font-size: 12px; font-weight: 700; line-height: 1.1; color: var(--ink); }
 .hud.phone .toast, .hud.phone .trade-watch { bottom: 160px; width: max-content; }
 
 @media (max-width: 1280px) and (min-width: 760px) { .marks { top: 14px; right: 10px; padding: 0 4px; } .marks button { padding: 0 7px; font-size: 14px; } }
@@ -232,5 +236,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .village canvas { animation-duration: .01s; }
+  .words { --hoist: 0px; }
   .news.roll { animation-delay: 0s; }
+  .words:has(.news.roll) .headline { animation-duration: 4.6s; }
 }

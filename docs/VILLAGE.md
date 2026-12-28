@@ -1,0 +1,47 @@
+# The village
+
+The board is a chalk island in a present-day English summer. It is one world at one scale: the same houses, lanes and fields are there whether you look at the whole island or stand in a lane. One hex is 72 metres across its long side, and the plateau stands 29 metres above the sea.
+
+## How it is put together
+
+The rules engine already splits the board into fields, edges and corners. The village uses the same three parts, and one file owns each.
+
+| Part | Owner | Decides |
+| --- | --- | --- |
+| Field | `src/village/blocks/<terrain>.ts` | shape of the ground, where the number sits, trees, crops, rock, props |
+| Edge | `src/village/lanes.ts` | what stands on each side of a lane: wall, headland, wood edge, fence, scree, heather or cliff |
+| Corner | `src/village/corners.ts` | how a settlement is laid out: round a green, at a crossroads, or in a row |
+
+`plant.ts` puts the three together. `ink.ts` paints numbers, lanes and wear into the ground. `play.ts` turns moves in the game into things that happen.
+
+Every field has the same flat seven-metre rim. That is the only thing two neighbours have to agree on, so any field can sit beside any other. The strip between them belongs to the edge, never to either field.
+
+Variety comes from the board seed plus the name of the part, such as `<seed>/field/<hex>` or `<seed>/homes/<corner>`. The same room always grows the same village, and changing one field does not move anything in another.
+
+To add a kind of field, write one file that exports a `Block` and list it in `blocks/index.ts`. Nothing else should need to change.
+
+## Choices, and what was turned down
+
+These are the choices that shaped the look, with what was turned down.
+
+| Choice | Turned down | Why |
+| --- | --- | --- |
+| A block owns its own ground, trees and props | One terrain function with a branch for each kind | Adding a field would mean editing every branch |
+| Chalk numerals cut in the turf | Coins, posts, floating labels | They read from the air and belong on a chalk hill |
+| Chalk dots under a number for the odds | Red 6 and 8, bigger numerals, an underline | Quiet, works without colour, and tells every number apart, not only two |
+| Family colour on doors, shutters, some walls and the flowers | Coloured roofs, banners, whole villages in one colour | The owner shows from the air and the street still looks lived in |
+| Stronger colour from the air, softer up close | One strength everywhere | Each distance needs a different amount |
+| Flowering hedges on stone walls for owned roads | Painted roads, fences | A lane you would like to walk down |
+| The robber is a chalk giant and its field goes dull | A thundercloud, a masked figure | It belongs to the hill and it hides the number it blocks |
+| Paying fields catch the sun while the rest goes into shade | Outlines, glows | The weather already exists |
+| Controls are goods and tools on the bed of a van | Cargo bike, porch rail, cart, floating panels | One place that holds everything and can fold away |
+| The build signs stand by the van | Signs planted at the chosen corner | At the corner they covered the numbers you were choosing by |
+| Fields tilt a little to the south | Flat fields | Numbers face the player |
+| Green number boards on gates and poles when low down | Numbers only in the turf | Turf numbers stop reading near the ground |
+| Trees and grass from scanned photographs, everything else modelled in code | Downloaded models | One hand drew the houses, so they belong together |
+| One drawing pass, tone in the material | Post effects | Keeps the lane at the display's own rate |
+| Plain three.js mounted once by React | Every object as a React component | The world changes every frame and the interface does not |
+| Six houses to a settlement | One house | A place, not a playing piece |
+| Steeper camera on phones | The same angle as desktop | The island fills a tall screen |
+
+Scanned plants, rock and ground come from [Poly Haven](https://polyhaven.com) under CC0.

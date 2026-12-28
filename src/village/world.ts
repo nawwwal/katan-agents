@@ -186,10 +186,10 @@ export const createWorld = (host: HTMLElement) => {
   let standing = 0
   const frameUp = () => {
     if (!told?.cinematic) return view.fit(width, height, bedLayout(width, height).height)
-    view.fit(width, height, width < height ? Math.max(214, standing) : 214, width < height ? 60 : 0)
+    view.fit(width, height, Math.max(214, standing), width < height ? 60 : standing > 230 ? 120 : 0)
   }
   const measure = () => {
-    if (!told?.cinematic || width >= height) return
+    if (!told?.cinematic) return
     let tallest = 0
     for (const el of shell?.querySelectorAll('.standing > .slab, .standing > .pennants, .standing > .spread') ?? []) tallest = Math.max(tallest, height - el.getBoundingClientRect().top + 14)
     if (Math.abs(tallest - standing) < 12) return
