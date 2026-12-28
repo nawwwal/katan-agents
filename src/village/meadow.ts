@@ -30,7 +30,9 @@ void main() {
   vec3 mid = texture2D(uNoise, q * 0.027).rgb;
   float grain = step(0.5, field.g);
   float wood = step(0.5, field.b);
-  float turf = field.a;
+  float garden = step(0.10, ink.b) * grain;
+  grain -= garden;
+  float turf = max(field.a, garden * 0.8);
   float ring = 1.0 - smoothstep(0.72, 1.0, length(q - uPatch.xy) / (uSpread.y * cell));
   float bare = max(smoothstep(0.12, 0.30, ink.r), smoothstep(0.10, 0.26, ink.g));
   float verge = smoothstep(0.02, 0.12, ink.r) * (1.0 - bare);
@@ -44,17 +46,17 @@ void main() {
   float c = cos(turn), s = sin(turn);
   vec3 p = position;
   float up = p.y;
-  float girth = mix(1.0, 0.72, grain) * mix(1.0, uSpread.z * 1.6, step(1.1, uSpread.z));
+  float girth = mix(1.0, 0.72, grain) * mix(1.0, uSpread.z * 1.6, step(1.1, uSpread.z) * smoothstep(8.0, 40.0, length(vec3(q.x, field.r, q.y) - cameraPosition)));
   float headed = aBlade.x;
   float flower = step(0.945, r1) * (1.0 - grain) * (1.0 - wood);
   float away = smoothstep(14.0, 70.0, length(vec3(q.x, field.r, q.y) - cameraPosition));
-  float scale = headed > 0.5 ? max(flower * mix(0.062 + 0.03 * r2, 0.066, away), grain * 0.055) : 1.0;
+  float scale = headed > 0.5 ? max(flower * mix(0.062 + 0.03 * r2, 0.066, away), grain * mix(0.021, 0.055, away)) : 1.0;
   if (flower > 0.5 && headed > 0.5) girth = mix(1.0, girth, away);
-  vPetal = vec3(p.xz, flower * headed);
+  vPetal = grain * headed > 0.5 ? vec3(p.y, p.x + p.z, -1.0) : vec3(p.xz, flower * headed);
   vec3 local;
   if (headed > 0.5) {
     local = vec3(aSeat.z * 0.12 + p.x * scale * girth, 0.0, p.z * scale * girth);
-    local.y = grown * 1.02 + p.y * scale * (grain > 0.5 ? 3.4 : 1.0);
+    local.y = grown * 1.02 + p.y * scale * (grain > 0.5 ? mix(5.6, 3.4, away) : 1.0);
     if (flower < 0.5 && grain < 0.5) local.y = -2.0;
     if (flower > 0.5) local.y = grown * 1.02 + p.y * scale * 0.2;
   } else {
@@ -80,8 +82,9 @@ void main() {
   tone = mix(tone, cornColour(q, wave), grain);
   float tip = headed > 0.5 ? 1.0 : up;
   tone *= mix(mix(0.66, 0.97, away), 1.0 + mix(0.34, 0.14, away) * r2, tip);
+  if (grain > 0.5) tone *= mix(mix(vec3(0.40, 0.36, 0.34), vec3(0.84 + 0.20 * r1), smoothstep(0.0, 0.85, tip)), vec3(1.0), away);
   vAway = away;
-  if (headed > 0.5 && grain > 0.5) tone *= vec3(1.12, 1.06, 0.92);
+  if (headed > 0.5 && grain > 0.5) tone *= mix(vec3(0.98, 0.84, 0.66), vec3(1.12, 1.06, 0.92), away);
   if (headed > 0.5 && flower > 0.5) tone = r2 < 0.62 ? vec3(0.86, 0.86, 0.80) : r2 < 0.86 ? vec3(0.86, 0.66, 0.06) : vec3(0.52, 0.30, 0.66);
   vTone = tone;
   vUp = tip;
@@ -104,6 +107,7 @@ void main() {
     float eye = smoothstep(0.20, 0.15, out1);
     tone = mix(tone * (0.74 + 0.36 * smoothstep(0.12, 0.6, out1)), tone.b > 0.5 ? vec3(0.86, 0.58, 0.05) : vec3(0.42, 0.22, 0.04), eye * (1.0 - vAway));
   }
+  if (vPetal.z < -0.5) tone *= mix(0.62 + 0.62 * abs(sin(vPetal.x * 15.0 + abs(vPetal.y) * 2.4)), 1.0, vAway);
   vec3 lit = light(tone, normalize(vNormalW), mix(mix(0.62, 0.98, vAway), 1.0, vUp), 0.3, 0.55 * vUp);
   gl_FragColor = finish(lit);
 }`
