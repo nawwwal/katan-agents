@@ -1,10 +1,10 @@
 import * as THREE from 'three'
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { paint, type Air } from './light'
 
 type Rgb = [number, number, number]
 
-export const SLOT = { fixed: 0, tint: 1, skin: 2, hair: 3, top: 4, bottom: 5, glass: 6, cloth: 7, lamp: 8 } as const
+export const SLOT = { fixed: 0, tint: 1, skin: 2, hair: 3, top: 4, bottom: 5, glass: 6, cloth: 7, lamp: 8, paint: 9, cab: 10, rock: 11 } as const
 type Slot = keyof typeof SLOT
 
 export type Piece = { geometry: THREE.BufferGeometry; slot?: Slot; tone?: Rgb; limb?: number; joint?: Rgb; wear?: number; style?: number; bend?: (y: number) => number; shade?: (x: number, y: number, z: number) => Rgb; fold?: number[] }
@@ -418,58 +418,195 @@ const wheel = (x: number, y: number, z: number, r: number, width: number, hub: R
   { geometry: rod(r * 0.16, width + 0.03, x, y, z, 0, 0, Math.PI / 2, r * 0.16, 6), tone: DARK },
 ]
 
-const arches = (rear: number, front: number, r: number, sill: number): Array<[number, number]> => [rear, front].flatMap((z) => [1, 0.75, 0.5, 0.25, 0].map((s): [number, number] => [z - Math.cos(s * Math.PI) * r, sill + Math.sin(s * Math.PI) * r]))
+type Line = Array<[number, number]>
+
+const along = (line: Line, z: number) => {
+  let next = 1
+  while (next < line.length - 1 && line[next][0] < z) next += 1
+  const [az, ay] = line[next - 1]
+  const [bz, by] = line[next]
+  return ay + (by - ay) * Math.min(1, Math.max(0, (z - az) / (bz - az || 1)))
+}
+
+type Shape = { wide: number; sill: number; arch: number; wheel: number; axles: [number, number]; belt: Line; cabin: Line; screen: number; rear?: number; lean: number; waist: number; gaps: number[] }
+
+const HATCH: Shape = {
+  wide: 0.88, sill: 0.30, arch: 0.39, wheel: 0.31, axles: [-1.28, 1.30], screen: 2, rear: 6, lean: 0.28, waist: 1.0, gaps: [0.82, -0.27, -0.86],
+  belt: [[-2.03, 0.86], [-1.96, 0.99], [-1.86, 1.03], [-0.5, 1.0], [0.86, 0.99], [1.2, 0.95], [1.7, 0.88], [1.95, 0.78], [2.06, 0.64]],
+  cabin: [[0.90, 0.985], [0.55, 1.22], [0.18, 1.44], [-0.10, 1.505], [-0.55, 1.53], [-1.10, 1.50], [-1.45, 1.44], [-1.70, 1.28], [-1.90, 1.02]],
+}
+
+const PANEL: Shape = {
+  wide: 0.96, sill: 0.34, arch: 0.43, wheel: 0.34, axles: [-1.45, 1.55], screen: 2, lean: 0.06, waist: 1.2, gaps: [1.02, 0.45, -0.98, -2.2],
+  belt: [[-2.38, 1.20], [-2.34, 1.23], [1.6, 1.20], [2.05, 1.10], [2.30, 0.96], [2.40, 0.70]],
+  cabin: [[1.70, 1.17], [1.36, 1.58], [1.02, 1.98], [0.74, 2.12], [0.30, 2.18], [-1.0, 2.19], [-2.22, 2.17], [-2.33, 2.05], [-2.37, 1.21]],
+}
+
+const PAINTED = { slot: 'paint' as const, tone: [-1, 0, 0] as Rgb }
+const PLASTIC: Rgb = [0.035, 0.037, 0.04]
+const RUBBER: Rgb = [0.012, 0.013, 0.015]
+
+const line = (points: Vec[], r: number, tone: Rgb): Piece[] => points.slice(1).map((point, index) => ({ geometry: tube(points[index], point, r, r, 3, false), tone }))
+
+const pane = (corners: Vec[], mode: number, seat: number, waist: number): Piece => {
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(corners.slice(2).flatMap((corner, index) => [...corners[0], ...corners[index + 1], ...corner]), 3))
+  g.computeVertexNormals()
+  return { geometry: g, slot: 'cab', shade: (x, y, z) => [mode === 2 || mode === 3 ? x : z - seat, y - waist, mode] }
+}
+
+const coachwork = (shape: Shape): Piece[] => {
+  const { wide, sill, arch, wheel: radius, axles, belt, cabin, screen, rear, lean, waist, gaps } = shape
+  const tail = belt[0][0]
+  const nose = belt[belt.length - 1][0]
+  const lift = (z: number) => axles.reduce((high, axle) => Math.max(high, Math.abs(z - axle) < arch ? radius + Math.sqrt(arch * arch - (z - axle) ** 2) : sill), sill)
+  const breadth = (z: number) => wide * (1 - 0.17 * Math.max(0, (z - nose + 0.42) / 0.42) ** 2 - 0.09 * Math.max(0, (tail + 0.3 - z) / 0.3) ** 2)
+  const stations = [...new Set([...belt.map(([z]) => z), nose - 0.28, nose - 0.1, tail + 0.1, ...axles.flatMap((axle) => [-1.02, -1, -0.87, -0.64, -0.34, 0, 0.34, 0.64, 0.87, 1, 1.02].map((s) => axle + s * arch))])].filter((z) => z >= tail && z <= nose).sort((a, b) => a - b)
+  const rings = stations.map((z): Vec[] => {
+    const w = breadth(z)
+    const top = along(belt, z)
+    const low = lift(z)
+    const half: Array<[number, number]> = [[w * 0.66, sill], [w * 0.68, low], [w * 0.95, low], [w, low + 0.07], [w, low + (top - low) * 0.62], [w * 0.965, top - 0.06], [w * 0.89, top - 0.005], [w * 0.5, top + 0.028]]
+    return [[0, sill, z] as Vec, ...half.map(([x, y]): Vec => [x, y, z]), [0, top + 0.038, z] as Vec, ...half.slice().reverse().map(([x, y]): Vec => [-x, y, z])]
+  })
+  const body = sheet(rings, true, false)
+  const ends = [rings[0], rings[rings.length - 1]].map((ring, end): Piece => {
+    const middle: Vec = [0, (ring[0][1] + ring[9][1]) / 2, ring[0][2]]
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.Float32BufferAttribute(ring.flatMap((point, index) => (end ? [...middle, ...point, ...ring[(index + 1) % ring.length]] : [...middle, ...ring[(index + 1) % ring.length], ...point])), 3))
+    g.computeVertexNormals()
+    return { geometry: g, ...PAINTED }
+  })
+  const edge = (y: number) => wide * 0.89 - (y - waist) * lean
+  const lid = sheet(cabin.map(([z, y]) => [-1, -0.9, -0.55, 0, 0.55, 0.9, 1].map((s): Vec => [s * edge(y), y + (1 - s * s) * 0.065, z])), false, false)
+  const flanks = [-1, 1].map((side): Piece => {
+    const points = cabin.map(([z, y]): Vec => [side * edge(y), y, z])
+    const hub: Vec = [side * edge(waist), waist - 0.03, (cabin[0][0] + cabin[cabin.length - 1][0]) / 2]
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.Float32BufferAttribute(points.slice(1).flatMap((point, index) => (side > 0 ? [...hub, ...points[index], ...point] : [...hub, ...point, ...points[index]])), 3))
+    g.computeVertexNormals()
+    return { geometry: g, ...PAINTED }
+  })
+  const glazed = (from: number, to: number, mode: number): Piece[] => {
+    const rows = cabin.slice(from, to + 1)
+    const inset = (index: number) => (index === 0 ? 0.045 : index === rows.length - 1 ? -0.045 : 0)
+    const g = sheet(rows.map(([z, y], index) => {
+      const next = rows[index === 0 ? 1 : index - 1]
+      const slide = inset(index) / (Math.hypot(next[0] - z, next[1] - y) || 1)
+      const zz = z + (next[0] - z) * Math.abs(slide)
+      const yy = y + (next[1] - y) * Math.abs(slide)
+      return [-0.86, -0.5, 0, 0.5, 0.86].map((s): Vec => [s * edge(yy), yy + (1 - s * s) * 0.065 + 0.012, zz + (mode === 2 ? 0.006 : -0.006)])
+    }), false, false)
+    const at = g.getAttribute('position')
+    const corner = (index: number): Vec => [at.getX(index), at.getY(index) + 0.004, at.getZ(index)]
+    const last = rows.length - 1
+    return [
+      { geometry: g, slot: 'cab', shade: (x, y) => [x, y - waist, mode] },
+      ...line([corner(0), corner(2), corner(4)], 0.017, RUBBER),
+      ...line([corner(last * 5), corner(last * 5 + 2), corner(last * 5 + 4)], 0.017, RUBBER),
+      ...[0, 4].flatMap((col) => line(rows.map((_, row) => corner(row * 5 + col)), 0.017, RUBBER)),
+    ]
+  }
+  return [
+    { geometry: body, ...PAINTED },
+    ...ends,
+    { geometry: lid, ...PAINTED },
+    ...flanks,
+    ...glazed(0, screen, 2),
+    ...(rear === undefined ? [] : glazed(rear, cabin.length - 1, 3)),
+    ...[-1, 1].flatMap((side): Piece[] => [
+      ...gaps.flatMap((z) => {
+        const w = breadth(z)
+        const top = along(belt, z)
+        return line([[side * (w + 0.002), sill + 0.1, z], [side * (w + 0.003), sill + (top - sill) * 0.62, z], [side * (w * 0.968 + 0.002), top - 0.05, z]], 0.0065, RUBBER)
+      }),
+      ...line([[side * wide * 0.66, along(belt, cabin[0][0] + 0.08) + 0.03, cabin[0][0] + 0.08], [side * wide * 0.56, along(belt, nose - 0.2) + 0.028, nose - 0.2]], 0.006, RUBBER),
+      { geometry: box(0.05, 0.15, axles[1] - axles[0] - arch * 2 - 0.02, side * (wide - 0.012), sill + 0.06, (axles[0] + axles[1]) / 2), tone: PLASTIC },
+      { geometry: box(0.15, 0.11, 0.08, side * (wide + 0.09), waist + 0.11, cabin[0][0] - 0.12, 0, side * 0.15), ...PAINTED },
+      { geometry: box(0.12, 0.09, 0.012, side * (wide + 0.09), waist + 0.11, cabin[0][0] - 0.166, 0, side * 0.15), tone: SILVER },
+      { geometry: box(0.14, 0.035, 0.05, side * (wide - 0.03), waist + 0.07, cabin[0][0] - 0.11), tone: PLASTIC },
+      ...axles.flatMap((z): Piece[] => {
+        const x = side * (wide - 0.1)
+        const alloy = shape === HATCH
+        const tyre = new THREE.TorusGeometry(radius - 0.062, 0.062, 5, 16)
+        tyre.scale(1, 1, 1.7)
+        return [
+          { geometry: place(tyre, x, radius, z, 0, Math.PI / 2, 0), tone: TYRE },
+          { geometry: rod(radius - 0.1, 0.14, x, radius, z, 0, 0, Math.PI / 2, radius - 0.1, 14), tone: alloy ? PLASTIC : [0.30, 0.31, 0.33] },
+          { geometry: torus(radius - 0.11, 0.016, x + side * 0.075, radius, z, 0, Math.PI / 2, 0, 3, 14), tone: SILVER },
+          ...(alloy
+            ? [0, 1, 2, 3, 4].map((spoke): Piece => ({ geometry: place(new THREE.BoxGeometry(0.022, radius - 0.12, 0.05).translate(0, (radius - 0.12) / 2, 0), x + side * 0.078, radius, z, (spoke / 5) * Math.PI * 2, 0, 0), tone: SILVER }))
+            : [0, 1, 2, 3, 4].map((hole): Piece => ({ geometry: nub(0.012, 0.028, 0.028, x + side * 0.074, radius + Math.cos((hole / 5) * Math.PI * 2) * 0.13, z + Math.sin((hole / 5) * Math.PI * 2) * 0.13), tone: RUBBER }))),
+          { geometry: rod(0.05, 0.03, x + side * 0.088, radius, z, 0, 0, Math.PI / 2, 0.045, 8), tone: SILVER },
+          { geometry: place(new THREE.CircleGeometry(arch, 12, 0, Math.PI), side * wide * 0.675, radius, z, 0, side * Math.PI / 2, 0), tone: RUBBER },
+          { geometry: place(new THREE.TorusGeometry(arch + 0.012, 0.028, 3, 10, Math.PI), side * (wide * 0.975), radius, z, 0, Math.PI / 2, 0), tone: PLASTIC },
+        ]
+      }),
+    ]),
+    ...line([[-wide * 0.66, along(belt, cabin[0][0] + 0.08) + 0.034, cabin[0][0] + 0.08], [0, along(belt, cabin[0][0] + 0.08) + 0.048, cabin[0][0] + 0.08], [wide * 0.66, along(belt, cabin[0][0] + 0.08) + 0.034, cabin[0][0] + 0.08]], 0.006, RUBBER),
+    ...[-0.12, 0.42].flatMap((x) => line([[x, cabin[0][1] + 0.085, cabin[0][0] - 0.02], [x - 0.44, cabin[1][1] + 0.02, cabin[1][0] + 0.11]], 0.009, RUBBER)),
+  ]
+}
 
 const plate = (y: number, z: number, tone: Rgb): Piece[] => [
   { geometry: box(0.52, 0.115, 0.016, 0, y, z), tone },
   ...[-0.16, -0.07, 0.07, 0.16].map((x): Piece => ({ geometry: box(0.036, 0.062, 0.018, x, y, z), tone: BLACK })),
 ]
 
-const roadWheel = (side: number, z: number, x: number, r: number): Piece[] => [
-  ...wheel(side * x, r, z, r, 0.2, SILVER, 10),
-  { geometry: torus(r + 0.055, 0.028, side * (x + 0.075), r, z, 0, Math.PI / 2, 0, 3, 10), tone: DARK },
-]
+const lights = (x: number, y: number, z: number, w: number, h: number): Piece[] => [-1, 1].flatMap((side): Piece[] => [
+  { geometry: box(w, h, 0.08, side * x, y, z, 0, side * 0.2, 0), tone: RUBBER },
+  { geometry: box(w - 0.03, h - 0.025, 0.02, side * x, y, z + 0.04, 0, side * 0.2, 0), tone: [0.55, 0.58, 0.62] },
+  ...[-0.22, 0.2].map((u): Piece => ({ geometry: egg(h * 0.26, h * 0.26, 0.022, side * x + u * w, y, z + 0.05 - side * u * w * 0.2, 7), slot: 'lamp', tone: [0.55, 0.57, 0.6] })),
+])
+
+const tails = (x: number, y: number, z: number, h: number): Piece[] => [-1, 1].flatMap((side): Piece[] => [
+  { geometry: box(0.13, h + 0.03, 0.06, side * x, y, z), tone: RUBBER },
+  { geometry: box(0.1, h, 0.03, side * x, y, z - 0.026), slot: 'lamp', tone: [0.42, 0.02, 0.015] },
+])
+
+const handles = (x: number, y: number, at: number[]): Piece[] => [-1, 1].flatMap((side) => at.map((z): Piece => ({ geometry: box(0.028, 0.034, 0.15, side * x, y, z), tone: PLASTIC })))
+
+const glassSides = (shape: Shape, seat: number, mode: number, windows: Line[]): Piece[] => [-1, 1].flatMap((side) => windows.flatMap((window): Piece[] => {
+  const corners = window.map(([z, y]): Vec => [side * (shape.wide * 0.89 - (y - shape.waist) * shape.lean + 0.008), y, z])
+  return [pane(side > 0 ? corners : [...corners].reverse(), mode, seat, shape.waist), ...line([...corners, corners[0]], 0.015, RUBBER)]
+}))
 
 export const van = () => bind([
-  { geometry: slab([[-2.3, 0.42], ...arches(-1.45, 1.55, 0.44, 0.42), [2.32, 0.46], [2.40, 0.66], [2.36, 0.98], [2.0, 1.18], [1.62, 1.24], [1.02, 1.98], [0.7, 2.14], [-2.22, 2.18], [-2.36, 2.02], [-2.38, 0.6]], 1.9, 0.09), slot: 'tint' },
-  { geometry: box(1.68, 0.02, 0.86, 0, 1.63, 1.33, 0.89), slot: 'glass' },
-  { geometry: slab([[0.55, 1.34], [1.46, 1.34], [1.02, 1.90], [0.55, 1.94]], 1.915, 0), slot: 'glass' },
-  { geometry: box(1.915, 0.62, 0.05, 0, 1.63, 1.02), slot: 'tint' },
-  { geometry: box(1.908, 0.02, 2.2, 0, 1.22, -0.75), tone: [0.30, 0.31, 0.33] },
-  { geometry: box(0.02, 1.5, 0.02, 0, 1.33, -2.395), tone: DARK },
-  ...[-0.4, 0.4].map((x): Piece => ({ geometry: box(0.66, 0.46, 0.02, x, 1.70, -2.392), slot: 'glass' })),
-  { geometry: box(1.84, 0.24, 0.12, 0, 0.52, 2.34), tone: DARK },
-  { geometry: box(1.84, 0.22, 0.12, 0, 0.50, -2.36), tone: DARK },
-  { geometry: box(0.9, 0.12, 0.02, 0, 0.86, 2.395), tone: DARK },
-  ...plate(0.56, 2.41, WHITE),
-  ...plate(0.74, -2.40, [0.82, 0.60, 0.03]),
+  ...coachwork(PANEL),
+  ...glassSides(PANEL, 1.0, 4, [[[1.46, 1.30], [1.02, 1.86], [0.58, 1.90], [0.54, 1.30]]]),
+  { geometry: slab([[2.22, 0.34], [2.42, 0.38], [2.45, 0.66], [2.28, 0.70]], 1.72, 0.05), tone: PLASTIC },
+  { geometry: slab([[-2.45, 0.36], [-2.28, 0.34], [-2.28, 0.64], [-2.44, 0.62]], 1.84, 0.04), tone: PLASTIC },
+  { geometry: box(0.82, 0.18, 0.05, 0, 0.83, 2.375), tone: PLASTIC },
+  ...[0.80, 0.86].map((y): Piece => ({ geometry: box(0.7, 0.012, 0.012, 0, y, 2.405), tone: SILVER })),
+  ...lights(0.60, 0.90, 2.33, 0.34, 0.15),
+  ...tails(0.86, 1.02, -2.385, 0.42),
+  ...plate(0.54, 2.46, WHITE),
+  ...plate(0.80, -2.41, [0.82, 0.60, 0.03]),
+  ...line([[0, 0.66, -2.39], [0, 2.02, -2.385]], 0.008, RUBBER),
   ...[-1, 1].flatMap((side): Piece[] => [
-    { geometry: box(0.34, 0.14, 0.06, side * 0.64, 0.96, 2.34), slot: 'lamp', tone: [1, 0.98, 0.9] },
-    { geometry: box(0.1, 0.52, 0.04, side * 0.86, 1.25, -2.39), slot: 'lamp', tone: [0.75, 0.04, 0.03] },
-    { geometry: box(0.07, 0.28, 0.14, side * 1.06, 1.38, 1.38), tone: DARK },
-    { geometry: box(0.16, 0.04, 0.05, side * 0.97, 1.32, 1.38), tone: DARK },
-    { geometry: box(0.012, 0.035, 0.14, side * 0.956, 1.12, 0.66), tone: DARK },
-    ...[1.55, -1.45].flatMap((z): Piece[] => roadWheel(side, z, 0.85, 0.34)),
+    ...line([[side * 0.87, 0.66, -2.388], [side * 0.87, 2.0, -2.37]], 0.007, RUBBER),
+    { geometry: box(0.03, 0.14, 0.05, side * 0.08, 1.22, -2.40), tone: PLASTIC },
+    { geometry: box(0.014, 0.03, 1.5, side * 0.955, 1.28, -1.45), tone: PLASTIC },
+    { geometry: box(0.03, 0.11, 2.1, side * 0.968, 0.72, -0.05), tone: PLASTIC },
   ]),
+  ...handles(0.975, 1.08, [0.66, 0.24]),
 ])
 
 const hatchback = (): Piece[] => [
-  { geometry: slab([[-1.99, 0.34], ...arches(-1.28, 1.30, 0.40, 0.34), [1.98, 0.38], [2.07, 0.56], [2.02, 0.80], [1.72, 0.92], [0.95, 1.01], [0.24, 1.46], [-0.1, 1.55], [-1.34, 1.53], [-1.66, 1.44], [-2.02, 1.01], [-2.05, 0.52]], 1.74, 0.1), slot: 'tint' },
-  { geometry: slab([[-1.55, 1.04], [0.76, 1.04], [0.20, 1.40], [-0.1, 1.47], [-1.30, 1.44]], 1.755, 0), slot: 'glass' },
-  { geometry: box(1.5, 0.02, 0.76, 0, 1.245, 0.605, 0.57), slot: 'glass' },
-  { geometry: box(1.42, 0.02, 0.5, 0, 1.235, -1.85, -0.86), slot: 'glass' },
-  { geometry: box(1.765, 0.42, 0.07, 0, 1.24, -0.42), slot: 'tint' },
-  { geometry: box(1.62, 0.18, 0.1, 0, 0.45, 2.02), tone: DARK },
-  { geometry: box(1.62, 0.18, 0.1, 0, 0.45, -2.01), tone: DARK },
-  ...plate(0.56, 2.08, WHITE),
-  ...plate(0.70, -2.08, [0.82, 0.60, 0.03]),
-  ...[-1, 1].flatMap((side): Piece[] => [
-    { geometry: box(0.34, 0.09, 0.06, side * 0.56, 0.78, 2.02), slot: 'lamp', tone: [1, 0.98, 0.9] },
-    { geometry: box(0.2, 0.14, 0.05, side * 0.66, 0.90, -2.015), slot: 'lamp', tone: [0.75, 0.04, 0.03] },
-    { geometry: box(0.1, 0.12, 0.18, side * 0.94, 1.06, 0.74), slot: 'tint' },
-    { geometry: box(0.012, 0.03, 0.13, side * 0.874, 0.90, -0.2), tone: DARK },
-    ...[1.30, -1.28].flatMap((z): Piece[] => roadWheel(side, z, 0.78, 0.31)),
+  ...coachwork(HATCH),
+  ...glassSides(HATCH, -0.05, 1, [
+    [[0.68, 1.045], [0.20, 1.385], [-0.20, 1.445], [-0.22, 1.045]],
+    [[-0.32, 1.045], [-0.30, 1.445], [-1.08, 1.425], [-1.40, 1.33], [-1.55, 1.065]],
   ]),
+  { geometry: slab([[1.92, 0.28], [2.08, 0.32], [2.10, 0.54], [1.98, 0.58]], 1.52, 0.05), tone: PLASTIC },
+  { geometry: slab([[-2.09, 0.34], [-1.94, 0.30], [-1.94, 0.58], [-2.08, 0.56]], 1.62, 0.04), tone: PLASTIC },
+  { geometry: box(0.56, 0.09, 0.05, 0, 0.66, 2.045), tone: RUBBER },
+  ...lights(0.52, 0.71, 2.0, 0.30, 0.11),
+  ...tails(0.70, 0.84, -1.992, 0.2),
+  ...plate(0.47, 2.115, WHITE),
+  ...plate(0.73, -2.055, [0.82, 0.60, 0.03]),
+  ...line([[-0.62, 0.62, -2.035], [-0.62, 0.96, -1.985], [0.62, 0.96, -1.985], [0.62, 0.62, -2.035]], 0.0065, RUBBER),
+  ...handles(0.885, 0.90, [0.02, -0.68]),
 ]
 
 export const car = () => bind(hatchback())
@@ -480,7 +617,7 @@ export const ev = () => bind([
   { geometry: box(0.14, 0.42, 0.30, -1.5, 1.2, -0.9), tone: WHITE },
   { geometry: box(0.02, 0.07, 0.14, -1.425, 1.3, -0.9), slot: 'lamp', tone: [0.1, 0.8, 0.45] },
   { geometry: tube([-1.45, 1.06, -0.9], [-1.18, 0.12, -0.75], 0.018, 0.018, 4, false), tone: BLACK },
-  { geometry: tube([-1.18, 0.12, -0.75], [-0.885, 0.86, -1.6], 0.018, 0.018, 4, false), tone: BLACK },
+  { geometry: tube([-1.18, 0.12, -0.75], [-0.89, 0.84, -1.6], 0.018, 0.018, 4, false), tone: BLACK },
 ])
 
 export const parcel = () => bind([
@@ -1000,7 +1137,26 @@ const lump = (rx: number, ry: number, rz: number, x: number, y: number, z: numbe
   return place(g, x, y, z, 0, turn, 0)
 }
 
-export const stone = () => bind([{ geometry: lump(0.42, 0.52, 0.34, 0, 0.3, 0, 1), tone: [0.42, 0.42, 0.40] }])
+const boulder = (rx: number, ry: number, rz: number, x: number, y: number, z: number, turn: number): Piece => {
+  const rough = new THREE.IcosahedronGeometry(1, 1)
+  rough.deleteAttribute('normal')
+  rough.deleteAttribute('uv')
+  const g = mergeVertices(rough)
+  const position = g.getAttribute('position')
+  for (let index = 0; index < position.count; index += 1) {
+    const px = position.getX(index)
+    const py = position.getY(index)
+    const pz = position.getZ(index)
+    const s = 1 + 0.16 * Math.sin(px * 4.3 + pz * 2.9 + turn) * Math.sin(py * 3.7 - px * 2.1 + turn * 2) + 0.09 * Math.sin(pz * 6.1 + py * 4.9 + turn * 3)
+    position.setXYZ(index, px * s, Math.min(py * s, 0.78 + px * 0.16 - pz * 0.1), pz * s)
+  }
+  g.scale(rx, ry, rz)
+  g.computeVertexNormals()
+  place(g, x, y, z, 0, turn, turn * 0.07)
+  return { geometry: g, slot: 'rock', shade: (u, v, w) => [u, v, w] }
+}
+
+export const stone = () => bind([boulder(0.46, 0.50, 0.36, -0.04, 0.22, 0, 1), boulder(0.27, 0.24, 0.30, 0.34, 0.06, 0.14, 4)])
 
 export const walling = () => bind([
   { geometry: box(0.42, 0.62, 2.12, 0, 0.28, 0), tone: [0.52, 0.51, 0.47] },
@@ -1246,6 +1402,10 @@ void main() {
 }`
 
 const THING_FRAGMENT = `
+float seat(vec2 q) {
+  float head = 1.0 - smoothstep(0.09, 0.11, length(vec2(q.x, (q.y - 0.30) * 0.85)));
+  return max(head, (1.0 - smoothstep(0.16, 0.18, abs(q.x))) * (1.0 - smoothstep(0.19, 0.21, q.y)));
+}
 varying vec3 vTone;
 varying float vSlot;
 varying float vSeed;
@@ -1274,6 +1434,31 @@ void main() {
     glow = mix(uFogCol, uSkyCol, smoothstep(0.0, 0.5, abs(r.y))) * (0.16 + 0.8 * pow(1.0 - max(dot(-v, n), 0.0), 4.0));
   } else if (slot == 7) { c = vTone.x < 0.0 ? vTint : vTone; through = 0.8; }
   else if (slot == 8) glow = vTone * 0.5;
+  else if (slot == 9) {
+    vec3 v = normalize(vWorld - cameraPosition);
+    vec3 r = reflect(v, n);
+    float dust = (1.0 - smoothstep(0.34, 0.78, vHigh)) * 0.42;
+    c = mix(vTone.x < 0.0 ? vTint : vTone, vec3(0.20, 0.17, 0.12), dust);
+    glow = mix(uFogCol, uSkyCol, smoothstep(-0.1, 0.5, r.y)) * (0.035 + 0.55 * pow(1.0 - max(dot(-v, n), 0.0), 4.0)) * (1.0 - dust);
+  } else if (slot == 10) {
+    vec3 v = normalize(vWorld - cameraPosition);
+    vec3 r = reflect(v, n);
+    float mode = vTone.z;
+    vec2 at = vTone.xy;
+    float inside = mode > 1.5 && mode < 3.5 ? max(seat(at - vec2(0.36, 0.0)), seat(at + vec2(0.36, 0.0))) : max(seat(at), mode < 1.5 ? seat(at + vec2(0.85, 0.0)) : 0.0);
+    if (mode > 1.5 && mode < 2.5) inside = max(inside, 1.0 - smoothstep(0.016, 0.03, abs(length((at - vec2(-0.36, 0.03)) * vec2(1.0, 1.5)) - 0.17)));
+    c = mix(vec3(0.090, 0.110, 0.125), vec3(0.016, 0.018, 0.020), inside);
+    glow = mix(uFogCol, uSkyCol, smoothstep(0.0, 0.5, abs(r.y))) * (0.07 + 0.75 * pow(1.0 - max(dot(-v, n), 0.0), 4.0));
+  } else if (slot == 11) {
+    vec3 p = vTone * 1.0 + vec3(fract(vSeed * 17.0) * 3.0, 0.0, 0.0);
+    float a = sin(p.x * 11.0 + sin(p.z * 7.0) * 2.0) * sin(p.y * 13.0 + sin(p.x * 5.0) * 1.6) * sin(p.z * 10.0 + p.y * 4.0);
+    float b = sin(p.z * 19.0 + sin(p.y * 9.0) * 2.0) * sin(p.x * 17.0 + p.z * 6.0) * sin(p.y * 21.0 + p.x * 3.0);
+    c = vec3(0.47, 0.45, 0.39) * (1.0 + 0.16 * b + 0.10 * sin(p.y * 31.0 + p.x * 9.0));
+    c = mix(c, vec3(0.66, 0.67, 0.56), smoothstep(0.16, 0.30, a));
+    c = mix(c, vec3(0.50, 0.36, 0.07), smoothstep(0.34, 0.46, b) * step(0.25, vTone.y));
+    c *= mix(vec3(0.34, 0.37, 0.28), vec3(1.0), smoothstep(0.02, 0.30, vTone.y + 0.05 * b));
+    soft = 0.1;
+  }
   vec3 lit = light(c, n, 0.75 + 0.25 * smoothstep(0.0, 0.5, vHigh), soft, through);
   gl_FragColor = finish(lit + glow * (1.0 - uClay));
 }`

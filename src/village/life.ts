@@ -63,7 +63,7 @@ export const createLife = (things: Things) => {
   const here: Place = { x: 0, y: 0, z: 0, yaw: 0, ease: 0 }
   const beside: Place = { x: 0, y: 0, z: 0, yaw: 0, ease: 0 }
   const vanAt: Place[] = Array.from({ length: 4 }, () => ({ x: 0, y: 0, z: 0, yaw: 0, ease: 0 }))
-  const vanTint: Rgb = [0.80, 0.81, 0.82]
+  const vanTint: Rgb = [0.72, 0.73, 0.74]
   const trailerTint: Rgb = [0.72, 0.52, 0.16]
 
   const lay = (route: string[]): Track => {
@@ -142,15 +142,16 @@ export const createLife = (things: Things) => {
           const v = index * 3
           const w = at * 3
           const painted = slot[index] === models.SLOT.tint
+          const livery = slot[index] === models.SLOT.paint && tone[v] < 0
           position[w] = still.x + (from[v] * c + from[v + 2] * s) * still.size
           position[w + 1] = still.y + from[v + 1] * still.size
           position[w + 2] = still.z + (-from[v] * s + from[v + 2] * c) * still.size
           normal[w] = facing[v] * c + facing[v + 2] * s
           normal[w + 1] = facing[v + 1]
           normal[w + 2] = -facing[v] * s + facing[v + 2] * c
-          aTone[w] = painted ? still.tint[0] : tone[v]
-          aTone[w + 1] = painted ? still.tint[1] : tone[v + 1]
-          aTone[w + 2] = painted ? still.tint[2] : tone[v + 2]
+          aTone[w] = painted || livery ? still.tint[0] : tone[v]
+          aTone[w + 1] = painted || livery ? still.tint[1] : tone[v + 1]
+          aTone[w + 2] = painted || livery ? still.tint[2] : tone[v + 2]
           aSlot[at] = painted ? models.SLOT.fixed : slot[index]
           at += 1
         }
@@ -272,7 +273,7 @@ export const createLife = (things: Things) => {
       let off = walker.off
       on(walker.track, metres, off, here)
       if (focus && Math.hypot(here.x - focus.x, here.z - focus.z) > NEAR) continue
-      for (let index = 0; index < drivers.length; index += 1) if (Math.hypot(here.x - vanAt[index].x, here.z - vanAt[index].z) < 6) off = 1.95
+      for (let index = 0; index < drivers.length; index += 1) if (Math.hypot(here.x - vanAt[index].x, here.z - vanAt[index].z) < 6) off = 1.7
       if (off !== walker.off) on(walker.track, metres, off, here)
       const go = calm ? 0 : 1
       const kind = walker.kind

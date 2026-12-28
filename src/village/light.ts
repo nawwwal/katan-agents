@@ -217,7 +217,7 @@ vec3 light(vec3 albedo, vec3 n, float ao, float soft, float through) {
   vec3 v = normalize(cameraPosition - vWorld);
   float shadow = castShadow(vWorld, n);
   float dark = gloom(vWorld);
-  float sunny = max(cloudShade(vWorld), poolLight(vWorld)) * (1.0 - 0.86 * dark);
+  float sunny = max(cloudShade(vWorld), poolLight(vWorld)) * (1.0 - mix(0.40, 0.72, uRise) * dark);
   ao *= 1.0 - 0.30 * dark;
   float ndl = dot(n, uSun);
   float wrap = clamp((ndl + soft) / ((1.0 + soft) * (1.0 + soft)), 0.0, 1.0);

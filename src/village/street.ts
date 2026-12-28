@@ -25,10 +25,17 @@ const TOPS: Rgb[] = [[0.62, 0.57, 0.46], [0.045, 0.075, 0.17], [0.17, 0.24, 0.15
 const BRIGHT: Rgb[] = [[0.72, 0.42, 0.02], [0.62, 0.06, 0.04], [0.04, 0.17, 0.55], [0.72, 0.28, 0.34]]
 const LEGS: Rgb[] = [[0.045, 0.085, 0.20], [0.12, 0.21, 0.36], [0.45, 0.37, 0.23], [0.20, 0.18, 0.09], [0.030, 0.032, 0.040], [0.16, 0.16, 0.16]]
 const PAINT: Rgb[] = [[0.03, 0.20, 0.16], [0.46, 0.05, 0.035], [0.05, 0.14, 0.36], [0.60, 0.62, 0.64]]
-const CARS: Rgb[] = [[0.10, 0.28, 0.34], [0.48, 0.05, 0.04], [0.50, 0.52, 0.54], [0.035, 0.06, 0.12], [0.22, 0.34, 0.22], [0.80, 0.81, 0.80], [0.030, 0.032, 0.036], [0.05, 0.17, 0.42]]
+const CARS: Rgb[] = [[0.42, 0.44, 0.46], [0.74, 0.75, 0.74], [0.020, 0.085, 0.055], [0.085, 0.14, 0.21], [0.22, 0.018, 0.022], [0.055, 0.060, 0.068]]
 const WHEELIES: Rgb[] = [[0.035, 0.13, 0.06], [0.04, 0.09, 0.30], [0.14, 0.075, 0.035], [0.10, 0.04, 0.16], [0.20, 0.22, 0.23]]
-const TOYS: Rgb[] = [[0.05, 0.30, 0.62], [0.68, 0.08, 0.20], [0.20, 0.45, 0.08], [0.78, 0.36, 0.03]]
-const VAN: Rgb = [0.80, 0.81, 0.82]
+const TOYS: Rgb[] = [[0.07, 0.16, 0.26], [0.42, 0.07, 0.10], [0.14, 0.27, 0.11], [0.58, 0.30, 0.06]]
+const VAN: Rgb = [0.72, 0.73, 0.74]
+const INSIDE = 1.9
+const BEYOND = 3.4
+const SIZES: Record<StillKind, [number, number]> = {
+  car: [0.98, 2.12], ev: [0.98, 2.12], van: [1.08, 2.46], shelter: [1.65, 0.75], bench: [0.86, 0.35], stall: [1.1, 0.5], picnic: [0.8, 0.8], board: [0.75, 0.15], tubs: [0.6, 0.3],
+  bins: [0.7, 0.4], trestle: [0.8, 0.28], cone: [0.17, 0.17], barrow: [0.34, 0.6], bike: [0.25, 0.85], crates: [0.55, 0.25], postbox: [0.3, 0.3], parcel: [0.9, 0.33], defib: [0.23, 0.12],
+  fingerpost: [0.1, 0.1], scooter: [0.18, 0.33], trampoline: [1.33, 1.33], paddling: [0.82, 0.82], rotary: [1.1, 1.1], solar: [1.26, 0.08], pole: [0.14, 0.14], pram: [0.3, 0.5],
+}
 const TRACK = 1.7
 const AWNINGS: Rgb[] = [[0.06, 0.20, 0.14], [0.48, 0.06, 0.04], [0.05, 0.13, 0.32]]
 const BLOOMS: Rgb[] = [[0.66, 0.04, 0.03], [0.14, 0.22, 0.72], [0.80, 0.30, 0.40], [0.50, 0.20, 0.58], [0.86, 0.85, 0.80]]
@@ -63,13 +70,9 @@ export const sizeAt = (game: Pick<GameDisplayState, 'buildings'>, homes: Home[],
   ? 'town'
   : homes.filter((home) => home.vertexId === vertexId).length >= 3 ? 'street' : 'hamlet'
 
-type Scene = 'chat' | 'walkies' | 'bench' | 'stall' | 'bins' | 'gardener' | 'biker' | 'board' | 'family' | 'builders' | 'washing'
+type Scene = 'chat' | 'walkies' | 'gardener' | 'biker' | 'family' | 'builders'
 
-const DOORSTEP: Record<Size, Scene[]> = {
-  hamlet: ['walkies', 'gardener', 'chat', 'biker', 'family', 'bins'],
-  street: ['chat', 'bench', 'walkies', 'biker', 'family', 'gardener', 'bins'],
-  town: ['board', 'bench', 'chat', 'family', 'biker', 'walkies', 'stall'],
-}
+const DOORSTEP: Scene[] = ['walkies', 'gardener', 'chat', 'biker', 'family']
 
 export const layStreet = (land: Land, heightAt: HeightAt, game: Pick<GameDisplayState, 'roadOwners' | 'buildings' | 'players'>, homes: Home[]): Street => {
   const street: Street = { stills: [], souls: [], beasts: [], lines: [], movers: [], wires: [], vans: [] }
@@ -79,6 +82,64 @@ export const layStreet = (land: Land, heightAt: HeightAt, game: Pick<GameDisplay
   const room = (x: number, z: number, r: number) => taken.every((spot) => Math.hypot(spot.x - x, spot.z - z) > spot.r + r)
 
   const ground = (x: number, z: number) => heightAt(x, z)
+  const distances = (ids: string[]) => {
+    const cells = new Map<string, Array<{ x: number; z: number }>>()
+    for (const edgeId of ids) {
+      const lane = lanes.get(edgeId)!
+      for (let at = 0; at <= lane.length; at += 0.4) {
+        const point = lane.at(at, 0)
+        const key = `${Math.floor(point.x / 8)}/${Math.floor(point.z / 8)}`
+        const cell = cells.get(key)
+        if (cell) cell.push(point)
+        else cells.set(key, [point])
+      }
+    }
+    return (x: number, z: number) => {
+      let least = 8
+      const cx = Math.floor(x / 8)
+      const cz = Math.floor(z / 8)
+      for (let i = -1; i <= 1; i += 1) for (let j = -1; j <= 1; j += 1) for (const point of cells.get(`${cx + i}/${cz + j}`) ?? []) least = Math.min(least, Math.hypot(point.x - x, point.z - z))
+      return least
+    }
+  }
+  const owned = distances(Object.keys(game.roadOwners))
+  const clear = distances(Object.keys(board.edges))
+
+  const fits = (x: number, z: number, yaw: number, half: [number, number], beyond: boolean) => {
+    const c = Math.cos(yaw)
+    const s = Math.sin(yaw)
+    let near = 8
+    let far = 0
+    for (let i = -2; i <= 2; i += 1) for (let j = -4; j <= 4; j += 1) {
+      const u = (i / 2) * half[0]
+      const v = (j / 4) * half[1]
+      const px = x + u * c + v * s
+      const pz = z - u * s + v * c
+      if (clearance(homes, px, pz) < 0.08) return false
+      const d = owned(px, pz)
+      near = Math.min(near, d)
+      far = Math.max(far, d)
+    }
+    return near >= BEYOND || (!beyond && far <= INSIDE)
+  }
+
+  const counts = () => [street.stills.length, street.souls.length, street.beasts.length, street.lines.length, taken.length] as const
+  const legal = (before: ReturnType<typeof counts>) =>
+    street.stills.slice(before[0]).every((item) => fits(item.x, item.z, item.yaw, SIZES[item.kind], item.kind === 'car' || item.kind === 'ev' || item.kind === 'van'))
+    && street.souls.slice(before[1]).every((item) => fits(item.x, item.z, item.yaw, [0.1, 0.1], false))
+    && street.beasts.slice(before[2]).every((item) => item.y - ground(item.x, item.z) > 1.3 || fits(item.x, item.z, item.yaw, [0.1, 0.25], false))
+    && street.lines.slice(before[3]).every((item) => fits(item.x, item.z, item.yaw, [2.7, 0.2], false))
+  const keep = (make: () => void) => {
+    const before = counts()
+    make()
+    if (legal(before)) return true
+    street.stills.length = before[0]
+    street.souls.length = before[1]
+    street.beasts.length = before[2]
+    street.lines.length = before[3]
+    taken.length = before[4]
+    return false
+  }
   const sound = (x: number, z: number, pad: number) => ground(x, z) > 11 && clearance(homes, x, z) > pad
 
   const soul = (roll: Roll, x: number, z: number, yaw: number, pose: number, extra = 0, size = 0.95 + roll() * 0.09, shirt = top(roll), lift = 0) => {
@@ -108,7 +169,7 @@ export const layStreet = (land: Land, heightAt: HeightAt, game: Pick<GameDisplay
     const along = forward ? along0 : lane.length - along0
     const frame = (da: number, dd: number) => {
       const s = Math.min(lane.length - 1.2, Math.max(0.2, along + dir * da))
-      const point = lane.at(s, side * Math.max(TRACK + 0.25, 2.35 + dd * 0.7))
+      const point = lane.at(s, side * Math.max(1.45, Math.min(1.75, 1.6 + dd * 0.3)))
       const way = point.yaw
       return { x: point.x, z: point.z, along: way, camera: way + (forward ? 0 : Math.PI), away: way + (forward ? Math.PI : 0), inward: way + (side * Math.PI) / 2, outward: way - (side * Math.PI) / 2 }
     }
@@ -121,7 +182,7 @@ export const layStreet = (land: Land, heightAt: HeightAt, game: Pick<GameDisplay
   }
 
   const act = (scene: Scene, roll: Roll, lane: Lane, forward: boolean, along0: number, side: 1 | -1) => {
-    const long = scene === 'builders' ? 2.6 : scene === 'stall' || scene === 'bench' ? 1.8 : 1.3
+    const long = scene === 'builders' ? 2.6 : 1.3
     const { dir, along, frame, put } = stage(roll, lane, forward, along0, side)
     const origin = frame(0, 0)
     if (along < 2 || along > lane.length - 2) return false
@@ -143,42 +204,13 @@ export const layStreet = (land: Land, heightAt: HeightAt, game: Pick<GameDisplay
       soul(roll, a.x, a.z, a.inward + side * 0.5, roll() < 0.3 ? POSE.wave : POSE.stand)
       const d = frame(0.75, -0.05)
       beast(roll, 'dog', d.x, d.z, d.camera + side * 0.3, roll() < 0.6 ? POSE.sit : POSE.stand)
-      put('tubs', -1.0, 0.45, 'inward', pick(roll, BLOOMS))
-    } else if (scene === 'bench') {
-      const at = put('bench', -0.2, 0.42, 'inward', PLAIN, 0.05)
-      const seat = frame(-0.65, 0.34)
-      soul(roll, seat.x, seat.z, at.inward, POSE.sit)
-      if (roll() < 0.55) { const other = frame(0.3, 0.34); soul(roll, other.x, other.z, at.inward, POSE.sit) }
-      put('tubs', 1.25, 0.45, 'along', pick(roll, BLOOMS))
-      if (roll() < 0.5) { const d = frame(-1.35, -0.05); beast(roll, 'dog', d.x, d.z, d.inward, POSE.sit) }
-    } else if (scene === 'stall') {
-      put('stall', 0, 0.40, 'inward', pick(roll, AWNINGS), 0.04)
-      const keeper = frame(1.5, 0.1)
-      soul(roll, keeper.x, keeper.z, keeper.inward + side * 0.4, POSE.chat, WEAR.apron)
-      const buyer = frame(-0.15, -0.55)
-      soul(roll, buyer.x, buyer.z, buyer.outward, POSE.stand)
-      put('crates', -1.6, 0.4, 'inward', PLAIN, 0.5)
-    } else if (scene === 'bins') {
-      const at = put('bins', 0, 0.45, 'inward', pick(roll, WHEELIES))
-      const top = frame(0.36, 0.45)
-      beast(roll, 'cat', top.x, top.z, at.camera + side * 0.6, 0, 1.07)
-      const a = frame(-1.2, 0.3)
-      if (roll() < 0.5) soul(roll, a.x, a.z, a.camera, POSE.stand)
     } else if (scene === 'gardener') {
       const a = frame(0, 0.35)
       soul(roll, a.x, a.z, a.outward, POSE.work, roll() < 0.5 ? WEAR.cap : 0)
-      if (roll() < 0.2) put('barrow', 1.15, 0.25, 'along', pick(roll, AWNINGS), 0.4)
-      else put('tubs', 1.15, 0.45, 'inward', pick(roll, BLOOMS))
-      put('tubs', -1.1, 0.45, 'inward', pick(roll, BLOOMS))
     } else if (scene === 'biker') {
       put('bike', 0.2, 0.5, 'along', pick(roll, PAINT), 0.06)
       const a = frame(-0.9, 0.2)
       soul(roll, a.x, a.z, a.camera + side * (roll() - 0.5), roll() < 0.4 ? POSE.wave : POSE.stand)
-    } else if (scene === 'board') {
-      put('board', 0, 0.55, 'inward', PLAIN, 0.03)
-      const a = frame(-0.45, -0.3)
-      soul(roll, a.x, a.z, a.outward + 0.2, POSE.stand)
-      if (roll() < 0.7) { const b = frame(0.5, -0.15); soul(roll, b.x, b.z, b.outward - 0.35, POSE.chat) }
     } else if (scene === 'family') {
       const a = frame(-0.3, 0.35)
       soul(roll, a.x, a.z, a.inward + side * 0.4, POSE.stand)
@@ -187,20 +219,12 @@ export const layStreet = (land: Land, heightAt: HeightAt, game: Pick<GameDisplay
       const d = frame(1.2, 0.0)
       beast(roll, 'dog', d.x, d.z, d.away, POSE.stand)
     } else if (scene === 'builders') {
-      put('trestle', 1.6, 0.15, 'inward', PLAIN, 0.2)
+      put('trestle', 1.6, 0.2, 'inward', PLAIN, 0.1)
       for (const [da, dd] of [[2.6, -0.45], [0.6, -0.5], [-0.8, -0.4]]) put('cone', da, dd, 'along', PLAIN, 3)
       const a = frame(0.2, 0.25)
       soul(roll, a.x, a.z, a.camera, POSE.stand, WEAR.work)
       const b = frame(-1.3, 0.4)
       soul(roll, b.x, b.z, b.outward, POSE.work, WEAR.work)
-      if (roll() < 0.3) put('barrow', -2.2, 0.3, 'along', [0.04, 0.16, 0.10], 0.4)
-      put('crates', 2.7, 0.4, 'along', PLAIN, 0.6)
-    } else if (scene === 'washing') {
-      const point = frame(0, 3.4)
-      if (!sound(point.x, point.z, 2.6)) return false
-      street.lines.push({ x: point.x, y: ground(point.x, point.z), z: point.z, yaw: point.along + Math.PI / 2, seed: roll(), tint: top(roll), cloth: [0.84, 0.83, 0.78] })
-      const a = frame(0.6, 0.45)
-      soul(roll, a.x, a.z, a.outward, POSE.work)
     }
     return true
   }
@@ -219,37 +243,58 @@ export const layStreet = (land: Land, heightAt: HeightAt, game: Pick<GameDisplay
   }
 
   const attempt = (scene: Scene, roll: Roll, lane: Lane, forward: boolean, along: number, side: 1 | -1) => {
-    for (const shift of [0, 1.6, -1.6, 3.2]) for (const hand of [side, -side as 1 | -1]) if (act(scene, roll, lane, forward, along + shift, hand)) return true
+    for (const shift of [0, 1.6, -1.6, 3.2]) for (const hand of [side, -side as 1 | -1]) {
+      let placed = false
+      if (keep(() => { placed = act(scene, roll, lane, forward, along + shift, hand) }) && placed) return true
+    }
     return false
   }
 
   const route: Array<{ x: number; z: number }> = []
   for (const lane of lanes.values()) for (let along = 0; along <= lane.length; along += 1.2) route.push(lane.at(along, 0))
-  const clear = (x: number, z: number) => route.reduce((least, point) => Math.min(least, Math.hypot(point.x - x, point.z - z)), 1e9)
 
   const free = (x: number, z: number, r: number, verge: number) => sound(x, z, r * 0.7) && clear(x, z) > verge && room(x, z, r) && Math.abs(ground(x + r, z) - ground(x - r, z)) < r * 0.45 && Math.abs(ground(x, z + r) - ground(x, z - r)) < r * 0.45
 
-  const place = (roll: Roll, cx: number, cz: number, near: number, far: number, r: number, verge: number) => {
-    for (let tries = 0; tries < 40; tries += 1) {
+  const facing = (x: number, z: number) => {
+    let best = route[0]
+    for (const point of route) if (Math.hypot(point.x - x, point.z - z) < Math.hypot(best.x - x, best.z - z)) best = point
+    return Math.atan2(best.x - x, best.z - z)
+  }
+
+  const place = (roll: Roll, cx: number, cz: number, near: number, far: number, r: number, verge: number, half: [number, number] = [r * 0.7, r * 0.7]) => {
+    for (let tries = 0; tries < 60; tries += 1) {
       const angle = roll() * Math.PI * 2
       const reach = near + roll() * (far - near)
       const x = cx + Math.sin(angle) * reach
       const z = cz + Math.cos(angle) * reach
       if (!free(x, z, r, verge)) continue
+      const yaw = facing(x, z)
+      if (!fits(x, z, yaw, half, false)) continue
       taken.push({ x, z, r })
-      return { x, z, angle }
+      return { x, z, angle, yaw }
+    }
+  }
+
+  const walled = (roll: Roll, cx: number, cz: number, half: [number, number]) => {
+    for (const home of shuffled(roll, homes.filter((item) => item.kind !== 'church' && Math.hypot(item.x - cx, item.z - cz) < 30))) {
+      const size = FOOTPRINT[home.kind]
+      for (const face of shuffled(roll, [0, 1, 2, 3])) {
+        const turn = home.yaw + (face * Math.PI) / 2
+        const out = (face % 2 ? size.length : size.width) / 2 + half[1] + 0.14
+        const run = Math.max(0, (face % 2 ? size.width : size.length) / 2 - half[0])
+        const slide = (roll() - 0.5) * 2 * run
+        const x = home.x + Math.sin(turn) * out + Math.cos(turn) * slide
+        const z = home.z + Math.cos(turn) * out - Math.sin(turn) * slide
+        if (ground(x, z) <= 11 || !room(x, z, half[0]) || clear(x, z) < INSIDE || !fits(x, z, turn, half, false)) continue
+        taken.push({ x, z, r: half[0] })
+        return { x, z, yaw: turn }
+      }
     }
   }
 
   const drop = (roll: Roll, kind: StillKind, spot: { x: number; z: number } | undefined, yaw: number, tint: Rgb = PLAIN) => {
     if (spot) street.stills.push({ kind, x: spot.x, y: ground(spot.x, spot.z), z: spot.z, yaw: yaw + (roll() - 0.5) * 0.3, size: 1, tint })
     return spot
-  }
-
-  const facing = (x: number, z: number) => {
-    let best = route[0]
-    for (const point of route) if (Math.hypot(point.x - x, point.z - z) < Math.hypot(best.x - x, best.z - z)) best = point
-    return Math.atan2(best.x - x, best.z - z)
   }
 
   for (const vertexId of Object.keys(game.buildings)) {
@@ -263,7 +308,7 @@ export const layStreet = (land: Land, heightAt: HeightAt, game: Pick<GameDisplay
     const size = sizeAt(game, homes, vertexId)
     const door = doorLane(land, game.roadOwners, vertexId)
     const lane = lanes.get(door.edgeId)!
-    const scenes = shuffled(roll, DOORSTEP[size])
+    const scenes = shuffled(roll, DOORSTEP)
     const first: 1 | -1 = roll() < 0.5 ? 1 : -1
     const second = -first as 1 | -1
     const slots: Array<[number, 1 | -1]> = size === 'town' ? [[15, first], [11.5, second], [8, first], [4.5, second], [31, second]] : size === 'street' ? [[15, first], [9, second], [3.5, first], [31, second]] : [[15, first], [9, second], [3, first]]
@@ -274,7 +319,7 @@ export const layStreet = (land: Land, heightAt: HeightAt, game: Pick<GameDisplay
         if (attempt(scene, roll, lane, door.forward, along + (roll() - 0.5) * 1.2, side)) { next += tries + 1; break }
       }
     }
-    gatepost(roll, lane, first)
+    keep(() => gatepost(roll, lane, first))
 
     const pivot = vertexPoint(board, vertexId)
     const dx = lanePoint(board, door.edgeId, door.forward ? 10 / 72 : 1 - 10 / 72).x - pivot.x
@@ -287,6 +332,7 @@ export const layStreet = (land: Land, heightAt: HeightAt, game: Pick<GameDisplay
       const x = pivot.x + Math.sin(angle) * far
       const z = pivot.z + Math.cos(angle) * far
       if (!sound(x, z, 1.8) || !room(x, z, 1.5)) continue
+      if (!keep(() => {
       taken.push({ x, z, r: 1.5 })
       if (size === 'town' && group === 1) {
         street.stills.push({ kind: 'picnic', x, y: ground(x, z), z, yaw: angle, size: 1, tint: PLAIN })
@@ -298,6 +344,7 @@ export const layStreet = (land: Land, heightAt: HeightAt, game: Pick<GameDisplay
         const turn = roll() * Math.PI * 2
         for (const end of [-0.55, 0.55]) soul(roll, x + Math.sin(turn) * end, z + Math.cos(turn) * end, end > 0 ? turn + Math.PI : turn, POSE.chat)
       }
+      })) continue
       break
     }
   }
@@ -312,31 +359,42 @@ export const layStreet = (land: Land, heightAt: HeightAt, game: Pick<GameDisplay
     const z = home.z - lx * Math.sin(home.yaw) + lz * Math.cos(home.yaw)
     if (!sound(x, z, 1) || !room(x, z, 0.8)) continue
     taken.push({ x, z, r: 0.8 })
-    soul(roll, x, z, roll() * Math.PI * 2, roll() < 0.6 ? POSE.work : POSE.stand, 0)
+    keep(() => soul(roll, x, z, roll() * Math.PI * 2, roll() < 0.6 ? POSE.work : POSE.stand, 0))
   }
 
-  const owned = Object.keys(game.roadOwners)
+  const roads = Object.keys(game.roadOwners)
   const offset = Math.floor(seeded(`${land.seed}/street/deck`)() * 6)
 
   const park = (roll: Roll, kind: 'car' | 'van' | 'ev', cx: number, cz: number) => {
     const tint = kind === 'van' ? VAN : pick(roll, CARS)
-    for (const edgeId of shuffled(roll, owned)) {
-      const lane = lanes.get(edgeId)!
-      for (const side of shuffled(roll, lane.sides)) {
-        if (side.verge === 'wall' || side.verge === 'fence' || side.verge === 'cliff') continue
-        for (let along = 12; along < lane.length - 12; along += 4) {
-          const point = lane.at(along, side.side * (TRACK + 1.3))
-          if (Math.hypot(point.x - cx, point.z - cz) > 42 || Math.abs(along - side.gate) < 4) continue
-          const ends = [lane.at(along - 2.4, side.side * (TRACK + 1.3)), lane.at(along + 2.4, side.side * (TRACK + 1.3))]
-          if (![point, ...ends].every((end) => sound(end.x, end.z, 0.8) && room(end.x, end.z, 1.1) && clear(end.x, end.z) > TRACK + 1.15)) continue
-          for (const end of [point, ...ends]) taken.push({ x: end.x, z: end.z, r: 1.1 })
-          drop(roll, kind, point, Math.atan2(ends[1].x - ends[0].x, ends[1].z - ends[0].z) + (roll() < 0.5 ? Math.PI : 0), tint)
-          return
-        }
+    const half = SIZES[kind]
+    const put = (x: number, z: number, yaw: number) => {
+      const c = Math.cos(yaw)
+      const s = Math.sin(yaw)
+      const spine = [-1.4, 0, 1.4].map((v) => ({ x: x + s * v, z: z + c * v }))
+      if (!fits(x, z, yaw, half, true) || !spine.every((point) => sound(point.x, point.z, 0.3) && room(point.x, point.z, 1.1) && clear(point.x, point.z) > TRACK + 1.1)) return false
+      if (Math.abs(ground(spine[0].x, spine[0].z) - ground(spine[2].x, spine[2].z)) > 0.7) return false
+      for (const point of spine) taken.push({ ...point, r: 1.1 })
+      street.stills.push({ kind, x, y: ground(x, z), z, yaw, size: 1, tint })
+      return true
+    }
+    for (const home of shuffled(roll, homes.filter((item) => item.kind !== 'church' && Math.hypot(item.x - cx, item.z - cz) < 30))) {
+      const size = FOOTPRINT[home.kind]
+      for (const end of shuffled(roll, [-1, 1])) for (const slide of [0, 1.5, -1.5]) {
+        const lx = end * (size.length / 2 + half[0] + 0.3)
+        const x = home.x + lx * Math.cos(home.yaw) + slide * Math.sin(home.yaw)
+        const z = home.z - lx * Math.sin(home.yaw) + slide * Math.cos(home.yaw)
+        if (put(x, z, home.yaw + (roll() < 0.5 ? Math.PI : 0))) return
       }
     }
-    const spot = place(roll, cx, cz, 7, 26, 2.4, TRACK + 2.7)
-    if (spot) drop(roll, kind, spot, facing(spot.x, spot.z) + (roll() < 0.5 ? Math.PI : 0), tint)
+    for (const edgeId of shuffled(roll, roads)) {
+      const lane = lanes.get(edgeId)!
+      for (const side of shuffled(roll, [-1, 1])) for (let along = 9; along < lane.length - 9; along += 3) {
+        const point = lane.at(along, side * (BEYOND + half[0] + 0.12))
+        if (Math.hypot(point.x - cx, point.z - cz) > 45) continue
+        if (put(point.x, point.z, point.yaw + (roll() < 0.5 ? Math.PI : 0))) return
+      }
+    }
   }
 
   Object.keys(game.buildings).forEach((vertexId, index) => {
@@ -346,42 +404,61 @@ export const layStreet = (land: Land, heightAt: HeightAt, game: Pick<GameDisplay
     const turn = index + offset
     const fleet = (['car', 'ev', 'van'] as const)
     park(roll, fleet[turn % 3], pivot.x, pivot.z)
-    if (size !== 'hamlet') park(roll, fleet[(turn + 1) % 3], pivot.x, pivot.z)
+    if (size === 'town') park(roll, fleet[(turn + 1) % 3], pivot.x, pivot.z)
 
     const civic = (['postbox', 'parcel', 'defib'] as const)[turn % 3]
-    const stand = place(roll, pivot.x, pivot.z, 3, 14, 0.9, TRACK + 0.85)
-    if (stand) drop(roll, civic, stand, facing(stand.x, stand.z), civic === 'parcel' ? pick(roll, TOYS) : PLAIN)
-    const bins = place(roll, pivot.x, pivot.z, 4, 16, 0.8, TRACK + 0.9)
-    if (bins) drop(roll, 'bins', bins, facing(bins.x, bins.z), pick(roll, WHEELIES))
+    const stand = walled(roll, pivot.x, pivot.z, SIZES[civic])
+    if (stand) street.stills.push({ kind: civic, x: stand.x, y: ground(stand.x, stand.z), z: stand.z, yaw: stand.yaw, size: 1, tint: civic === 'parcel' ? pick(roll, TOYS) : PLAIN })
+    const bins = walled(roll, pivot.x, pivot.z, SIZES.bins)
+    if (bins) street.stills.push({ kind: 'bins', x: bins.x, y: ground(bins.x, bins.z), z: bins.z, yaw: bins.yaw, size: 1, tint: pick(roll, WHEELIES) })
+    for (let row = 0; row < (size === 'town' ? 4 : 2); row += 1) {
+      const spot = walled(roll, pivot.x, pivot.z, SIZES.tubs)
+      if (spot) street.stills.push({ kind: 'tubs', x: spot.x, y: ground(spot.x, spot.z), z: spot.z, yaw: spot.yaw, size: 1, tint: pick(roll, BLOOMS) })
+    }
+    const seatAt = place(roll, pivot.x, pivot.z, 4, 20, 1.2, BEYOND, SIZES.bench)
+    if (seatAt) keep(() => {
+      drop(roll, 'bench', seatAt, seatAt.yaw)
+      const item = street.stills[street.stills.length - 1]
+      soul(roll, item.x + Math.cos(item.yaw) * 0.4, item.z - Math.sin(item.yaw) * 0.4, item.yaw, POSE.sit)
+    })
+    if (size === 'town') {
+      const market = place(roll, pivot.x, pivot.z, 4, 20, 1.6, BEYOND, SIZES.board)
+      if (market) drop(roll, turn % 3 === 0 ? 'stall' : 'board', market, market.yaw, pick(roll, AWNINGS))
+    }
     if (turn % 2 === 0) {
-      const sign = place(roll, pivot.x, pivot.z, 2.5, 9, 0.5, TRACK + 0.5)
+      const sign = place(roll, pivot.x, pivot.z, 2.5, 12, 0.5, 1.9)
       if (sign) drop(roll, 'fingerpost', sign, roll() * Math.PI * 2)
     } else {
-      const shelter = place(roll, pivot.x, pivot.z, 4, 18, 1.9, TRACK + 1.9)
-      if (shelter) {
-        const yaw = facing(shelter.x, shelter.z)
+      const shelter = place(roll, pivot.x, pivot.z, 4, 22, 1.9, BEYOND, SIZES.shelter)
+      if (shelter) keep(() => {
+        const yaw = shelter.yaw
         street.stills.push({ kind: 'shelter', x: shelter.x, y: ground(shelter.x, shelter.z), z: shelter.z, yaw, size: 1, tint: PLAIN })
         soul(roll, shelter.x + Math.cos(yaw) * 0.5 - Math.sin(yaw) * 0.3, shelter.z - Math.sin(yaw) * 0.5 - Math.cos(yaw) * 0.3, yaw, POSE.sit)
         soul(roll, shelter.x - Math.cos(yaw) * 0.6 + Math.sin(yaw) * 0.2, shelter.z + Math.sin(yaw) * 0.6 + Math.cos(yaw) * 0.2, yaw + 1.1, POSE.stand)
-      }
+      })
     }
 
     const garden = (['trampoline', 'rotary', 'paddling'] as const)[turn % 3]
-    const yard = place(roll, pivot.x, pivot.z, 8, 24, garden === 'paddling' ? 1.0 : 1.5, TRACK + 2.2)
+    const yard = place(roll, pivot.x, pivot.z, 8, 24, garden === 'paddling' ? 1.0 : 1.5, BEYOND, SIZES[garden])
     if (yard) {
       drop(roll, garden, yard, roll() * Math.PI * 2, pick(roll, TOYS))
       const reach = garden === 'paddling' ? 1.3 : 1.7
       const angle = roll() * Math.PI * 2
       const x = yard.x + Math.sin(angle) * reach
       const z = yard.z + Math.cos(angle) * reach
-      if (sound(x, z, 0.4)) soul(roll, x, z, angle + Math.PI, garden === 'rotary' ? POSE.work : POSE.stand, garden === 'rotary' ? 0 : WEAR.child)
+      if (sound(x, z, 0.4)) keep(() => soul(roll, x, z, angle + Math.PI, garden === 'rotary' ? POSE.work : POSE.stand, garden === 'rotary' ? 0 : WEAR.child))
     }
-    const toy = place(roll, pivot.x, pivot.z, 3, 14, 0.4, TRACK + 0.45)
-    if (toy) drop(roll, 'scooter', toy, roll() * Math.PI * 2, pick(roll, TOYS))
-    for (let row = 0; row < 1 + (turn % 2); row += 1) {
-      const lights = place(roll, pivot.x, pivot.z, 5, 20, 1.3, TRACK + 0.6)
-      if (lights) drop(roll, 'solar', lights, facing(lights.x, lights.z))
+    if (turn % 3 !== 1) {
+      const hung = place(roll, pivot.x, pivot.z, 7, 26, 1.8, BEYOND, [2.7, 0.3])
+      if (hung) keep(() => {
+        street.lines.push({ x: hung.x, y: ground(hung.x, hung.z), z: hung.z, yaw: hung.yaw, seed: roll(), tint: top(roll), cloth: [0.84, 0.83, 0.78] })
+        soul(roll, hung.x + Math.sin(hung.yaw) * 0.7, hung.z + Math.cos(hung.yaw) * 0.7, hung.yaw + Math.PI, POSE.work)
+      })
     }
+    const toy = walled(roll, pivot.x, pivot.z, SIZES.scooter)
+    if (toy) street.stills.push({ kind: 'scooter', x: toy.x, y: ground(toy.x, toy.z), z: toy.z, yaw: toy.yaw + 1.4, size: 1, tint: pick(roll, TOYS) })
+    const lit = walled(roll, pivot.x, pivot.z, SIZES.solar)
+    if (lit) street.stills.push({ kind: 'solar', x: lit.x, y: ground(lit.x, lit.z), z: lit.z, yaw: lit.yaw, size: 1, tint: PLAIN })
   })
 
   for (const home of homes) {
@@ -392,28 +469,30 @@ export const layStreet = (land: Land, heightAt: HeightAt, game: Pick<GameDisplay
     const x = home.x + lz * Math.sin(home.yaw)
     const z = home.z + lz * Math.cos(home.yaw)
     if (!sound(x, z, 0.2) || clear(x, z) < TRACK + 0.5 || !room(x, z, 0.8)) continue
+    if (!keep(() => soul(roll, x, z, home.yaw + 0.3, POSE.chat))) continue
     taken.push({ x, z, r: 0.9 })
-    soul(roll, x, z, home.yaw + 0.3, POSE.chat)
     if (roll() < 0.7) {
       const bx = x + Math.cos(home.yaw) * 0.8 + Math.sin(home.yaw) * 0.5
       const bz = z - Math.sin(home.yaw) * 0.8 + Math.cos(home.yaw) * 0.5
-      if (clear(bx, bz) > TRACK + 0.35) soul(roll, bx, bz, home.yaw - Math.PI + 0.8, POSE.chat)
+      if (clear(bx, bz) > TRACK + 0.35) keep(() => soul(roll, bx, bz, home.yaw - Math.PI + 0.8, POSE.chat))
     }
   }
 
-  for (const edgeId of owned) {
+  for (const edgeId of roads) {
     const lane = lanes.get(edgeId)!
     const roll = seeded(`${land.seed}/street/gate/${edgeId}`)
     const side = pick(roll, lane.sides)
     if (side.verge === 'cliff' || roll() > 0.55) continue
-    const centre = lane.at(side.gate, side.side * (TRACK + 0.9))
+    const centre = lane.at(side.gate, side.side * 1.5)
     if (!sound(centre.x, centre.z, 0.3) || !room(centre.x, centre.z, 1)) continue
-    taken.push({ x: centre.x, z: centre.z, r: 1.3 })
-    for (const end of [-0.5, 0.55]) {
-      const point = lane.at(side.gate + end, side.side * (TRACK + 0.9 + end * 0.3))
-      soul(roll, point.x, point.z, point.yaw + (end > 0 ? Math.PI : 0) + end * 0.5, POSE.chat)
-    }
-    if (roll() < 0.4) { const point = lane.at(side.gate + 1.4, side.side * (TRACK + 0.7)); beast(roll, 'dog', point.x, point.z, point.yaw + Math.PI, POSE.sit) }
+    keep(() => {
+      taken.push({ x: centre.x, z: centre.z, r: 1.3 })
+      for (const end of [-0.5, 0.55]) {
+        const point = lane.at(side.gate + end, side.side * (1.5 + end * 0.2))
+        soul(roll, point.x, point.z, point.yaw + (end > 0 ? Math.PI : 0) + end * 0.5, POSE.chat)
+      }
+      if (roll() < 0.4) { const point = lane.at(side.gate + 1.4, side.side * 1.45); beast(roll, 'dog', point.x, point.z, point.yaw + Math.PI, POSE.sit) }
+    })
   }
 
   const touching = (vertexId: string) => board.vertices[vertexId].edges.filter((id) => game.roadOwners[id])
@@ -422,14 +501,14 @@ export const layStreet = (land: Land, heightAt: HeightAt, game: Pick<GameDisplay
     for (let guard = 0; guard < 4; guard += 1) {
       const tail = board.edges[route[route.length - 1]]
       const used = new Set(route.slice(0, -1).flatMap((id) => board.edges[id].vertices))
-      const step = owned.find((id) => !route.includes(id) && board.edges[id].vertices.some((vertex) => tail.vertices.includes(vertex) && !used.has(vertex)) && !board.edges[id].vertices.some((vertex) => used.has(vertex)))
+      const step = roads.find((id) => !route.includes(id) && board.edges[id].vertices.some((vertex) => tail.vertices.includes(vertex) && !used.has(vertex)) && !board.edges[id].vertices.some((vertex) => used.has(vertex)))
       if (!step) break
       route.push(step)
     }
     return route
   }
 
-  owned.forEach((edgeId) => {
+  roads.forEach((edgeId) => {
     const lane = lanes.get(edgeId)!
     const roll = seeded(`${land.seed}/street/lane/${edgeId}`)
     const [from, to] = board.edges[edgeId].vertices
@@ -437,7 +516,7 @@ export const layStreet = (land: Land, heightAt: HeightAt, game: Pick<GameDisplay
     if (open(to)) attempt('builders', roll, lane, false, 6, roll() < 0.5 ? 1 : -1)
     else if (open(from)) attempt('builders', roll, lane, true, 6, roll() < 0.5 ? 1 : -1)
 
-    const mix = shuffled<Scene>(roll, ['walkies', 'biker', 'gardener', 'bins', 'family', 'bench', 'washing'])
+    const mix = shuffled<Scene>(roll, ['walkies', 'biker', 'gardener', 'family', 'chat'])
     let next = 0
     for (const spot of [24 + Math.floor(roll() * 2) * 24]) {
       const along = spot + (roll() - 0.5) * 8
@@ -448,13 +527,13 @@ export const layStreet = (land: Land, heightAt: HeightAt, game: Pick<GameDisplay
         if (attempt(scene, roll, lane, roll() < 0.5, along, side)) break
       }
     }
-    if (roll() < 0.6) gatepost(roll, lane, roll() < 0.5 ? 1 : -1)
+    if (roll() < 0.6) keep(() => gatepost(roll, lane, roll() < 0.5 ? 1 : -1))
 
     const line: 1 | -1 = roll() < 0.5 ? 1 : -1
     let last: { x: number; y: number; z: number; yaw: number } | undefined
     for (let along = 10 + roll() * 6; along < lane.length - 6; along += 21) {
       const point = lane.at(along, 4.3 * line)
-      if (gated(lane, line, along, 0) || !sound(point.x, point.z, 1.2) || !room(point.x, point.z, 0.4)) { last = undefined; continue }
+      if (gated(lane, line, along, 0) || !sound(point.x, point.z, 1.2) || !room(point.x, point.z, 0.4) || owned(point.x, point.z) < BEYOND) { last = undefined; continue }
       const here = { x: point.x, y: ground(point.x, point.z), z: point.z, yaw: tangent(lane, along) }
       street.stills.push({ kind: 'pole', ...here, size: 1, tint: PLAIN })
       if (last) for (const arm of [-0.48, 0.48]) street.wires.push([
@@ -467,7 +546,7 @@ export const layStreet = (land: Land, heightAt: HeightAt, game: Pick<GameDisplay
 
   const roll = seeded(`${land.seed}/street/movers`)
   const kinds = shuffled<MoverKind>(roll, ['walk', 'dog', 'cycle', 'pram', 'child', 'wheel', 'walk', 'walk', 'dog'])
-  owned.forEach((edgeId, index) => {
+  roads.forEach((edgeId, index) => {
     const own = seeded(`${land.seed}/street/mover/${edgeId}`)
     if (index % 3 === 2) return
     const route = joined(edgeId)
@@ -488,7 +567,7 @@ export const layStreet = (land: Land, heightAt: HeightAt, game: Pick<GameDisplay
     const own = seeded(`${land.seed}/street/path/${edgeId}`)
     street.movers.push({ kind: 'dog', route: [edgeId], start: own() * 144, pace: 0.9 + own() * 0.3, off: 0.25, size: 0.95 + own() * 0.08, wear: WEAR.folk | WEAR.jacket | (own() < 0.5 ? WEAR.hair : WEAR.cap), top: top(own), bottom: pick(own, LEGS), paint: PLAIN, seed: own() })
   }
-  const longest = owned.map(joined).sort((left, right) => right.length - left.length)
+  const longest = roads.map(joined).sort((left, right) => right.length - left.length)
   if (longest.length) street.vans.push({ route: longest[0], start: 14, pace: 4.4 })
 
   return street

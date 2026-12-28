@@ -7,8 +7,8 @@ import { lanePoint, seeded, vertexPoint, type Land } from './land'
 export const INK_SPAN = 800
 
 export const numeralSpot = (terrain: string) => terrain === 'ore'
-  ? { u: 0, v: 0.24, height: 42 }
-  : { u: 0, v: 0.08, height: 56 }
+  ? { u: 0, v: 0.20, height: 42 }
+  : { u: 0, v: 0.03, height: 56 }
 
 export type Ink = ReturnType<typeof createInk>
 
@@ -45,6 +45,17 @@ export const createInk = (size: number) => {
     context.fillStyle = '#00ff00'
     context.fill(outline)
     context.restore()
+  }
+  const pips = (value: number, cx: number, cz: number) => {
+    const count = 6 - Math.abs(7 - value)
+    for (const [reach, tone] of [[3.0, '#002400'], [2.5, '#004c00'], [2.05, '#00ff00']] as Array<[number, string]>) {
+      context.fillStyle = tone
+      for (let index = 0; index < count; index += 1) {
+        context.beginPath()
+        context.arc(cx + (index - (count - 1) / 2) * 7.4, cz, reach, 0, Math.PI * 2)
+        context.fill()
+      }
+    }
   }
   const outlines = new Map(Object.entries(NUMERALS).map(([value, glyph]) => [Number(value), new Path2D(glyph.path)]))
   const draw = (land: Land, game: Pick<GameDisplayState, 'board' | 'roadOwners' | 'buildings'>, word?: string) => {
@@ -124,6 +135,7 @@ export const createInk = (size: number) => {
       if (!plot.tile.number) continue
       const spot = numeralSpot(plot.terrain)
       cut(outlines.get(plot.tile.number)!, NUMERALS[plot.tile.number].wide, plot.x + spot.u * 72, plot.z + spot.v * 72, spot.height)
+      pips(plot.tile.number, plot.x + spot.u * 72, plot.z + spot.v * 72 + spot.height / 2 + 7.6)
     }
     texture.needsUpdate = true
   }

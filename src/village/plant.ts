@@ -80,6 +80,46 @@ export const plantOut = (land: Land, heightAt: HeightAt, ink: Ink, game: Pick<Ga
       },
     }
     BLOCKS[plot.terrain].dress(sow, plot.variant)
+    if (plot.terrain !== 'wool' && plot.terrain !== 'ore' && plot.terrain !== 'desert') continue
+    const rowed = seeded(`${land.seed}/rows/${plot.tile.id}`)
+    const first = rowed() * Math.PI * 2
+    for (let clump = 0; clump < 11; clump += 1) {
+      const angle = rowed() * Math.PI * 2
+      const far = 20 + rowed() * 42
+      const cx = plot.x + Math.cos(angle) * far
+      const cz = plot.z + Math.sin(angle) * far
+      const many = 4 + Math.floor(rowed() * 9)
+      for (let index = 0; index < many; index += 1) {
+        const spread = Math.sqrt(rowed()) * (2 + many * 0.42)
+        const turn = rowed() * Math.PI * 2
+        const x = cx + Math.cos(turn) * spread * 1.5
+        const z = cz + Math.sin(turn) * spread
+        const pick = rowed()
+        const size = rowed()
+        if (land.inside(plot, x, z) < RIM - 2 || heightAt(x, z) > 48 || !free(x, z, 1.2, 2)) continue
+        if (pick < 0.05) stock.trees.push(plant(x, z, 0.36 + size * 0.42, pick * 17))
+        else stock.shrubs.push(plant(x, z, 0.26 + size * size * 0.62, pick, 1, pick > 0.82 ? MAY : NONE))
+      }
+    }
+    for (let row = 0; row < 3; row += 1) {
+      const from = first + row * 2.1 + rowed() * 0.5
+      const to = from + 1.5 + rowed() * 0.8
+      const bow = (rowed() - 0.5) * 14
+      const ax = Math.cos(from) * 64, az = Math.sin(from) * 64, bx = Math.cos(to) * 64, bz = Math.sin(to) * 64
+      const long = Math.hypot(bx - ax, bz - az)
+      for (let along = 0; along < long; along += 1.25) {
+        const t = along / long
+        const off = Math.sin(t * Math.PI) * bow + (rowed() - 0.5) * 0.7
+        const x = plot.x + ax + (bx - ax) * t - ((bz - az) / long) * off
+        const z = plot.z + az + (bz - az) * t + ((bx - ax) / long) * off
+        const pick = rowed()
+        const size = rowed()
+        const gappy = fbm2(along * 0.09 + row * 7, first, 2)
+        if (land.inside(plot, x, z) < RIM - 1 || gappy < 0.31 || heightAt(x, z) > 48 || !free(x, z, 1.5, 3)) continue
+        if (pick < 0.075) stock.trees.push(plant(x, z, 0.42 + size * 0.40, pick * 13))
+        else stock.shrubs.push(plant(x, z, 0.60 + size * 0.42, 0.25 + pick * 0.4, 1, pick > 0.88 ? MAY : NONE))
+      }
+    }
   }
 
   for (const lane of layLanes(land)) {

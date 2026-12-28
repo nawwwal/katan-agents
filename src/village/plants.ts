@@ -263,27 +263,55 @@ const bush = (name: string, lean: boolean) => {
 }
 
 const pebbles = (shape: Soft, random: () => number, half: number) => {
-  const source = new THREE.IcosahedronGeometry(1, 0)
-  const position = source.getAttribute('position')
-  for (const side of [-1, 1]) for (let row = 0; row < 6; row += 1) for (let slot = 0; slot < 12; slot += 1) {
-    const z = -half + ((slot + 0.5 + (row % 2) * 0.5 + (random() - 0.5) * 0.36) / 12) * half * 2
-    const y = -0.10 + row * 0.122 + (random() - 0.5) * 0.035
-    const size = [0.10 + random() * 0.05, 0.072 + random() * 0.030, 0.096 + random() * 0.058]
-    const tone = random() < 0.12 ? 0.42 : 0.66 + random() * 0.36
-    const start = shape.positions.length / 3
-    for (let index = 0; index < position.count; index += 1) {
-      const nx = position.getX(index)
-      const ny = position.getY(index)
-      const nz = position.getZ(index)
-      const dent = 0.9 + 0.12 * Math.sin(nx * 4 + slot * 2.1 + ny * 5 + row)
-      shape.positions.push(side * (0.40 - row * 0.02) + nx * size[0] * dent, y + ny * size[1] * dent, z + nz * size[2] * dent)
-      shape.normals.push(nx, ny, nz)
-      shape.uvs.push(random(), 0)
-      shape.info.push(3, tone, 0)
-      shape.indices.push(start + index)
+  const rows = 6
+  let low = -0.16
+  for (let row = 0; row < rows; row += 1) {
+    const course = 0.108 + random() * 0.034
+    for (const side of [-1, 1]) {
+      let at = -half - random() * 0.12
+      while (at < half) {
+        const long = 0.13 + random() * random() * 0.24
+        const from = Math.max(at, -half)
+        const to = Math.min(at + long, half + 0.02)
+        at += long
+        if (to - from < 0.05) continue
+        const out = 0.425 - row * 0.010 + random() * 0.045
+        const back = 0.33
+        const gap = 0.007 + random() * 0.006
+        const bottom = low + gap * 0.5 + random() * 0.012
+        const top = low + course - gap * 0.5 + (random() - 0.5) * 0.022
+        const tone = random() < 0.10 ? 0.44 : 0.60 + random() * 0.40
+        const bevel = 0.022 + random() * 0.014
+        const rough = () => (random() - 0.5) * 0.020
+        const face = [[from + gap + bevel, bottom + bevel], [to - gap - bevel, bottom + bevel], [to - gap - bevel, top - bevel], [from + gap + bevel, top - bevel]].map(([z, y]) => [out + rough(), y + rough() * 0.6, z + rough()])
+        const rim = [[from + gap, bottom], [to - gap, bottom], [to - gap, top], [from + gap, top]].map(([z, y]) => [out - bevel - 0.012, y, z])
+        const base = rim.map(([, y, z]) => [back, y, z])
+        const start = shape.positions.length / 3
+        const middle = [(bottom + top) / 2, (from + to) / 2]
+        const put = (points: number[][], lean: number) => points.forEach(([x, y, z]) => {
+          const n = new THREE.Vector3(side * 1.0, (y - middle[0]) / course * lean, (z - middle[1]) / (to - from) * lean).normalize()
+          shape.positions.push(side * x, y, z)
+          shape.normals.push(n.x, n.y, n.z)
+          shape.uvs.push(random(), 0)
+          shape.info.push(3, tone, 0)
+        })
+        put(face, 0.9)
+        put(rim, 3.2)
+        put(base, 5)
+        const quad = (a: number, b: number, c: number, d: number) => {
+          if (side > 0) shape.indices.push(start + a, start + c, start + b, start + a, start + d, start + c)
+          else shape.indices.push(start + a, start + b, start + c, start + a, start + c, start + d)
+        }
+        quad(0, 1, 2, 3)
+        for (let edge = 0; edge < 4; edge += 1) {
+          const next = (edge + 1) % 4
+          quad(4 + edge, 4 + next, next, edge)
+          if (edge > 0) quad(8 + edge, 8 + next, 4 + next, 4 + edge)
+        }
+      }
     }
+    low += course
   }
-  source.dispose()
 }
 
 const hedgerow = (name: string, lean: boolean) => {
@@ -299,15 +327,15 @@ const hedgerow = (name: string, lean: boolean) => {
   }
   shape.indices.push(from, from + 1, from + 2, from, from + 2, from + 3, from + 4, from + 5, from + 6, from + 4, from + 6, from + 7)
   if (!lean) pebbles(shape, random, half)
-  const mounds = lean ? [[0, 0.86, 0, 0.56]] : [[-0.05, 0.92, -0.72, 0.40], [0.08, 1.02, 0.02, 0.46], [-0.02, 0.90, 0.74, 0.40]]
+  const mounds = lean ? [[0, 0.86, 0, 0.56]] : [[-0.03, 0.80, -0.72, 0.42], [0.05, 0.88, 0.02, 0.46], [-0.02, 0.79, 0.74, 0.42]]
   for (const [mx, my, mz, r] of mounds) core(shape, new THREE.Vector3(mx, my, mz), r * (lean ? 0.94 : 0.72), r * (lean ? 0.92 : 0.70), lean ? 1.3 : r * 1.2, lean ? 0.30 : 0.10, 0.2, 1)
   const cards = lean ? 8 : 250
   for (let index = 0; index < cards; index += 1) {
     const across = lean ? -1 + (index / (cards - 1)) * 2 : -1.22 + random() * 2.44
-    const angle = ((index * 0.618) % 1) * Math.PI * 1.5 - Math.PI * 0.25
+    const angle = ((index * 0.618) % 1) * Math.PI * 1.22 - Math.PI * 0.11
     const wave = Math.sin(across * 2.9 + 0.6) * 0.09 + (random() - 0.4) * 0.16
     const out = new THREE.Vector3(Math.cos(angle), Math.sin(angle), (random() - 0.5) * 0.6).normalize()
-    const at = new THREE.Vector3(Math.cos(angle) * (0.50 + wave), 0.90 + Math.sin(angle) * (0.46 + wave), across)
+    const at = new THREE.Vector3(Math.cos(angle) * (0.38 + 0.12 * Math.max(0, Math.sin(angle)) + wave * 0.8), 0.76 + Math.sin(angle) * (0.52 + wave), across)
     const flower = lean || index % 9 < 4
     card(shape, at, jitter(out, random, lean ? 0.2 : 0.9), lean ? 0.95 : (flower ? 0.28 : 0.27) + random() * 0.17, random() * 6.28, [0, flower ? 1 : 0], 0.20 + 0.72 * Math.max(0, out.y * 0.55 + 0.45), 0.4, 0.5, false, out)
   }

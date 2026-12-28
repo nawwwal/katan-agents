@@ -5,7 +5,8 @@ export const ore: Block = {
   bank: 16,
   shape: ({ x, z, u, v, depth, sx, sz }, variant) => {
     const bend = (fbm2(x * 0.05 + sx, z * 0.05 + sz, 2) - 0.5) * 0.12
-    const rock = crags(u + bend, v - bend, sx, sz, variant === 1 ? 0.60 : variant === 2 ? 0.26 : 0.48, variant === 2 ? -0.16 : 0, variant === 1 ? 0.75 : 0)
+    const cut = Math.max(smooth(-0.12, -0.30, v), smooth(0.42, 0.60, Math.abs(u)))
+    const rock = cut * crags(u + bend, v - bend, sx, sz, variant === 1 ? 0.60 : variant === 2 ? 0.26 : 0.48, variant === 2 ? -0.16 : 0, variant === 1 ? 0.75 : 0)
     const rough = (ridged(x * 0.07 + sx, z * 0.07 + sz, 3) - 0.5) * 5
     const body = smooth(0, 0.16, rock)
     return 2 + apron(u, v) * 6 + smooth(4, 26, depth) * (rock * (variant === 1 ? 19 : 26) + rough * body)

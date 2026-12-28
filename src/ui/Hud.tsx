@@ -37,7 +37,7 @@ type HudProps = {
 const PILES: Resource[] = ['grain', 'wool', 'lumber', 'brick', 'ore']
 
 const ASK: Partial<Record<GameDisplayState['phase'], string>> = {
-  'setup-settlement': 'Pick a corner for a house. Touch the bigger numbers if you can.',
+  'setup-settlement': 'Pick a corner for a house. More dots, more goods.',
   'setup-road': 'Lay a road from the house you just built.',
   'pre-roll': 'Roll the dice.',
   action: 'Build, trade, or ring the bell to end your turn.',
@@ -94,17 +94,20 @@ function News({ game, humanId, presentation }: { game: GameDisplayState; humanId
     })
     return <div className="prop news roll" data-fleeting="true" data-prop="slate" role="status">
       <strong>{sum}</strong>
-      <p>{sum === 7 ? 'The giant is awake.' : Object.keys(gains).length ? `You get ${describeResources(gains)}.` : 'Nothing for you.'}{sum !== 7 && others.length ? <span>{others.join('. ')}.</span> : null}</p>
+      <p>{sum === 7 ? (game.phase === 'move-robber' && currentActorId(game) === humanId ? 'The giant is awake. Send it to another field.' : 'The giant is awake.') : Object.keys(gains).length ? `You get ${describeResources(gains)}.` : 'Nothing for you.'}{sum !== 7 && others.length ? <span> {others.join('. ')}.</span> : null}</p>
     </div>
   }
   const said = SAID[presentation.actionType]
   const who = presentation.events.at(-1)?.playerId
   const player = game.players.find((candidate) => candidate.id === who)
   const awards = presentation.awardChanges
-  const line = said && player ? `${player.id === humanId ? 'You' : player.name} ${said}.` : presentation.events.at(-1)?.message
+  const you = game.players.find((candidate) => candidate.id === humanId)?.name ?? ''
+  const told = presentation.events.at(-1)?.message
+  const line = said && player ? `${player.id === humanId ? 'You' : player.name} ${said}.` : who === humanId && told?.startsWith(`${you} `) ? `You${told.slice(you.length)}` : told?.replace(` from ${you}.`, ' from you.')
+  const brief = who !== humanId && currentActorId(game) === humanId && !Object.keys(gains).length && !Object.keys(losses).length && !awards.length
   const goods = Object.keys(gains).length ? `You get ${describeResources(gains)}.` : Object.keys(losses).length && who !== humanId ? `You lose ${describeResources(losses)}.` : ''
   if ((!line || presentation.actionType === 'end-turn' || (who === humanId && !Object.keys(gains).length)) && !awards.length) return null
-  return <div className="prop news" data-fleeting="true" data-prop="slate" role="status"><p>{line} {goods}{awards.map((award) => <span key={award}>{award}</span>)}</p></div>
+  return <div className={`prop news ${brief ? 'brief' : ''}`} data-fleeting="true" data-prop="slate" role="status"><p>{line} {goods}{awards.map((award) => <span key={award}>{award}</span>)}</p></div>
 }
 
 function Goods({ game, humanId, layout }: { game: GameDisplayState; humanId: string; layout: ReturnType<typeof bedLayout> }) {

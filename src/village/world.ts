@@ -117,6 +117,7 @@ export const createWorld = (host: HTMLElement) => {
   let shown = 0
   let stirred = 0
   let folded = 0
+  let settled = false
   let holdUntil = 0
   let bedKey = ''
   let roads = new Set<string>()
@@ -306,13 +307,16 @@ export const createWorld = (host: HTMLElement) => {
     shown += ((told.cinematic ? 0 : 1) - shown) * (1 - Math.exp(-dt * 4))
     const mine = currentActorId(told.game) === told.viewerPlayerId
     const low = view.now.d < 60
-    bed.sink(table.open || (!low && mine) || Boolean(told.pendingAction) || bed.clear() > 0.05 ? 0 : low ? 1 : 0.34)
+    if (low && !settled) stirred = air.uTime.value
+    settled = low
+    const leaving = low && !table.open && !told.pendingAction && bed.clear() < 0.05 && air.uTime.value - stirred > 5
+    bed.sink(table.open || (!low && mine) || Boolean(told.pendingAction) || bed.clear() > 0.05 ? 0 : low ? (mine && !leaving ? 0 : leaving ? 1.9 : 1) : 0.45)
     if (air.uTime.value >= holdUntil) lay()
     bed.step(dt)
-    const away = low && !table.open && !told.pendingAction && bed.clear() < 0.05 && air.uTime.value - stirred > 5
-    folded += ((away ? 1 : 0) - folded) * (1 - Math.exp(-dt * (away ? 2.4 : 7)))
+    folded += ((leaving ? 1 : 0) - folded) * (1 - Math.exp(-dt * (leaving ? 2.4 : 7)))
     if (folded < 0.002) folded = 0
     bed.fold(folded)
+    signs.under(1 - 2 * (mine ? 166 - folded * 96 : 166 * (1 - folded)) * shown / height)
     bed.follow(dt, shown, reducing.matches)
     say('--fold', `${(folded * -170).toFixed(1)}px`)
     say('--clear', (1 - bed.clear()).toFixed(2))
@@ -398,8 +402,9 @@ export const createWorld = (host: HTMLElement) => {
   let laid: string | undefined
   const shell = host.closest<HTMLElement>('.game-shell')
 
+  const edge = (y: number) => y < 130 || y > height - 90
   const stir = (event: Event) => {
-    if (event instanceof PointerEvent && event.clientY - host.getBoundingClientRect().top > 130) return
+    if (event instanceof PointerEvent && !edge(event.clientY - host.getBoundingClientRect().top)) return
     stirred = air.uTime.value
   }
   for (const name of ['pointermove', 'pointerdown', 'focusin']) shell?.addEventListener(name, stir)
