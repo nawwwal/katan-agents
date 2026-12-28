@@ -99,9 +99,9 @@ export const createView = (heightAt: (x: number, z: number) => number, obstacles
         return { x: x / (depth * t * aspect), y: (y * Math.cos(slope) - z * Math.sin(slope)) / (depth * t) }
       }
       for (let d = 420; d < next + (aspect < 1 ? 60 : 0); d += 5) {
-        const near = Math.min(at(d, 0, -44, 330).y, at(d, 190, -44, 318).y)
+        const near = Math.min(at(d, 0, -22, 322).y, at(d, 190, -22, 310).y)
         const rear = at(d, 0, 6, -300).y
-        if (rear - near > roof - front || at(d, 334, -24, 40).x > 1) continue
+        if (rear - near > roof - front || at(d, 322, -14, 40).x > 1) continue
         next = aspect < 1 ? Math.max(d, 420) : d
         lean = pitch - pitchAt(860)
         best = { front: near, back: rear }

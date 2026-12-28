@@ -43,18 +43,25 @@ float bone(vec2 p, vec2 a, vec2 b) {
 
 float giantLine(vec2 world) {
   if (uGiant.w <= 0.001) return 0.0;
-  vec2 p = (world - uGiant.xy) / uGiant.z * vec2(1.12, 0.92);
+  float turned = atan(uGiant.x, 820.0 - uGiant.y);
+  vec2 away = world - uGiant.xy;
+  vec2 p = vec2(away.x * cos(turned) - away.y * sin(turned), away.x * sin(turned) + away.y * cos(turned)) / uGiant.z * mix(vec2(1.12, 0.92), vec2(0.98, 1.08), uRise);
+  p.y -= 0.21 * uRise;
+  p.x *= 1.0 - 0.34 * uRise * smoothstep(0.02, 0.36, p.y) * smoothstep(0.34, 0.24, abs(p.x));
   if (dot(p, p) > 0.72) return 0.0;
   float d = abs(length(p - uGiantJoint[0]) - 0.058);
-  float body = min(bone(p, uGiantJoint[1], uGiantJoint[2]) - 0.075, 1.0);
+  float body = min(bone(p, uGiantJoint[1], uGiantJoint[2]) - mix(0.075, 0.052, uRise), 1.0);
   float limbs = min(min(bone(p, uGiantJoint[1], uGiantJoint[3]), bone(p, uGiantJoint[3], uGiantJoint[4])), min(bone(p, uGiantJoint[1], uGiantJoint[5]), bone(p, uGiantJoint[5], uGiantJoint[6])));
   float legs = min(min(bone(p, uGiantJoint[2], uGiantJoint[7]), bone(p, uGiantJoint[7], uGiantJoint[8])), min(bone(p, uGiantJoint[2], uGiantJoint[9]), bone(p, uGiantJoint[9], uGiantJoint[10])));
-  float solid = min(body, min(limbs - 0.032, legs - 0.040));
+  float solid = min(body, min(limbs - mix(0.032, 0.022, uRise), legs - mix(0.040, 0.030, uRise)));
   d = min(d, abs(solid));
-  float staves = min(bone(p, uGiantJoint[4] + vec2(-0.015, -0.42), uGiantJoint[4] + vec2(0.01, 0.40)), bone(p, uGiantJoint[6] + vec2(0.015, -0.42), uGiantJoint[6] + vec2(-0.01, 0.40)));
+  vec2 above = vec2(0.015, mix(0.42, 0.12, uRise)), under = vec2(0.01, mix(0.40, 0.66, uRise));
+  float staves = min(bone(p, uGiantJoint[4] - above, uGiantJoint[4] + under), bone(p, uGiantJoint[6] + vec2(above.x, -above.y), uGiantJoint[6] + vec2(-under.x, under.y)));
+  vec2 crownAt = p - uGiantJoint[0];
+  solid = min(solid, min(length(crownAt) - 0.052, bone(crownAt, vec2(-0.085, -0.045), vec2(0.085, -0.045)) - 0.012));
   d = min(d, staves);
   float w = 1.0 / uGiant.z;
-  return (1.0 - smoothstep(0.7 * w, (1.15 + uRise * 0.5) * w, d)) * uGiant.w;
+  return max(1.0 - smoothstep((0.7 + uRise * 0.55) * w, (1.15 + uRise * 0.75) * w, d), uRise * smoothstep(0.012, 0.0, solid)) * uGiant.w;
 }
 
 vec3 skin(int kind, vec2 q, float chroma, float need) {
@@ -139,7 +146,7 @@ void main() {
   vec3 floorWood = woodColour(far);
   floorWood *= mix(1.0, 0.8 + 0.4 * fine.g, close * 0.6) * skin(3, q, 0.4, step(0.01, wood));
 
-  vec3 pit = mix(vec3(0.440, 0.120, 0.066), vec3(0.560, 0.185, 0.105), smoothstep(0.3, 0.75, far.r));
+  vec3 pit = mix(vec3(0.400, 0.092, 0.050), vec3(0.500, 0.142, 0.080), smoothstep(0.3, 0.75, far.r));
   pit = mix(pit, vec3(0.270, 0.066, 0.040), smoothstep(0.10, 0.45, steep) * 0.7);
   float layer = vWorld.y * 0.62 + (mid.r - 0.5) * 0.9;
   layer = mix(layer, vWorld.y * 0.19 + (mid.r - 0.5) * 0.35, uRise);
@@ -153,7 +160,7 @@ void main() {
   float beds = texture2D(uNoise, vec2((q.x - q.y * 0.4) * 0.021, vWorld.y * 0.009 + q.y * 0.006)).r * 0.6 + texture2D(uNoise, vec2((q.x + q.y) * 0.07, vWorld.y * 0.028)).g * 0.4;
   vec3 crag = mix(vec3(0.200, 0.205, 0.225), vec3(0.440, 0.430, 0.415), smoothstep(0.32, 0.66, beds));
   crag *= (0.86 + 0.28 * mid.g);
-  float stony = rock * (1.0 - smoothstep(0.835, 0.885, n.y + torn * 0.30) * smoothstep(66.0, 54.0, vWorld.y + torn * 9.0) * 0.96) * mix(1.0, smoothstep(45.0, 51.0, vWorld.y + torn * 8.0), uRise);
+  float stony = rock * (1.0 - smoothstep(0.735, 0.815, n.y + torn * 0.42) * smoothstep(78.0, 60.0, vWorld.y + torn * 16.0) * 0.96) * mix(1.0, smoothstep(45.0, 51.0, vWorld.y + torn * 8.0), uRise);
   if (stony > 0.01 && handy > 0.01) crag *= mix(vec3(1.0), wallStuff(2, n, 0.8, 0.15), 0.9 * handy);
   crag = mix(crag, turf * 0.92, 1.0 - stony / max(rock, 0.001));
   

@@ -134,7 +134,7 @@ export const plantOut = (land: Land, heightAt: HeightAt, ink: Ink, game: Pick<Ga
         }
       }
       if (!color) {
-        for (let along = 5; along < lane.length - 5; along += 3) {
+        for (let along = 5; along < lane.length - 5; along += 3.4) {
           const { x, z } = lane.at(along, (4.9 + roll() * 0.5) * side)
           const pick = roll()
           const size = roll()
@@ -150,7 +150,7 @@ export const plantOut = (land: Land, heightAt: HeightAt, ink: Ink, game: Pick<Ga
         const pick = roll()
         if (!gated(along, 3) && heightAt(x, z) > 12 && free(x, z, 2)) stock.trees.push(plant(x, z, 0.62 + roll() * 0.34, pick))
       }
-      const gap = color ? 4 : 9
+      const gap = color ? 4.6 : 9
       for (let along = 7; along < lane.length - 7; along += gap + roll() * gap) {
         const off = (color ? 5.6 : verge === 'wall' || verge === 'fence' ? 5.2 : 4) + roll() * 3
         const { x, z } = lane.at(along, off * side)
@@ -172,7 +172,7 @@ export const plantOut = (land: Land, heightAt: HeightAt, ink: Ink, game: Pick<Ga
 
   const wild = seeded(`${land.seed}/coast/dress`)
   const reach = Math.max(...land.plots.map((plot) => Math.hypot(plot.x, plot.z))) + METRES * 1.7
-  for (let gx = -reach; gx < reach; gx += 7.2) for (let gz = -reach; gz < reach; gz += 7.2) {
+  for (let gx = -reach; gx < reach; gx += 8.7) for (let gz = -reach; gz < reach; gz += 8.7) {
     const x = gx + (wild() - 0.5) * 6
     const z = gz + (wild() - 0.5) * 6
     const pick = wild()

@@ -200,7 +200,7 @@ export const createWorld = (host: HTMLElement) => {
         const x = view.eye.x - Math.sin(view.yaw) * ahead + Math.cos(view.yaw) * across
         const z = view.eye.z - Math.cos(view.yaw) * ahead - Math.sin(view.yaw) * across
         const { track, numeral } = ink.read(x, z)
-        if (track > 0.1 || numeral > 0.05 || terrain.land.nearest(x, z).depth < 3 || clearance(village, x, z) < 4) continue
+        if (track > 0.1 || numeral > 0.05 || [5, 10, 15, 20, 25].some((step) => ink.read(x, z - step).numeral > 0.08) || terrain.land.nearest(x, z).depth < 3 || terrain.land.nearest(x, z).plot.tile.id === game.board.robberHexId || clearance(village, x, z) < 4) continue
         stock.pines.push({ x, y: terrain.heightAt(x, z) - 0.1, z, yaw: roll() * 6, size: 0.8 + roll() * 0.5, tint: roll(), leaf: 0, hedge: 0, bloom: [0, 0, 0] })
         stood += 1
       }
