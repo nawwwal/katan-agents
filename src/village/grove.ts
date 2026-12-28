@@ -255,8 +255,8 @@ export const createGrove = (air: Air, scans: Scans, phone: boolean) => {
     group,
     get ready() { return scans.ready.trees },
     sync: (stock: { pines: Plant[]; trees: Plant[] }) => {
-      const grow = (plants: Plant[], rows: number[], base: number) => plants.map((plant, index): Tree => {
-        const row = plant.size < 0.55 ? (rows === FIRS ? 5 : 1) : rows[index % rows.length]
+      const grow = (plants: Plant[], rows: number[], base: number) => plants.map((plant): Tree => {
+        const row = plant.size < 0.55 ? (rows === FIRS ? 5 : 1) : rows[Math.min(rows.length - 1, Math.floor(((plant.tint * 13.7) % 1) * rows.length))]
         return { x: plant.x, y: plant.y, z: plant.z, yaw: plant.yaw, tall: TALL[row] * Math.max(0.34, plant.size * base) * (0.86 + ((plant.tint * 7.31) % 1) * 0.28), row, tint: plant.tint }
       })
       trees = [...grow(stock.pines, FIRS, 1.06), ...grow(stock.trees, BROAD, 1.12)]

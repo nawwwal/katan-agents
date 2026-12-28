@@ -367,7 +367,7 @@ void main() {
     c = mix(c, c + 0.035, smoothstep(0.55, 0.8, broad.r));
     bump = vec3(0.0, (0.5 - lip) * 0.5 * close, 0.0);
   } else if (part == 15) {
-    c = mix(vec3(0.050, 0.120, 0.030), vec3(0.130, 0.235, 0.055), texture2D(uNoise, q * 2.3).g);
+    c = mix(vec3(0.075, 0.165, 0.038), vec3(0.200, 0.330, 0.080), texture2D(uNoise, q * 4.1).g);
     soft = 0.5;
   } else if (part == 16) {
     bool coral = vSign.r > 2.2 * vSign.g && vSign.g < 0.2;

@@ -757,7 +757,14 @@ const rose = (b: Builder, [from, to, high]: [number, number, number], holes: Ope
     const c = Math.cos(turn) * size
     const s = Math.sin(turn) * size
     const tilt = (roll() - 0.5) * size * 1.4
-    b.quad([u - c, y - s, z - tilt * 0.5], [u + s * 0.66, y - c * 0.66, z], [u + c, y + s, z + tilt * 0.5], [u - s * 0.66, y + c * 0.66, z + 0.02], 'leaf', [u, y, u + size, y + size], [0.75, 1, 1.1, 0.9])
+    const at = (along: number, across: number): Vec => [u + c * along - s * across, y + s * along + c * across, z + tilt * along * 0.5 + Math.abs(across) * 0.35 * size]
+    const uv = (along: number, across: number): Pair => [u + along * size, y + across * size]
+    const spine: Array<[number, number]> = [[-1, 0], [1.15, 0]]
+    for (const side of [-1, 1]) {
+      const half: Array<[number, number]> = [spine[0], [-0.55, side * 0.46], [0.15, side * 0.56], [0.72, side * 0.28], spine[1]]
+      const wound = side < 0 ? half : half.reverse()
+      b.face(wound.map(([along, across]) => at(along, across)), 'leaf', wound.map(([along, across]) => uv(along, across)))
+    }
   }
   const clumps = far ? 6 : 26
   for (let index = 0; index < clumps; index += 1) {
@@ -769,10 +776,10 @@ const rose = (b: Builder, [from, to, high]: [number, number, number], holes: Ope
       if (clear(u, y, 0.15)) leaf(u, y, 0.1, radius)
       continue
     }
-    for (let k = 0; k < 10; k += 1) {
+    for (let k = 0; k < 22; k += 1) {
       const x = u + (roll() - 0.5) * radius * 2.4
       const v = y + (roll() - 0.5) * radius * 2
-      if (x > from - 0.15 && x < to + 0.15 && clear(x, v, 0.06)) leaf(x, v, 0.1 + roll() * 0.08, 0.058 + roll() * 0.038)
+      if (x > from - 0.15 && x < to + 0.15 && clear(x, v, 0.06)) leaf(x, v, 0.09 + roll() * 0.11, 0.042 + roll() * 0.032)
     }
     for (let k = 0; k < 2; k += 1) {
       const x = u + (roll() - 0.5) * radius * 2
@@ -780,8 +787,13 @@ const rose = (b: Builder, [from, to, high]: [number, number, number], holes: Ope
       if (!clear(x, v, 0.08)) continue
       const size = 0.045 + roll() * 0.025
       const z = 0.19 + roll() * 0.04
-      const ring = Array.from({ length: 5 }, (_, i): Vec => [x + Math.cos((i / 5) * Math.PI * 2) * size, v + Math.sin((i / 5) * Math.PI * 2) * size, z])
-      for (let i = 0; i < 5; i += 1) b.face([ring[i], ring[(i + 1) % 5], [x, v, z + size * 0.55]], 'bloom', [[x, v], [x + size, v], [x, v + size]])
+      const turn = roll() * 6
+      for (const [reach, count, lift, cup] of [[1, 5, 0, 0.42], [0.66, 5, 0.12, 0.55], [0.34, 3, 0.30, 0.5]]) for (let i = 0; i < count; i += 1) {
+        const angle = turn + lift * 5 + (i / count) * Math.PI * 2
+        const petal = (swing: number, out: number, rise: number): Vec => [x + Math.cos(angle + swing) * size * reach * out, v + Math.sin(angle + swing) * size * reach * out, z + size * (lift + rise * cup)]
+        const wide = Math.PI / count
+        b.face([petal(0, 0.06, 0), petal(-wide * 0.95, 0.72, 0.55), petal(-wide * 0.45, 1.04, 1), petal(wide * 0.45, 1.04, 0.9), petal(wide * 0.95, 0.72, 0.5)], 'bloom', [[x, v], [x + size * 0.7, v], [x + size, v + size * 0.3], [x + size * 0.3, v + size], [x, v + size * 0.7]])
+      }
     }
   }
 }
