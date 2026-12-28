@@ -117,6 +117,7 @@ export const createWorld = (host: HTMLElement) => {
   const reducing = matchMedia('(prefers-reduced-motion: reduce)')
   let shown = 0
   let stirred = 0
+  let resting = false
   let folded = 0
   let settled = false
   let holdUntil = 0
@@ -404,7 +405,7 @@ export const createWorld = (host: HTMLElement) => {
     if (low && !settled) stirred = air.uTime.value
     settled = low
     const asked = mine && told.game.phase !== 'action'
-    const leaving = low && !asked && !table.open && !told.pendingAction && bed.clear() < 0.05 && air.uTime.value - stirred > 5
+    const leaving = low && !asked && !table.open && !told.pendingAction && bed.clear() < 0.05 && !resting && air.uTime.value - stirred > 5
     bed.sink(table.open || (!low && mine) || Boolean(told.pendingAction) || bed.clear() > 0.05 ? 0 : low ? (mine && !leaving ? 0 : leaving ? 1.9 : 1) : 0.45)
     if (air.uTime.value >= holdUntil) lay()
     bed.step(dt)
@@ -498,10 +499,29 @@ export const createWorld = (host: HTMLElement) => {
 
   const edge = (y: number) => y < 130 || y > height - 90
   const stir = (event: Event) => {
-    if (event instanceof PointerEvent && !edge(event.clientY - host.getBoundingClientRect().top)) return
+    if (event instanceof PointerEvent) {
+      const near = edge(event.clientY - host.getBoundingClientRect().top)
+      resting = near && event.pointerType === 'mouse'
+      if (!near) return
+      if (event.type === 'pointerdown' && folded > 0.02 && folded < 0.8) catchPress(event)
+    }
     stirred = air.uTime.value
   }
-  for (const name of ['pointermove', 'pointerdown', 'focusin']) shell?.addEventListener(name, stir)
+  const catchPress = (event: PointerEvent) => {
+    if ((event.target as Element).closest('button')) return
+    const slid = bed.depth()
+    const under = [...shell?.querySelectorAll<HTMLButtonElement>('.bed button:not(:disabled)') ?? []].find((button) => {
+      const box = button.getBoundingClientRect()
+      return event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top - slid && event.clientY <= box.bottom - slid
+    })
+    if (!under) return
+    event.preventDefault()
+    event.stopPropagation()
+    under.click()
+  }
+  const away = () => { resting = false }
+  for (const name of ['pointermove', 'pointerdown', 'focusin']) shell?.addEventListener(name, stir, true)
+  shell?.addEventListener('pointerleave', away)
 
   const hands = createHands(host, view, {
     heightAt: (x, z) => ground(x, z),
@@ -572,7 +592,8 @@ export const createWorld = (host: HTMLElement) => {
       cancelAnimationFrame(frame)
       watcher.disconnect()
       hands.dispose()
-      for (const name of ['pointermove', 'pointerdown', 'focusin']) shell?.removeEventListener(name, stir)
+      for (const name of ['pointermove', 'pointerdown', 'focusin']) shell?.removeEventListener(name, stir, true)
+      shell?.removeEventListener('pointerleave', away)
       bed.dispose()
       terrain?.dispose()
       homes.dispose()
