@@ -432,7 +432,7 @@ export const createWorld = (host: HTMLElement) => {
     folded += ((leaving ? 1 : 0) - folded) * (1 - Math.exp(-dt * (leaving ? 2.4 : 7)))
     if (folded < 0.002) folded = 0
     bed.fold(folded)
-    signs.between(2 * (bed.depth() + 58) * shown / height - 1, 1 - 2 * (mine ? 162 - folded * 92 : 162 * (1 - folded)) * shown / height)
+    signs.between(2 * (bed.depth() + 58) * shown / height - 1, 1 - 2 * (108 * (1 - folded)) * shown / height)
     bed.follow(dt, shown, reducing.matches)
     if (shell && shell.dataset.low !== String(low)) shell.dataset.low = String(low)
     say('--fold', `${(folded * -170).toFixed(1)}px`)
