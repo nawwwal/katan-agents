@@ -1,6 +1,6 @@
 import http from 'node:http'
 import { WebSocketServer, WebSocket } from 'ws'
-import { assertRoomLive, clientIdentity, createRoom, enforceRateLimit, getRoomView, joinRoom, onRoomChange, playRoomAction, releaseRateLimit, RoomError, roomStoreHealth, startRoom, tryGetRoomViews } from './room-service.js'
+import { assertRoomLive, clientIdentity, createRoom, enforceRateLimit, getRoomView, joinRoom, onRoomChange, pickCharacter, playRoomAction, releaseRateLimit, RoomError, roomStoreHealth, startRoom, tryGetRoomViews } from './room-service.js'
 import { parseClientRoomMessage } from '../src/game/room.js'
 import type { ServerRoomMessage } from '../src/game/room.js'
 import { handleHostedMcp } from './hosted-mcp.js'
@@ -143,7 +143,7 @@ export const createRealtimeServer = () => {
       try {
         await enforceRateLimit('create', clientIdentity(request), 12, 60)
         const body = await readJson(request)
-        return json(response, 201, { data: await createRoom({ name: body.name, seatsTotal: body.seatsTotal, boardSeed: body.boardSeed, boardOptions: body.boardOptions }) })
+        return json(response, 201, { data: await createRoom({ name: body.name, seatsTotal: body.seatsTotal, boardSeed: body.boardSeed, boardOptions: body.boardOptions, character: body.character }) })
       } catch (error) {
         return fail(response, error)
       }
@@ -159,6 +159,7 @@ export const createRealtimeServer = () => {
           controller: body.controller,
           joinId: body.joinId,
           playerKey: body.playerKey,
+          character: body.character,
         }) })
       } catch (error) {
         return fail(response, error)
@@ -263,6 +264,7 @@ export const createRealtimeServer = () => {
         }
         try {
           if (message.type === 'start') await startRoom(connection.code, connection.token)
+          else if (message.type === 'character') await pickCharacter(connection.code, connection.token, message.character)
           else if (message.type === 'action') await playRoomAction(connection.code, connection.token, message.expectedRevision, message.action)
           else throw new RoomError('invalid_message', 'Unknown room message.')
           send(socket, { type: 'ack', requestId: message.requestId })

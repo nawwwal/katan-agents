@@ -4,6 +4,7 @@ import { visibleScore } from '../game/room'
 import type { AgentStatus, DevelopmentCard, GameAction, GameDisplayState, Resource, Resources } from '../game/types'
 import { emptyResources } from '../game/types'
 import type { DialogName } from './Hud'
+import { Neighbours } from './Cast'
 import { Goods, Place, Slab, Still, Tag } from './Slate'
 import { TradeResponse, TradeTable } from './Trade'
 import { BUILD_COSTS, DEVELOPMENT_ART, DEVELOPMENT_CARDS, DEVELOPMENT_NAME, DEVELOPMENT_SHORT, describeResources, inVillageWords, resourceTotal } from './gameVisuals'
@@ -58,20 +59,21 @@ function DiscardDialog({ game, humanId, required, onAction }: Pick<DialogProps, 
   const [chosen, setChosen] = useState<Resources>(emptyResources)
   const left = required - resourceTotal(chosen)
   const others = game.discardQueue.filter((id) => id !== humanId).flatMap((id) => game.players.find((candidate) => candidate.id === id)?.name ?? [])
-  return <Place title={`Put back ${required}`} acts={left ? null : <Tag onClick={() => onAction({ type: 'discard', resources: chosen })}>Put {required} back</Tag>}>
-    <Slab className="between" title={`Put back ${required}`}><p>A seven, and you hold {player.resourceCount}. Over seven, half goes back.{left ? ` Choose ${left} more.` : ''}{others.length ? ` ${others.join(' and ')} too.` : ''}</p></Slab>
-    <Goods label="Goes back" tint="plain" values={chosen} note={(resource) => `${player.resources[resource] - chosen[resource]} left`} canAdd={(resource) => left > 0 && chosen[resource] < player.resources[resource]}
+  return <Place title={`Put back ${required}`} bench acts={left ? null : <Tag onClick={() => onAction({ type: 'discard', resources: chosen })}>Put {required} back</Tag>}>
+    <Slab className="between" framed title={`Put back ${required}`}><p>A seven, and you hold {player.resourceCount}. Over seven, half goes back.{left ? ` Choose ${left} more.` : ''}{others.length ? ` ${others.join(' and ')} too.` : ''}</p></Slab>
+    <Goods label="Goes back" side="wide" values={chosen} held={player.resources} canAdd={(resource) => left > 0 && chosen[resource] < player.resources[resource]}
       onAdd={(resource) => setChosen(step(resource, 1))} onTake={(resource) => setChosen(step(resource, -1))} />
   </Place>
 }
 
 function VictimDialog({ game, onAction }: Pick<DialogProps, 'game' | 'onAction'>) {
   const actions = game.legalActions.filter((action): action is Extract<GameAction, { type: 'steal-from' }> => action.type === 'steal-from')
-  return <Place title="Take one from" className="low" acts={actions.map((action) => {
+  return <Place title="Take one from" className="low" bench acts={actions.map((action) => {
     const player = game.players.find((candidate) => candidate.id === action.playerId)!
     return <Tag key={action.playerId} tint={player.color} onClick={() => onAction(action)} aria-label={`Take one card from ${player.name}, who holds ${player.resourceCount}`}>{player.name}, {player.resourceCount} in hand</Tag>
   })}>
-    <Slab className="between"><p>Take a card from someone.</p></Slab>
+    <Neighbours people={actions.map((action) => ({ id: action.playerId, color: game.players.find((candidate) => candidate.id === action.playerId)!.color, onPick: () => onAction(action) }))} />
+    <Slab className="between" framed><p className="deal">Take a card from someone.</p></Slab>
   </Place>
 }
 
@@ -82,17 +84,17 @@ function PlentyDialog({ game, onAction }: Pick<DialogProps, 'game' | 'onAction'>
   const fits = (values: Resources) => options.filter((action) => (Object.keys(values) as Resource[]).every((resource) => count(action.resources, resource) >= values[resource]))
   const total = resourceTotal(chosen)
   const action = total === 2 ? fits(chosen)[0] : undefined
-  return <Place title="Take any two" acts={action ? <Tag onClick={() => onAction(action)}>Take them</Tag> : null}>
-    <Slab className="between" title="Take any two"><p>Two goods from the bank, the same or different.</p></Slab>
-    <Goods label="From the bank" values={chosen} canAdd={(resource) => total < 2 && fits(step(resource, 1)(chosen)).length > 0} onAdd={(resource) => setChosen(step(resource, 1))} onTake={(resource) => setChosen(step(resource, -1))} />
+  return <Place title="Take any two" bench acts={action ? <Tag onClick={() => onAction(action)}>Take them</Tag> : null}>
+    <Slab className="between" framed title="Take any two"><p>Two goods from the bank, the same or different.</p></Slab>
+    <Goods label="From the bank" side="wide" values={chosen} canAdd={(resource) => total < 2 && fits(step(resource, 1)(chosen)).length > 0} onAdd={(resource) => setChosen(step(resource, 1))} onTake={(resource) => setChosen(step(resource, -1))} />
   </Place>
 }
 
 function MonopolyDialog({ game, humanId, onAction }: Pick<DialogProps, 'game' | 'humanId' | 'onAction'>) {
   const others = game.players.filter((player) => player.id !== humanId).reduce((sum, player) => sum + player.resourceCount, 0)
-  return <Place title="Name one good">
-    <Slab className="between" title="Name one good"><p>Everyone hands you all of theirs. The others hold {others} between them.</p></Slab>
-    <Goods label="All of" values={emptyResources()} onAdd={(resource) => onAction({ type: 'choose-monopoly', resource })} />
+  return <Place title="Name one good" bench>
+    <Slab className="between" framed title="Name one good"><p>Everyone hands you all of theirs. The others hold {others} between them.</p></Slab>
+    <Goods label="All of" side="wide" values={emptyResources()} onAdd={(resource) => onAction({ type: 'choose-monopoly', resource })} />
   </Place>
 }
 

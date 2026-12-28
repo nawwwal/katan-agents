@@ -1,16 +1,19 @@
 import { useState } from 'react'
 import { buildAgentUniversalInvite, resolveRoomServerOrigin } from '../agent/invite'
 import { visibleScore } from '../game/room'
-import type { BoardConstraint, BoardOptions, DesertPlacement, GameDisplayState, HarborLayout, PlayerColor } from '../game/types'
+import type { BoardConstraint, BoardOptions, DesertPlacement, GameDisplayState, HarborLayout } from '../game/types'
 import type { RoomView } from '../game/room'
+import type { CharacterId } from '../game/cast'
 import type { RoomConnectionState } from '../game/useGame'
+import { Lineup, Neighbours, Person, useFaces } from './Cast'
+import { Frame } from './Frame'
 import { Scene } from './Scene'
-import { Pennant, Rope, Slab, Tag, Tailboard } from './Slate'
+import { leanAt } from '../painted/stall'
+import { Pennant, Slab, Tag, Tailboard } from './Slate'
 
 export type JourneyStage = 'title' | 'create' | 'join' | 'reconnecting' | 'lobby' | 'introduction' | 'match' | 'summary'
 
 const CONNECTION: Record<RoomConnectionState, string> = { idle: 'Offline', connecting: 'Connecting', connected: 'Live', reconnecting: 'Reconnecting' }
-const COLORS: PlayerColor[] = ['coral', 'blue', 'amber', 'ivory']
 
 type JourneyProps = {
   stage: JourneyStage
@@ -30,6 +33,7 @@ type JourneyProps = {
   onCreate: (name: string, seatsTotal: 3 | 4) => Promise<boolean>
   onBack: () => void
   onStart: () => void
+  onCharacter: (who: CharacterId) => void
   onEnter: () => void
   onRematch: () => void
 }
@@ -67,7 +71,8 @@ function Choice<T extends string | number | boolean>({ label, options, value, on
 }
 
 export function Journey(props: JourneyProps) {
-  const { stage, room, game, viewerPlayerId, busy, connectionState, error, initialRoomCode = '', boardSeed, boardOptions, boardRelaxed, onShuffleBoard, onBoardSeed, onBoardOptions, onCreate, onBack, onStart, onEnter, onRematch } = props
+  const { stage, room, game, viewerPlayerId, busy, connectionState, error, initialRoomCode = '', boardSeed, boardOptions, boardRelaxed, onShuffleBoard, onBoardSeed, onBoardOptions, onCreate, onBack, onStart, onCharacter, onEnter, onRematch } = props
+  const faces = useFaces()
   const [name, setName] = useState('')
   const [seatsTotal, setSeatsTotal] = useState<3 | 4>(3)
   const [copied, setCopied] = useState<'code' | 'link' | 'agent'>()
@@ -83,6 +88,7 @@ export function Journey(props: JourneyProps) {
     const title = mine ? 'You win the island' : `${winner?.name ?? 'Someone'} wins the island`
     return <Scene name="summary" title={title}>
       <div className="won">
+        {winner && faces[winner.id] ? <Person className="winner" who={faces[winner.id]} color={winner.color} /> : null}
         <Slab title={title}>
           <ol className="standings">{standings.map((player) => {
             const extras = [game.longestRoad?.playerId === player.id ? 'longest road' : '', game.largestArmy?.playerId === player.id ? 'largest army' : ''].filter(Boolean).join(', ')
@@ -160,35 +166,36 @@ export function Journey(props: JourneyProps) {
       setCopied(kind)
       setTimeout(() => setCopied((now) => now === kind ? undefined : now), 1800)
     }
+    const status = copied === 'code' ? 'Code copied.' : connectionState !== 'connected' ? `${CONNECTION[connectionState]}.` : open ? `${open} seat${open === 1 ? '' : 's'} open. Send the link.` : room.isHost ? 'Everyone is here.' : 'Everyone is here. The host starts the game.'
     return <Scene name="lobby" title="Waiting for the table">
-      <Tailboard acts={<>
-        {room.isHost && !open && connectionState === 'connected' ? <Tag onClick={onStart}>Start</Tag> : null}
-        <Tag onClick={() => copy('link', shareUrl)}>{copied === 'link' ? 'Copied' : 'Copy link'}</Tag>
-        <Tag onClick={() => copy('agent', invite)} title="Paste into Claude, Codex, Cursor or any agent that speaks MCP">{copied === 'agent' ? 'Copied' : 'Copy for an agent'}</Tag>
-        <Tag onClick={onBack}>Leave</Tag>
-      </>}>
-        <Slab className="coded" framed>
+      <Frame>
+        <div className="prop turn coded" data-prop="slate">
           <button type="button" className="code" onClick={() => copy('code', room.code)} aria-label={`Room code ${room.code}. Copy it`}><strong data-testid="room-code">{room.code}</strong></button>
-          <p role="status">{copied === 'code' ? 'Code copied.' : connectionState !== 'connected' ? `${CONNECTION[connectionState]}.` : open ? `${open} seat${open === 1 ? '' : 's'} open. Send the link, or the agent invite.` : room.isHost ? 'Everyone is here.' : 'Everyone is here. The host starts the game.'}</p>
-          {room.boardSeed === undefined ? null : <p className="quiet">Island {room.boardSeed}</p>}
+          <p role="status">{status}</p>
+          <p><b>Tap a face to be them.</b></p>
           {trouble}
-        </Slab>
-        <Rope aria-label="Seats">{Array.from({ length: room.seatsTotal }, (_, index) => {
-          const seat = room.seats[index]
-          return <li key={index}><Pennant color={COLORS[index]} off={!seat}>{seat ? <>{seat.name}<small>{[seat.id === room.viewerPlayerId ? 'you' : seat.controller === 'agent' ? 'agent' : '', seat.isHost ? 'host' : ''].filter(Boolean).join(', ')}</small></> : 'Open'}</Pennant></li>
-        })}</Rope>
-      </Tailboard>
+        </div>
+        <Lineup seats={room.seats} viewerPlayerId={room.viewerPlayerId} onPick={onCharacter} />
+        <div className="acts">
+          {room.isHost && !open && connectionState === 'connected' ? <Tag onClick={onStart}>Start</Tag> : null}
+          <Tag onClick={() => copy('link', shareUrl)}>{copied === 'link' ? 'Copied' : 'Copy link'}</Tag>
+          <Tag onClick={() => copy('agent', invite)} title="Paste into Claude, Codex, Cursor or any agent that speaks MCP">{copied === 'agent' ? 'Copied' : 'Copy for an agent'}</Tag>
+          <Tag onClick={onBack}>Leave</Tag>
+        </div>
+      </Frame>
     </Scene>
   }
 
   if (!game) return null
   const order = game.setupOrder.slice(0, game.players.length).map((index) => game.players[index])
   return <Scene name="introduction" title="First to 10 points wins">
-    <Tailboard acts={<Tag cords={2} className="big" onClick={onEnter}>Move in</Tag>}>
-      <Rope aria-label="Turn order">{order.map((player, index) => <li key={player.id}><Pennant color={player.color}><b>{index + 1}</b> {player.id === viewerPlayerId ? 'You' : player.name}</Pennant></li>)}</Rope>
-      <Slab title="First to 10 points wins">
+    <Frame className="bench">
+      <Slab className="told" framed title="First to 10 points wins">
         <p>Everyone places two houses, each with a road. The order turns round after the first lap, so the last player goes twice. Your second house brings one good from every field it touches.</p>
       </Slab>
-    </Tailboard>
+      <Neighbours people={order.map((player) => ({ id: player.id, color: player.color }))} />
+      <ul className="names" aria-label="Turn order">{order.map((player, index) => <li key={player.id} style={{ left: leanAt(index, order.length) }}><Pennant color={player.color}><b>{index + 1}</b> {player.id === viewerPlayerId ? 'You' : player.name}</Pennant></li>)}</ul>
+      <div className="acts"><Tag cords={2} className="big" onClick={onEnter}>Move in</Tag></div>
+    </Frame>
   </Scene>
 }

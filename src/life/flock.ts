@@ -21,13 +21,13 @@ export const createFlock = (groundAt: (at: Point) => number | undefined) => {
   const room = (hill: Hill, at: Point, self?: Sheep) => {
     const near = nearness(at.y)
     const clear = [[-24, 5], [24, 5], [-20, -30], [20, -30], [0, 8]].every(([x, y]) => groundAt({ x: at.x + x * near, y: at.y + y * near }) === hill.index)
-    const number = Math.hypot((at.x - hill.at[0]) / 52, (at.y - 12 - hill.at[1]) / 34) < near
+    const number = [0, 0.33, 0.66].some((back) => { const [x, y] = self ? [mix(at.x, self.x, back), mix(at.y, self.y, back)] : [at.x, at.y]; return Math.hypot((x - hill.at[0]) / 66, (y - 15 * near - hill.at[1]) / 44) < near })
     return clear && !number && !flock.some((other) => other !== self && other.hill === hill && Math.hypot(other.to.x - at.x, (other.to.y - at.y) * 1.8) < 44 * near)
   }
   const settle = (hills: Hill[]) => {
     flock = []
     hills.forEach((hill) => {
-      for (let tries = 0, placed = 0; tries < 160 && placed < 4; tries += 1) {
+      for (let tries = 0, placed = 0; tries < 260 && placed < 4; tries += 1) {
         const at = { x: hill.at[0] + roll(-0.42, 0.42) * hill.wide, y: hill.at[1] + roll(-0.3, 0.5) * hill.tall }
         if (!room(hill, at)) continue
         const face = Math.random() < 0.5 ? 1 : -1

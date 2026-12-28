@@ -1,14 +1,15 @@
-import { useCallback, useState } from 'react'
+import { useState } from 'react'
 import { currentActorId } from '../game/engine'
 import { visibleScore } from '../game/room'
-import type { AgentStatus, GameAction, GameDisplayState } from '../game/types'
+import type { AgentStatus, GameAction, GameDisplayState, Resource } from '../game/types'
 import type { GamePresentation } from '../game/useGame'
 import { RESOURCES, emptyResources } from '../game/types'
-import { fitFrame, HIGH, WIDE } from '../painted/frame'
 import type { PlacementMode } from '../painted/pieces'
 import { table } from '../painted/table'
-import { BED, lipAt, pilesOf } from '../painted/truck'
+import { bedAt, lipAt, pilesOf } from '../painted/truck'
 import { voyage } from '../painted/voyage'
+import { Person, useFaces } from './Cast'
+import { Frame } from './Frame'
 import { Tag } from './Slate'
 import { BUILD_COSTS, DEVELOPMENT_ART, DEVELOPMENT_NAME, DEVELOPMENT_SHORT, RESOURCE_LABEL, describeResources, inVillageWords, resourceTotal } from './gameVisuals'
 import { useControlSound } from './uiSound'
@@ -50,17 +51,6 @@ const PLACING: Record<'road' | 'settlement' | 'city', string> = {
   road: 'Pick a lane for the road.',
   settlement: 'Pick a corner for the house.',
   city: 'Pick a house to grow into a town.',
-}
-
-const useScreen = () => {
-  const [size, setSize] = useState(() => ({ width: innerWidth, height: innerHeight }))
-  const ref = useCallback((node: HTMLElement | null) => {
-    if (!node) return
-    const watcher = new ResizeObserver(([entry]) => setSize({ width: Math.round(entry.contentRect.width), height: Math.round(entry.contentRect.height) }))
-    watcher.observe(node)
-    return () => watcher.disconnect()
-  }, [])
-  return { size, ref }
 }
 
 const name = (game: GameDisplayState, id?: string) => game.players.find((player) => player.id === id)?.name ?? 'someone'
@@ -149,12 +139,12 @@ function News({ game, humanId, presentation }: { game: GameDisplayState; humanId
 
 const takeIdleFocus = (button: HTMLButtonElement | null) => { if (button && document.activeElement === document.body) button.focus({ preventScroll: true }) }
 
-type Act = { name: string; about?: string; spend?: Partial<Record<(typeof RESOURCES)[number], number>>; pressed?: boolean; focus?: boolean; run: () => void }
+type Cost = Partial<Record<Resource, number>>
+type Act = { name: string; about?: string; spend?: Cost; short?: Cost; focus?: boolean; run?: () => void }
 
 export function Hud(props: HudProps) {
   const { game, humanId, onDialog, onAction, onPlacementMode, placementMode, pendingAction, presentation, error, dialog } = props
-  const { size, ref } = useScreen()
-  const { scale, left, top } = fitFrame(size.width, size.height)
+  const faces = useFaces()
   const [about, setAbout] = useState<string>()
   const sound = useControlSound()
   const yours = currentActorId(game) === humanId
@@ -166,21 +156,25 @@ export function Hud(props: HudProps) {
   const roll = find('roll-dice')
   const end = find('end-turn', 'finish-road-building')
   const buy = inAction ? find('buy-development') : undefined
-  const place = (kind: 'road' | 'settlement' | 'city', name: string): Act[] => inAction && find(kind === 'road' ? 'build-road' : kind === 'settlement' ? 'build-settlement' : 'build-city')
-    ? [{ name, about: `${name}: ${describeResources(BUILD_COSTS[kind])}.`, spend: BUILD_COSTS[kind], run: () => onPlacementMode(kind) }] : []
+  const priced = (name: string, cost: Cost, run: (() => void) | undefined, nowhere: string): Act[] => {
+    if (!inAction) return []
+    const short = Object.fromEntries(RESOURCES.flatMap((resource) => { const gap = (cost[resource] ?? 0) - held[resource]; return gap > 0 ? [[resource, gap]] : [] })) as Cost
+    return [{ name, spend: cost, short, run, about: run ? `${name}: ${describeResources(cost)}.` : resourceTotal(short) ? `You need ${describeResources(short)} more.` : nowhere }]
+  }
+  const place = (kind: 'road' | 'settlement' | 'city', name: string, nowhere: string) => priced(name, BUILD_COSTS[kind], find(kind === 'road' ? 'build-road' : kind === 'settlement' ? 'build-settlement' : 'build-city') ? () => onPlacementMode(kind) : undefined, nowhere)
   const acts: Act[] = pendingAction
     ? [{ name: 'Build it', focus: true, run: props.onConfirmAction }, { name: 'Not yet', run: props.onCancelAction }]
     : placementMode && inAction ? [{ name: 'Not yet', run: () => onPlacementMode(null) }]
       : [
-        ...place('road', 'Road'), ...place('settlement', 'House'), ...place('city', 'Town'),
-        ...(buy ? [{ name: 'Buy a card', about: `A card: ${describeResources(BUILD_COSTS.development)}.`, spend: BUILD_COSTS.development, run: () => onAction(buy) }] : []),
+        ...place('road', 'Road', 'No free lane touches your roads.'), ...place('settlement', 'House', 'No free corner on your roads. Lay a road first.'), ...place('city', 'Town', 'You need a house to grow into a town.'),
+        ...priced('Card', BUILD_COSTS.development, buy ? () => onAction(buy) : undefined, 'No cards left in the deck.'),
         ...(inAction && resourceTotal(held) ? [{ name: 'Trade', run: () => onDialog(dialog === 'trade' ? null : 'trade') }] : []),
         ...(find('play-development') ? [{ name: 'Play a card', run: () => onDialog('cards') }] : []),
       ]
-  const point = (act?: Act) => { setAbout(act?.about); table.spend = act?.spend }
+  const point = (act?: Act) => { setAbout(act?.about); table.spend = act?.run && act.spend }
   const quiet = Boolean(pendingAction || (placementMode && inAction))
-  return <div className="hud" ref={ref} {...sound} onKeyDown={(event) => { if (event.key === 'Escape' && pendingAction) { event.stopPropagation(); props.onCancelAction() } }}>
-    <div className="frame" style={{ width: WIDE, height: HIGH, transform: `translate(${left}px, ${top}px) scale(${scale})`, '--crop': `${-top / scale}px` } as React.CSSProperties}>
+  return <div className="hud" {...sound} onKeyDown={(event) => { if (event.key === 'Escape' && pendingAction) { event.stopPropagation(); props.onCancelAction() } }}>
+    <Frame>{(side) => <>
       <ul className="flags" aria-label="Players">
         {game.players.map((player) => {
           const award = [game.longestRoad?.playerId === player.id ? ', longest road' : '', game.largestArmy?.playerId === player.id ? ', largest army' : ''].join('')
@@ -189,7 +183,7 @@ export function Hud(props: HudProps) {
           const line = `${player.name}: ${score} points, ${player.resourceCount} goods, ${player.developmentCount} cards, ${player.playedKnights} knights played${award}`
           const turn = currentActorId(game) === player.id
           return <li key={player.id} className={`prop flag ${player.color === 'coral' || player.color === 'blue' ? 'light' : ''}`} data-prop="banner" data-tint={player.color} data-turn={turn || undefined} title={status ?? line}>
-            <b aria-hidden="true">{score}</b><span aria-hidden="true">{player.id === humanId ? 'You' : player.name}</span><small aria-hidden="true">{player.resourceCount} goods</small>
+            <span className="crest" aria-hidden="true">{faces[player.id] ? <i><Person who={faces[player.id]} color={player.color} /></i> : null}<b>{score}</b></span><span aria-hidden="true">{player.id === humanId ? 'You' : player.name}</span><small aria-hidden="true">{player.resourceCount} goods</small>
             <span className="sr-only">{line}{turn ? ', their turn' : ''}</span>
           </li>
         })}
@@ -203,15 +197,17 @@ export function Hud(props: HudProps) {
         </>}
       </div>
       <ul className="goods" aria-label="Your goods">
-        {pilesOf(held).map(({ resource, count, x }) => <li key={resource} className="price" style={{ left: x, top: lipAt(x) - 24 }}><b>{count}</b><span className="sr-only"> {RESOURCE_LABEL[resource].toLowerCase()}</span></li>)}
+        {pilesOf(held, side).map(({ resource, count, x }) => <li key={resource} className="price" style={{ left: x, top: lipAt(x) - 24 }}><b>{count}</b><span className="sr-only"> {RESOURCE_LABEL[resource].toLowerCase()}</span></li>)}
       </ul>
-      <button className="reach" tabIndex={-1} aria-hidden="true" disabled={!roll} onClick={() => roll && onAction(roll)} style={{ left: BED.dice, width: 176, top: 846, height: 86 }} />
-      <button className="reach" tabIndex={-1} aria-hidden="true" disabled={!end || quiet} onClick={() => end && onAction(end)} style={{ left: BED.bell, width: 104, top: 760, height: 168 }} />
+      <button className="reach" tabIndex={-1} aria-hidden="true" disabled={!roll} onClick={() => roll && onAction(roll)} style={{ left: bedAt(side).dice, width: 176, top: 846, height: 86 }} />
+      <button className="reach" tabIndex={-1} aria-hidden="true" disabled={!end || quiet} onClick={() => end && onAction(end)} style={{ left: bedAt(side).bell, width: 104, top: 760, height: 168 }} />
       <div className="acts" role="toolbar" aria-label="What you can do">
-        {acts.map((act) => <Tag key={act.name} autoFocus={act.focus} aria-label={act.about ? `${act.name}, costs ${act.about.split(': ')[1]}` : undefined} onClick={() => { point(); act.run() }} onPointerEnter={() => point(act)} onPointerLeave={() => point()} onFocus={() => point(act)} onBlur={() => point()}>{act.name}</Tag>)}
+        {acts.map((act) => <Tag key={act.name} className={act.spend ? 'priced' : ''} autoFocus={act.focus} aria-disabled={!act.run || undefined} aria-label={act.spend ? act.run ? `${act.name}, costs ${describeResources(act.spend)}` : `${act.name}. ${act.about}` : undefined} onClick={() => { if (!act.run) return point(act); point(); act.run() }} onPointerEnter={() => point(act)} onPointerLeave={() => point()} onFocus={() => point(act)} onBlur={() => point()}>
+          {act.name}{act.spend ? <span className="cost" aria-hidden="true">{RESOURCES.flatMap((resource) => Array.from({ length: act.spend![resource] ?? 0 }, (_, index) => <i key={`${resource}${index}`} className="prop" data-prop="good" data-good={resource} data-short={index >= (act.spend![resource] ?? 0) - (act.short?.[resource] ?? 0) || undefined} />))}</span> : null}
+        </Tag>)}
         {roll ? <Tag ref={takeIdleFocus} onClick={() => onAction(roll)}>Roll the dice</Tag> : null}
         {end && !quiet ? <Tag onClick={() => onAction(end)}>{end.type === 'finish-road-building' ? 'Done' : 'Ring to end'}</Tag> : null}
       </div>
-    </div>
+    </>}</Frame>
   </div>
 }

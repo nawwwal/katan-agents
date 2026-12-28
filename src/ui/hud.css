@@ -82,29 +82,8 @@
 .slab .trouble { color: #ffc9b8; font-weight: 650; margin-top: 10px; }
 .slab :focus-visible { outline-color: var(--chalk); box-shadow: none; }
 .between { width: 270px; flex: 0 1 270px; min-width: 220px; text-align: center; }
-.trading .slab { min-height: 150px; padding: 18px 22px; display: grid; align-content: center; gap: 16px; }
 .between .done { animation: settled 1.5s linear both; }
 @keyframes settled { from { opacity: .99; } to { opacity: 1; } }
-.neighbour { position: absolute; left: 50%; bottom: 186px; width: min(330px, 40vh); aspect-ratio: 1; translate: -50% 0; }
-.deal { font-size: 22px; font-weight: 750; line-height: 1.25; text-wrap: balance; }
-.rates { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 14px; font-size: 14px; line-height: 1.45; color: var(--chalk-2); font-variant-numeric: lining-nums; }
-.rates dt { width: 100%; }
-.rates .open { color: var(--chalk); font-weight: 700; }
-
-.place .tailboard:has(.spread) { --deck: 190px; }
-.place .standing:has(.spread) { padding: 0 max(18px, 12.5vw) 6px; gap: 10px 14px; }
-.spread { position: relative; width: 400px; flex: 1 1 400px; max-width: 460px; min-width: 0; pointer-events: auto; padding: 0 14px 10px; margin-bottom: 4px; }
-.place .tailboard:not(.trading) .spread { width: 560px; }
-.spread legend { float: left; width: 100%; padding: 11px 34px 0; font-size: 16px; font-weight: 750; }
-.spread-goods { clear: both; display: flex; align-items: stretch; min-height: 158px; }
-.good { position: relative; display: grid; align-items: end; flex: 1 1 0; min-width: 0; }
-.good.chosen { flex-grow: 1.9; }
-.good.chosen .heap { height: 112px; }
-.good-face { display: grid; justify-items: center; align-content: end; width: 100%; height: calc(100% - 14px); padding: 0 0 6px; border: 0; background: none; font-size: 15px; font-weight: 600; line-height: 1.25; }
-.good-face:disabled { opacity: .62; }
-.good-face b { font-weight: 850; font-size: 19px; font-variant-numeric: lining-nums; }
-.good-face small { font-size: 13px; font-weight: 550; opacity: .85; font-variant-numeric: lining-nums; }
-.heap { width: 100%; height: 78px; margin-bottom: 4px; }
 .good-less { position: absolute; right: 2px; top: 0; width: 34px; height: 34px; border: 0; border-radius: 50%; background: var(--ink); display: grid; place-content: center; }
 .good-less i { width: 14px; height: 3px; border-radius: 2px; background: var(--chalk); }
 
@@ -140,10 +119,6 @@
 .create .standing, .join .standing { padding-inline: 7vw 13vw; gap: 24px; }
 .create .slab { max-width: 760px; }
 .create .chalk-form { gap: 14px 34px; }
-.strung { --run: min(900px, 74vw); position: relative; flex: none; width: var(--run); margin: 0 calc((100% - var(--run)) / 2) 10px; padding-top: 16px; }
-.strung .rope { position: absolute; top: 0; left: -6px; right: -6px; height: 5px; }
-.strung .mast { position: absolute; top: -18px; bottom: -200px; width: 22px; }
-.strung .mast.left { left: -14px; } .strung .mast.right { right: -14px; }
 .pennants { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 22px; width: 100%; padding-bottom: 6px; }
 .pennant { display: block; min-width: 128px; padding: 14px 20px 13px; text-align: center; font-size: 18px; font-weight: 700; line-height: 1.2; transform-origin: 50% 0; }
 .pennant b { font-weight: 850; font-variant-numeric: lining-nums; }
@@ -215,8 +190,7 @@
 .hud.phone .said.drawn img { width: 38px; height: 46px; }
 .hud.phone .price { min-width: 26px; padding: 2px 6px 3px; font-size: 14px; }
 
-@media (max-height: 700px) { .slab { padding: 24px 28px; } .trading .slab { min-height: 180px; } }
-@media (max-width: 1120px) and (min-width: 760px) { .between { padding: 24px; } .spread { padding: 0 4px 8px; } }
+@media (max-height: 700px) { .slab { padding: 24px 28px; } }
 @media (max-width: 759px) {
   .standing { padding: 0 10px 8px; gap: 10px; }
   .lip { gap: 10px; padding: 14px 8px max(10px, env(safe-area-inset-bottom)); }
@@ -225,17 +199,6 @@
   .slab { padding: 24px 22px; font-size: 16px; width: calc(100vw - 24px); }
   .slab h2 { font-size: 23px; }
   .chalk-form { grid-auto-flow: row; }
-  .place .standing:has(.spread) { flex-wrap: wrap; }
-  .trading .slab.between { position: absolute; bottom: calc(100% - 6px); left: 10px; width: 52vw; min-width: 0; min-height: 150px; padding: 14px; gap: 6px; }
-  .trading .deal { font-size: 19px; }
-  .trading .neighbour { left: 77%; width: 44vw; bottom: 296px; }
-  .place .tailboard.trading:has(.spread) { --deck: 300px; }
-  .place .tailboard:has(.spread) .standing { padding: 0 34px 6px; }
-  .spread, .place .tailboard:not(.trading) .spread { width: 100%; flex-basis: 100%; min-width: 0; padding: 0 4px 4px; margin: 0; }
-  .spread-goods { min-height: 104px; }
-  .heap { height: 62px; }
-  .good-face { font-size: 14px; }
-  .spread legend { font-size: 15px; padding-top: 7px; }
   .drying .standing { overflow-x: auto; overflow-y: hidden; pointer-events: auto; flex-wrap: nowrap; justify-content: safe center; scroll-snap-type: x proximity; }
   .drying .post { display: none; }
   .cards { gap: 14px; }
@@ -248,9 +211,8 @@
   .pennants { gap: 12px; }
   .pennant { min-width: 0; padding: 12px 14px; font-size: 16px; }
   .painted { font-size: 22px; margin: 0; }
-  .still, .stake, .strung .mast { display: none; }
+  .still, .stake { display: none; }
   .create .standing, .join .standing { padding-inline: 10px; }
-  .strung { --run: 100%; }
   .load { gap: 0; } .load i { width: 84px; height: 80px; }
   .title .slab { width: auto; flex: 1; font-size: 14px; padding: 12px 14px; }
 }

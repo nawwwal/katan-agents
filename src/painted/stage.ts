@@ -1,8 +1,9 @@
 import { emptyResources, type GameAction, type GameDisplayState } from '../game/types'
 import type { Trip } from '../walk/trip'
 import type { GamePresentation } from '../game/useGame'
-import { fitFrame, HIGH, WIDE, type Fit, type Point } from './frame'
+import { fitFrame, HIGH, WIDE, type Fit, type Point, view } from './frame'
 import { goalsOf, islandPieces, type Goal, type Piece, type PlacementMode } from './pieces'
+import { createShow } from './show'
 import { table } from './table'
 import { truckPieces } from './truck'
 import { drive } from '../drive/store'
@@ -60,12 +61,17 @@ export const createStage = (host: HTMLElement) => {
   let life: Life | undefined
   let gone = false
   let due = 0
+  const show = createShow()
+  const still = document.createElement('canvas')
+  const quill = still.getContext('2d')!
+  let stale = true
+  const redo = () => { stale = true; ask() }
   const ask = () => { due ||= requestAnimationFrame(draw) }
   let ground: ImageData | undefined
   const { art, plate } = createArt((name) => {
     if (name === 'field-map') ground = readMap()
     laid = ''
-    ask()
+    redo()
   })
   const large = () => fit.scale * ratio > 1.12
   const readMap = () => {
@@ -76,23 +82,12 @@ export const createStage = (host: HTMLElement) => {
     return page.getImageData(0, 0, image.naturalWidth, image.naturalHeight)
   }
   art('field-map', 'field-map.png')
+  for (const name of ['bloom', 'frame-house', 'frame-town']) art(name)
   const fieldAt = (at: Point) => {
     if (!ground || at.x < 0 || at.y < 0 || at.x >= WIDE || at.y >= HIGH) return
     const column = Math.floor((at.x / WIDE) * ground.width)
     const row = Math.floor((at.y / HIGH) * ground.height)
     return ground.data[(row * ground.width + column) * 4] - 1
-  }
-  const surface = new Map<string, CanvasPattern>()
-  const weave = (on: CanvasRenderingContext2D, name: string) => {
-    const known = surface.get(name)
-    const image = known ? undefined : art(name)
-    if (!image) return known
-    const cloth = new OffscreenCanvas(image.naturalWidth, Math.round(image.naturalHeight * 0.6))
-    cloth.getContext('2d')!.drawImage(image, 0, -image.naturalHeight * 0.2)
-    const pattern = on.createPattern(cloth, 'repeat')!
-    pattern.setTransform(new DOMMatrix().scale(0.3))
-    surface.set(name, pattern)
-    return pattern
   }
   const scrap = document.createElement('canvas')
   const snip = scrap.getContext('2d')!
@@ -117,33 +112,82 @@ export const createStage = (host: HTMLElement) => {
       const image = art(piece.art)
       if (!image) return
       const wide = (piece.tall * image.naturalWidth) / image.naturalHeight
+      const top = piece.anchor === 'foot' ? -piece.tall : -piece.tall / 2
+      if (!piece.faint && !piece.turn && piece.rise === undefined && !piece.above && (piece.below ?? 1) >= 1) { on.drawImage(image, piece.x - wide / 2, piece.y + top, wide, piece.tall); return }
+      on.save()
       on.globalAlpha = piece.faint ?? 1
-      on.drawImage(image, piece.x - wide / 2, piece.y - (piece.anchor === 'foot' ? piece.tall : piece.tall / 2), wide, piece.tall)
-      on.globalAlpha = 1
+      on.translate(piece.x, piece.y)
+      if (piece.turn) on.rotate(piece.turn)
+      if (piece.rise !== undefined) on.scale(1, piece.rise)
+      const edge = piece.above ?? piece.below
+      if (edge !== undefined && (piece.above ?? 1) > 0) {
+        const under = piece.below !== undefined
+        const line = -piece.tall * 1.12 * edge + piece.tall * 0.06
+        on.beginPath()
+        for (let i = 0; i <= 12; i += 1) on.lineTo((i / 12 - 0.5) * wide * 1.1, line + Math.sin(i * 12.9 + Math.floor(edge * 11)) * piece.tall * 0.07)
+        on.lineTo(wide * 0.55, under ? piece.tall : -piece.tall * 2)
+        on.lineTo(-wide * 0.55, under ? piece.tall : -piece.tall * 2)
+        on.clip()
+      }
+      on.drawImage(image, -wide / 2, top, wide, piece.tall)
+      on.restore()
     },
     path: (on, piece) => {
-      const stroke = (style: string | CanvasPattern | undefined, wide: number, drop = 0) => {
-        if (!style) return
+      on.save()
+      on.lineCap = on.lineJoin = 'round'
+      on.setLineDash([piece.thick * 2, piece.thick * 2.6])
+      for (const [color, wide, drop] of [['rgba(40, 20, 100, .6)', 1.7, 0.4], ['#fff3dc', 1.5, 0], [{ coral: '#f0404e', blue: '#3c78f4', amber: '#ffb01f', ivory: '#b9a4d8' }[piece.seat], 0.86, 0]] as const) {
         on.beginPath()
-        piece.points.forEach(([x, y]) => on.lineTo(x, y + drop))
-        on.lineWidth = wide
-        on.strokeStyle = style
+        piece.points.forEach(([x, y]) => on.lineTo(x, y + drop * piece.thick))
+        on.lineWidth = piece.thick * wide
+        on.strokeStyle = color
         on.stroke()
       }
+      on.restore()
+    },
+    lane: (on, piece) => {
+      const long = piece.points.slice(1).reduce((sum, [x, y], i) => sum + Math.hypot(x - piece.points[i][0], y - piece.points[i][1]), 0)
       on.save()
       on.lineJoin = 'round'
-      if (piece.art) {
-        on.lineCap = 'butt'
-        stroke('rgba(52, 28, 120, .55)', piece.thick * 1.4, piece.thick * 0.4)
-        stroke('#fbe6bf', piece.thick * 1.24)
-        stroke(weave(on, piece.art), piece.thick)
-      } else {
-        on.lineCap = 'round'
-        on.setLineDash([piece.thick * 2.2, piece.thick * 2.4])
-        stroke('rgba(40, 20, 100, .5)', piece.thick * 1.2, piece.thick * 0.6)
-        stroke('#fff3dc', piece.thick)
+      on.lineCap = 'butt'
+      for (const [color, wide, aside, dash] of [['rgba(30, 18, 92, .55)', 2.7, 0.3, undefined], ['#d9824e', 1.12, 0.1, undefined], ['#fbd9a0', 0.94, 0, undefined], ['#fff0cf', 0.4, -0.16, [23, 9, 11, 5]], ['rgba(222, 128, 84, .8)', 0.13, 0.24, [9, 17, 15, 12]]] as const) {
+        on.setLineDash(dash ? dash.map((part) => part * piece.thick * 0.12) : [long * piece.front, long * 2])
+        if (dash && piece.front < 1) continue
+        on.beginPath()
+        piece.points.forEach(([x, y]) => on.lineTo(x, y + aside * piece.thick))
+        on.lineWidth = piece.thick * wide
+        on.strokeStyle = color
+        on.stroke()
       }
       on.restore()
+    },
+    bloom: (on, piece) => {
+      const image = art('bloom')
+      if (!image) return
+      const tall = (piece.wide * 72) / 132
+      on.drawImage(image, piece.column * 132, piece.row * 72, 132, 72, piece.x - piece.wide / 2, piece.y - tall, piece.wide, tall)
+    },
+    shade: (on, piece) => {
+      on.fillStyle = 'rgba(34, 18, 96, .42)'
+      on.beginPath()
+      on.ellipse(piece.x, piece.y, piece.wide, piece.wide * 0.3, 0, 0, Math.PI * 2)
+      on.fill()
+    },
+    post: (on, piece) => {
+      const image = art(piece.art)
+      if (!image) return
+      const [x, top] = [piece.x - piece.tall * 0.3, piece.y - piece.tall]
+      on.lineCap = 'round'
+      for (const [color, wide, aside] of [['rgba(30, 18, 92, .6)', 0.16, 0.05], ['#ffe2ad', 0.075, 0]] as const) {
+        on.beginPath()
+        on.moveTo(x + aside * piece.tall, top)
+        on.lineTo(x + aside * piece.tall, piece.y)
+        on.lineWidth = piece.tall * wide
+        on.strokeStyle = color
+        on.stroke()
+      }
+      const wide = piece.tall * 0.72
+      on.drawImage(image, x, top, wide, (wide * image.naturalHeight) / image.naturalWidth)
     },
   }
   const lift = () => {
@@ -177,21 +221,35 @@ export const createStage = (host: HTMLElement) => {
   const draw = () => {
     due = 0
     if (!props || !canvas.width) return
+    const clock = performance.now() / 1000
+    if (show.settle(clock)) stale = true
     const viewer = props.game.players.find((player) => player.id === props!.viewerPlayerId)
-    const pieces = islandPieces(props.game, goals, { pending: targetOf(props.pendingAction), hovered: table.hint ?? hovered, color: viewer?.color })
-    layLand(pieces.filter((piece) => piece.kind === 'field'))
-    const { hexes, robberHexId } = props.game.board
-    const haunted = hexes.findIndex((tile) => tile.id === robberHexId)
-    const hill = shape.fields[robberHexId as keyof typeof shape.fields]
-    life?.haunt(haunted < 0 ? undefined : { index: haunted, ...hill })
+    const ages = show.ages(clock)
+    const look = { pending: targetOf(props.pendingAction), hovered: table.hint ?? hovered, color: viewer?.color, ages }
+    const place = (on: CanvasRenderingContext2D) => { on.imageSmoothingQuality = 'high'; on.setTransform(fit.scale * ratio, 0, 0, fit.scale * ratio, fit.left * ratio, fit.top * ratio) }
+    if (stale) {
+      stale = false
+      const pieces = islandPieces(props.game, goals, { ...look, only: 'still' })
+      layLand(pieces.filter((piece) => piece.kind === 'field'))
+      const { hexes, robberHexId } = props.game.board
+      const haunted = hexes.findIndex((tile) => tile.id === robberHexId)
+      const hill = shape.fields[robberHexId as keyof typeof shape.fields]
+      life?.haunt(haunted < 0 ? undefined : { index: haunted, ...hill })
+      still.width = canvas.width
+      still.height = canvas.height
+      place(quill)
+      if (!life) quill.drawImage(land, 0, 0, WIDE, HIGH)
+      paint(quill, pieces.filter((piece) => piece.kind !== 'field' && !(life && piece.kind === 'cut' && piece.art === 'giant' && piece.x === hill?.at[0] && piece.y === hill.at[1])))
+      if (art('island') && !drive.present) lift()
+      if (!props.cinematic) paint(quill, truckPieces(props.game, viewer?.resources ?? emptyResources(), table))
+    }
     pen.setTransform(1, 0, 0, 1, 0, 0)
     pen.clearRect(0, 0, canvas.width, canvas.height)
-    pen.imageSmoothingQuality = 'high'
-    pen.setTransform(fit.scale * ratio, 0, 0, fit.scale * ratio, fit.left * ratio, fit.top * ratio)
-    if (!life) pen.drawImage(land, 0, 0, WIDE, HIGH)
-    paint(pen, pieces.filter((piece) => piece.kind !== 'field' && !(life && piece.kind === 'cut' && piece.art === 'giant' && piece.x === hill?.at[0] && piece.y === hill.at[1])))
-    if (art('island') && !drive.present) lift()
-    if (!props.cinematic) paint(pen, truckPieces(props.game, viewer?.resources ?? emptyResources(), table.spend))
+    pen.drawImage(still, 0, 0)
+    if (!show.busy) return
+    place(pen)
+    paint(pen, [...islandPieces(props.game, [], { ages, only: 'moving' }), ...show.goods(clock)])
+    ask()
   }
 
   const spot = (event: PointerEvent): Point => {
@@ -215,9 +273,9 @@ export const createStage = (host: HTMLElement) => {
     host.style.cursor = next ? 'pointer' : open(at) ? 'zoom-in' : 'default'
     if (next === hovered) return
     hovered = next
-    ask()
+    redo()
   }
-  const leave = () => { life?.look(); hovered = undefined; ask() }
+  const leave = () => { life?.look(); hovered = undefined; redo() }
   const page = () => {
     const grain = Math.min(2, Math.max(1, fit.scale * ratio))
     const sheet = document.createElement('canvas')
@@ -268,26 +326,29 @@ export const createStage = (host: HTMLElement) => {
     canvas.width = Math.round(width * ratio)
     canvas.height = Math.round(height * ratio)
     fit = fitFrame(width, height)
+    view.side = -fit.left / fit.scale
     fit = { ...fit, left: Math.round(fit.left * ratio) / ratio, top: Math.round(fit.top * ratio) / ratio }
     life?.size(canvas.width, canvas.height, fit.left * ratio, fit.top * ratio, fit.scale * ratio)
+    stale = true
     draw()
   })
   watcher.observe(host)
-  const quiet = table.listen(ask)
+  const quiet = table.listen(redo)
   void createLife(living, fieldAt).then((made) => {
     if (gone || !made) { made?.dispose(); return }
     life = made
     life.size(canvas.width, canvas.height, fit.left * ratio, fit.top * ratio, fit.scale * ratio)
     laid = ''
-    ask()
+    redo()
   }).catch(() => living.remove())
 
   return {
     sync: (next: StageProps) => {
+      if (props && !next.cinematic && !props.cinematic && !matchMedia('(prefers-reduced-motion: reduce)').matches) show.stage(props.game, next.game, next.presentation, next.viewerPlayerId, -fit.top / fit.scale, performance.now() / 1000)
       props = next
       goals = goalsOf(next.game, next.placementMode, next.interactive)
       if (hovered && !goals.some((goal) => goal.id === hovered)) hovered = undefined
-      ask()
+      redo()
       if (!next.cinematic && !trip) whenIdle(() => { void prepare() })
       else void trip?.then((made) => made?.plan(next.game, next.viewerPlayerId))
     },

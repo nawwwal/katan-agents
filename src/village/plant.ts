@@ -232,7 +232,7 @@ export const plantOut = (land: Land, heightAt: HeightAt, ink: Pick<Ink, 'read'>,
       if (front && Math.abs(along) < print.length * 0.30) continue
       const { x, z } = place(along, front ? print.width / 2 + 0.7 : -print.width / 2 - 0.7 - roll() * 8)
       if (ink.read(x, z).track > 0.35) continue
-      stock.shrubs.push({ ...plant(x, z, 0.40 + size * size * 0.62, pick, 1, pick < 0.42 ? BLOSSOM[home.color] : pick < 0.78 ? MAY : NONE), y: Math.max(heightAt(x, z), home.y - 0.5) - 0.1 })
+      stock.shrubs.push({ ...plant(x, z, 0.40 + size * size * 0.62, pick, 1, pick < 0.72 ? BLOSSOM[home.color] : NONE), y: Math.max(heightAt(x, z), home.y - 0.5) - 0.1 })
     }
     const outside = (kind: Prop, lx: number, lz: number, turn = 0, tint?: Tint) => {
       const { x, z } = place(lx, lz)

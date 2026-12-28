@@ -96,7 +96,7 @@ export const createFoliage = () => {
     }
     const [px, pz] = at(0, 0.5)
     const paint = petal(bloom)
-    if (paint) blooms(roll, [px, y + 0.62 * size, pz], [1.0, 0.95 * size, 0.82, yaw + Math.PI / 2], 19, paint, 0.19)
+    if (paint) blooms(roll, [px, y + 0.62 * size, pz], [1.0, 0.95 * size, 0.82, yaw + Math.PI / 2], 36, paint, 0.21)
   }
   const climber = ({ x, y, z, yaw, bloom }: Plant) => {
     const roll = seeded(`climb/${x.toFixed(2)}/${z.toFixed(2)}`)

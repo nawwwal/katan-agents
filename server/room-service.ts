@@ -1,6 +1,7 @@
 import { createHash, randomBytes, randomInt, randomUUID, timingSafeEqual } from 'node:crypto'
 import { Redis } from 'ioredis'
 import { applyAction, createGame, currentActorId, getPlayerView } from '../src/game/engine.js'
+import { facesOf, freeCharacter, type CharacterId } from '../src/game/cast.js'
 import { parsePlayerAction, seatsWithColor } from '../src/game/room.js'
 import { parseBoardOptions, parseBoardSeed } from '../src/game/board.js'
 import type { BoardOptions, Controller, GameState } from '../src/game/types.js'
@@ -280,7 +281,7 @@ export const roomStoreHealth = () => ({
   ...(redisRequired ? { error: 'REDIS_URL is required on Vercel.' } : {}),
 })
 
-export const createRoom = async (input: { name: unknown; seatsTotal: unknown; boardSeed?: unknown; boardOptions?: unknown }) => {
+export const createRoom = async (input: { name: unknown; seatsTotal: unknown; boardSeed?: unknown; boardOptions?: unknown; character?: unknown }) => {
   const name = cleanName(input.name)
   const seatsTotal = input.seatsTotal
   if (!name) throw new RoomError('invalid_name', 'Enter a player name.')
@@ -297,7 +298,7 @@ export const createRoom = async (input: { name: unknown; seatsTotal: unknown; bo
       code,
       status: 'lobby',
       seatsTotal,
-      seats: [{ id: 'p0', name, controller: 'human', isHost: true, tokenHash: hashToken(token) }],
+      seats: [{ id: 'p0', name, controller: 'human', isHost: true, tokenHash: hashToken(token), character: freeCharacter([], input.character) }],
       boardSeed,
       boardOptions,
       gameNumber: 0,
@@ -312,7 +313,7 @@ export const createRoom = async (input: { name: unknown; seatsTotal: unknown; bo
   throw new RoomError('room_code_unavailable', 'Could not reserve a code. Try again.', 503)
 }
 
-export const joinRoom = async (input: { code: string; name: unknown; controller: unknown; joinId?: unknown; playerKey?: unknown }) => {
+export const joinRoom = async (input: { code: string; name: unknown; controller: unknown; joinId?: unknown; playerKey?: unknown; character?: unknown }) => {
   const name = cleanName(input.name)
   const controller = input.controller
   if (!name) throw new RoomError('invalid_name', 'Enter a player name.')
@@ -356,7 +357,7 @@ export const joinRoom = async (input: { code: string; name: unknown; controller:
     if (room.status !== 'lobby') throw new RoomError('room_started', 'That game already started. Ask the host to open a new room.', 409)
     if (room.seats.length >= room.seatsTotal) throw new RoomError('room_full', 'Every seat in that room is taken.', 409)
     playerId = `p${room.seats.length}`
-    room.seats.push({ id: playerId, name, controller: controller as Controller, isHost: false, tokenHash: hashToken(token), joinIdHash })
+    room.seats.push({ id: playerId, name, controller: controller as Controller, isHost: false, tokenHash: hashToken(token), joinIdHash, character: freeCharacter(Object.values(facesOf(room.seats)), input.character) })
   })
   const room = await getStoredRoom(input.code)
   if (!room) throw new RoomError('room_not_found', 'No room with that code. Check the six characters, or ask the host for a fresh code.', 404)
@@ -403,6 +404,15 @@ export const startRoom = async (code: string, token: string) => mutateRoom(code,
   })
   room.gameNumber += 1
   room.status = 'playing'
+})
+
+export const pickCharacter = async (code: string, token: string, character: CharacterId) => mutateRoom(code, (room) => {
+  const viewer = seatForToken(room, token)
+  if (!viewer) throw new RoomError('invalid_seat_token', 'This seat is no longer yours. Rejoin with the room code.', 403)
+  if (room.status !== 'lobby') throw new RoomError('room_started', 'The game has started, so everyone stays who they are.', 409)
+  const faces = facesOf(room.seats)
+  if (room.seats.some((seat) => seat.id !== viewer.id && faces[seat.id] === character)) throw new RoomError('character_taken', 'Someone just picked them. Choose another.', 409)
+  for (const seat of room.seats) seat.character = seat.id === viewer.id ? character : faces[seat.id]
 })
 
 export const playRoomAction = async (code: string, token: string, expectedRevision: number, input: unknown) => mutateRoom(code, (room) => {

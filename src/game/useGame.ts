@@ -1,21 +1,18 @@
+import { presentationOf, type GamePresentation } from './presentation'
+import type { CharacterId } from './cast'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { currentActorId } from './engine'
-import { RESOURCES } from './types'
 import { toDisplayState } from './room'
-import type { AgentStatus, BoardOptions, GameAction, GameDisplayState, GameEvent, Resources } from './types'
+import type { AgentStatus, BoardOptions, GameAction, GameDisplayState } from './types'
 import type { RoomCredentials, RoomView, ServerRoomMessage } from './room'
 
-export type GamePresentation = {
-  revision: number
-  actionType: GameAction['type']
-  events: GameEvent[]
-  resourceDeltas: Record<string, Partial<Resources>>
-  awardChanges: string[]
-}
+export type { GamePresentation }
 
 export type RoomConnectionState = 'idle' | 'connecting' | 'connected' | 'reconnecting'
 
 const SESSION_PREFIX = 'katan:room-seat'
+const CHARACTER_KEY = 'katan:character'
+const lastCharacter = () => { try { return localStorage.getItem(CHARACTER_KEY) ?? undefined } catch { return undefined } }
 
 /**
  * How often the seat asks the room whether it is still there. The room answers
@@ -73,30 +70,6 @@ const requestRoom = async <T>(path: string, body: unknown): Promise<T> => {
   return payload.data
 }
 
-const eventActionType = (event: GameEvent | undefined, previous?: GameDisplayState): GameAction['type'] | undefined => {
-  if (!event) return undefined
-  if (event.type === 'settlement-built') return previous?.phase === 'setup-settlement' ? 'place-settlement' : 'build-settlement'
-  if (event.type === 'road-built') return previous?.phase === 'setup-road' ? 'place-road' : 'build-road'
-  return ({
-    dice: 'roll-dice',
-    discard: 'discard',
-    'robber-moved': 'move-robber',
-    robbery: 'steal-from',
-    'city-built': 'build-city',
-    'development-bought': 'buy-development',
-    'development-played': 'play-development',
-    'year-of-plenty': 'choose-year-of-plenty',
-    monopoly: 'choose-monopoly',
-    'maritime-trade': 'maritime-trade',
-    'road-building-finished': 'finish-road-building',
-    'trade-offered': 'offer-trade',
-    'trade-countered': 'counter-trade',
-    'trade-accepted': 'respond-trade',
-    'trade-rejected': 'respond-trade',
-    'turn-ended': 'end-turn',
-  } as Record<string, GameAction['type']>)[event.type]
-}
-
 export const useGame = () => {
   const [credentials, setCredentials] = useState<RoomCredentials | undefined>(storedCredentials)
   const [room, setRoom] = useState<RoomView>()
@@ -137,31 +110,8 @@ export const useGame = () => {
       setSubmitting(false)
     }
     if (previous && next.revision > previous.revision) {
-      const events = next.events.filter((event) => event.revision > previous.revision)
-      const ownBefore = previous.players.find((player) => player.id === nextRoom.viewerPlayerId)
-      const ownAfter = next.players.find((player) => player.id === nextRoom.viewerPlayerId)
-      const ownDeltas = Object.fromEntries(RESOURCES.flatMap((resource) => {
-        const delta = (ownAfter?.resources[resource] ?? 0) - (ownBefore?.resources[resource] ?? 0)
-        return delta ? [[resource, delta]] : []
-      }))
-      const actionType = events.toReversed().map((event) => eventActionType(event, previous)).find((type) => type !== undefined)
-      const awardChange = (award: 'Longest Road' | 'Largest Army', holder: string | undefined) =>
-        holder ? `${award} passes to ${holder}` : `${award} is unclaimed`
-      const awardChanges = [
-        previous.longestRoad?.playerId !== next.longestRoad?.playerId
-          ? awardChange('Longest Road', next.players.find((player) => player.id === next.longestRoad?.playerId)?.name)
-          : undefined,
-        previous.largestArmy?.playerId !== next.largestArmy?.playerId
-          ? awardChange('Largest Army', next.players.find((player) => player.id === next.largestArmy?.playerId)?.name)
-          : undefined,
-      ].filter((change): change is string => Boolean(change))
-      if (actionType) setPresentation({
-        revision: next.revision,
-        actionType,
-        events,
-        resourceDeltas: { [nextRoom.viewerPlayerId]: ownDeltas },
-        awardChanges,
-      })
+      const happened = presentationOf(previous, next, nextRoom.viewerPlayerId)
+      if (happened) setPresentation(happened)
     }
     gameRef.current = next
     setGame(next)
@@ -339,7 +289,7 @@ export const useGame = () => {
     setBusy(true)
     setError(undefined)
     try {
-      remember(await requestRoom('/api/rooms', { name, seatsTotal, boardSeed, boardOptions }))
+      remember(await requestRoom('/api/rooms', { name, seatsTotal, boardSeed, boardOptions, character: lastCharacter() }))
       return true
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'Could not create the room.')
@@ -353,7 +303,7 @@ export const useGame = () => {
     setBusy(true)
     setError(undefined)
     try {
-      remember(await requestRoom(`/api/rooms/${code.trim().toUpperCase()}/seats`, { name, controller: 'human' }))
+      remember(await requestRoom(`/api/rooms/${code.trim().toUpperCase()}/seats`, { name, controller: 'human', character: lastCharacter() }))
       return true
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'Could not join the room.')
@@ -384,6 +334,11 @@ export const useGame = () => {
   }, [send])
 
   const start = useCallback(() => send({ type: 'start', requestId: crypto.randomUUID() }), [send])
+
+  const pickCharacter = useCallback((character: CharacterId) => {
+    try { localStorage.setItem(CHARACTER_KEY, character) } catch { void 0 }
+    return send({ type: 'character', requestId: crypto.randomUUID(), character })
+  }, [send])
 
   const reset = useCallback(() => {
     if (credentials) sessionStorage.removeItem(sessionKey(credentials.code))
@@ -416,6 +371,7 @@ export const useGame = () => {
     } satisfies AgentStatus])), [game, thinkingPlayerId])
 
   return {
+    pickCharacter,
     room,
     game,
     hasCredentials: Boolean(credentials),

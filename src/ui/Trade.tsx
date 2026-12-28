@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import type { GameAction, GameDisplayState, Resource, Resources } from '../game/types'
 import { RESOURCES, emptyResources } from '../game/types'
-import { Goods, Neighbour, Place, Slab, Tag } from './Slate'
+import { Neighbours } from './Cast'
+import { Goods, Place, Slab, Tag } from './Slate'
 import { RESOURCE_LABEL, describeResources, resourceTotal } from './gameVisuals'
 
 type TradeProps = {
@@ -27,6 +28,7 @@ export function TradeTable({ game, humanId, onClose, onAction }: TradeProps) {
   const outgoing = game.tradeOffer?.fromPlayerId === humanId ? game.tradeOffer : undefined
   const answer = !outgoing && game.tradeResolution && game.tradeResolution.id !== read && game.tradeResolution.fromPlayerId === humanId ? game.tradeResolution : undefined
   const accepted = answer?.outcome === 'accepted'
+  const set = outgoing ?? (accepted ? { give, receive: get } : undefined)
   const refused = outgoing?.declinedBy ?? answer?.declinedBy ?? []
   const [sent, setSent] = useState<{ revision: number; line: string }>()
   const swapped = sent && game.revision > sent.revision ? sent.line : undefined
@@ -56,32 +58,28 @@ export function TradeTable({ game, humanId, onClose, onAction }: TradeProps) {
             : swapReady && swap ? `The harbour gives 1 ${RESOURCE_LABEL[swap.receive].toLowerCase()} for ${swap.ratio} ${RESOURCE_LABEL[swap.give].toLowerCase()}.`
               : swap && from ? `The harbour wants ${swap.ratio} ${RESOURCE_LABEL[from].toLowerCase()}. Players can say yes to anything.`
                 : ready ? `${describeResources(give)} for ${describeResources(get)}.`
-                  : giving || getting ? 'Now put something on the other cloth.' : 'Put goods on both cloths.'
+                  : giving || getting ? 'Now the other cloth.' : 'Put goods on both cloths.'
 
   const across = outgoing?.toPlayerIds.find((id) => !refused.includes(id)) ?? answer?.acceptedBy ?? facing
   const seat = (id?: string) => game.players.find((candidate) => candidate.id === id)?.color
-  return <Place title="Trade" className="trading" onClose={outgoing ? undefined : onClose} closeLabel={swapped ? 'Done' : 'Never mind'} acts={outgoing
+  return <Place title="Trade" className="trading" bench onClose={set ? undefined : onClose} closeLabel={swapped ? 'Done' : 'Never mind'} acts={set
     ? null
     : <>
-      {ready && legalAll && !accepted ? <Tag onClick={offerAll}>Ask everyone</Tag> : null}
-      {rivals.map((rival) => ready && legalTo(rival.id) && !accepted && !refused.includes(rival.id) ? <Tag key={rival.id} tint={seat(rival.id)} onClick={() => offer(rival.id)} onPointerEnter={() => setFacing(rival.id)} onFocus={() => setFacing(rival.id)} aria-label={`Ask ${rival.name}, who holds ${rival.resourceCount}`}>Ask {rival.name}</Tag> : null)}
+      {ready && legalAll ? <Tag onClick={offerAll}>Ask everyone</Tag> : null}
+      {rivals.map((rival) => ready && legalTo(rival.id) && !refused.includes(rival.id) ? <Tag key={rival.id} tint={seat(rival.id)} onClick={() => offer(rival.id)} onPointerEnter={() => setFacing(rival.id)} onFocus={() => setFacing(rival.id)} aria-label={`Ask ${rival.name}, who holds ${rival.resourceCount}`}>Ask {rival.name}</Tag> : null)}
       {swapReady ? <Tag onClick={doSwap}>Swap at the harbour</Tag> : null}
     </>}>
-    <Neighbour color={seat(across)} />
-    <Goods label="You give" tint="plain" values={outgoing ? fill(outgoing.give) : give}
-      note={outgoing ? undefined : (resource) => `${held[resource] - give[resource]} left`}
-      canAdd={(resource) => !accepted && give[resource] < held[resource] && !get[resource]}
-      onAdd={outgoing ? undefined : (resource) => edit(() => setGive(step(resource, 1)))} onTake={outgoing ? undefined : (resource) => edit(() => setGive(step(resource, -1)))} />
+    <Neighbours people={rivals.map((rival) => ({ id: rival.id, color: rival.color, mood: refused.includes(rival.id) ? 'no' : outgoing && !outgoing.toPlayerIds.includes(rival.id) || accepted && rival.id !== across ? 'dusk' : 'bright', onFace: outgoing || accepted ? undefined : () => setFacing(rival.id), onPick: ready && legalTo(rival.id) && !accepted && !refused.includes(rival.id) ? () => offer(rival.id) : undefined }))} />
+    <Goods label="You give" side="left" values={set ? fill(set.give) : give} held={set ? undefined : held}
+      canAdd={(resource) => give[resource] < held[resource] && !get[resource]}
+      onAdd={set ? undefined : (resource) => edit(() => setGive(step(resource, 1)))} onTake={set ? undefined : (resource) => edit(() => setGive(step(resource, -1)))} />
     <Slab className="between" framed>
       <p className={`deal ${accepted ? 'done' : ''}`} role="status" key={line} onAnimationEnd={accepted ? onClose : undefined}>{line}</p>
-      {swaps.length && !ready && !outgoing && !accepted ? <dl className="rates" aria-label="Harbour rates">
-        <dt>The harbour takes</dt>
-        {RESOURCES.map((resource) => rate(resource) ? <dd key={resource}>{rate(resource)} {RESOURCE_LABEL[resource].toLowerCase()} for 1</dd> : null)}
-      </dl> : null}
+      {swaps.length && !ready && !outgoing && !accepted && !answer ? <p className="quiet">Harbour: {RESOURCES.filter(rate).map((resource) => `${rate(resource)} ${RESOURCE_LABEL[resource].toLowerCase()}`).join(' or ')} for any 1.</p> : null}
     </Slab>
-    <Goods label="You get" tint={seat(across)} values={outgoing ? fill(outgoing.receive) : get}
-      canAdd={(resource) => !accepted && !give[resource]}
-      onAdd={outgoing ? undefined : (resource) => edit(() => setGet(step(resource, 1)))} onTake={outgoing ? undefined : (resource) => edit(() => setGet(step(resource, -1)))} />
+    <Goods label="You get" side="right" tint={seat(across)} values={set ? fill(set.receive) : get}
+      canAdd={(resource) => !give[resource]}
+      onAdd={set ? undefined : (resource) => edit(() => setGet(step(resource, 1)))} onTake={set ? undefined : (resource) => edit(() => setGet(step(resource, -1)))} />
   </Place>
 }
 
@@ -98,8 +96,8 @@ export function TradeResponse({ game, humanId, onAction }: Omit<TradeProps, 'onC
   const yes = reply(true)
   const no = reply(false)
   const fair = game.legalActions.some((action) => action.type === 'counter-trade') && resourceTotal(give) > 0 && resourceTotal(get) > 0 && RESOURCES.every((resource) => give[resource] <= held[resource] && !(give[resource] && get[resource]))
-  const line = countering ? fair ? `${describeResources(give)} for ${describeResources(get)}.` : 'Change either cloth.' : yes ? `${name} gives you ${describeResources(trade.give)} for ${describeResources(trade.receive)}.` : RESOURCES.every((resource) => held[resource] >= (trade.receive[resource] ?? 0)) ? `${name} can’t cover ${describeResources(trade.give)} any more.` : `You don’t have ${describeResources(trade.receive)} to give.`
-  return <Place title={countering ? `Offer ${name} something else` : `${name} wants to trade`} className="trading" acts={countering ? <>
+  const line = countering ? fair ? `${describeResources(give)} for ${describeResources(get)}.` : 'Change either cloth.' : yes ? `${name} gives ${describeResources(trade.give)} for your ${describeResources(trade.receive)}.` : RESOURCES.every((resource) => held[resource] >= (trade.receive[resource] ?? 0)) ? `${name} can’t cover ${describeResources(trade.give)} any more.` : `You don’t have ${describeResources(trade.receive)} to give.`
+  return <Place title={countering ? `Offer ${name} something else` : `${name} wants to trade`} className="trading" bench acts={countering ? <>
     {fair && from ? <Tag onClick={() => onAction({ type: 'counter-trade', trade: { fromPlayerId: humanId, toPlayerId: from.id, give, receive: get } })}>Send to {name}</Tag> : null}
     <Tag onClick={() => setCountering(false)}>Back</Tag>
   </> : <>
@@ -107,11 +105,11 @@ export function TradeResponse({ game, humanId, onAction }: Omit<TradeProps, 'onC
     <Tag onClick={() => setCountering(true)}>Change it</Tag>
     <Tag onClick={() => no && onAction(no)}>No thanks</Tag>
   </>}>
-    <Neighbour color={from?.color} />
-    <Goods label="You give" tint="plain" values={countering ? give : fill(trade.receive)} note={countering ? (resource) => `${held[resource] - give[resource]} left` : (resource) => `you have ${held[resource]}`}
+    {from ? <Neighbours people={[{ id: from.id, color: from.color }]} /> : null}
+    <Goods label="You give" side="left" values={countering ? give : fill(trade.receive)} held={held}
       canAdd={(resource) => give[resource] < held[resource] && !get[resource]} onAdd={countering ? (resource) => setGive(step(resource, 1)) : undefined} onTake={countering ? (resource) => setGive(step(resource, -1)) : undefined} />
-    <Slab className="between" framed title={countering ? undefined : name}><p className="deal" role="status">{line}</p></Slab>
-    <Goods label="You get" tint={from?.color} values={countering ? get : fill(trade.give)}
+    <Slab className="between" framed><p className="deal" role="status">{line}</p></Slab>
+    <Goods label="You get" side="right" tint={from?.color} values={countering ? get : fill(trade.give)}
       canAdd={(resource) => !give[resource]} onAdd={countering ? (resource) => setGet(step(resource, 1)) : undefined} onTake={countering ? (resource) => setGet(step(resource, -1)) : undefined} />
   </Place>
 }

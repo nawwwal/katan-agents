@@ -1,3 +1,4 @@
+import { isCharacter, type CharacterId } from './cast.js'
 import { playerColorForSeat } from './engine.js'
 import { RESOURCES, emptyResources } from './types.js'
 import type { BoardOptions, Controller, GameAction, GameDisplayState, PlayerColor, PlayerView, Resources } from './types.js'
@@ -14,6 +15,7 @@ export type RoomSeat = {
    * carried one still parses; fill it with `seatsWithColor` on the way out.
    */
   color?: PlayerColor
+  character?: CharacterId
 }
 
 export type RoomView = {
@@ -41,6 +43,7 @@ export type ClientRoomMessage =
   | { type: 'hello'; code: string; token: string }
   | { type: 'action'; requestId: string; expectedRevision: number; action: unknown }
   | { type: 'start'; requestId: string }
+  | { type: 'character'; requestId: string; character: CharacterId }
   | { type: 'ping' }
 
 export type ServerRoomMessage =
@@ -61,6 +64,9 @@ export const parseClientRoomMessage = (value: unknown): ClientRoomMessage | unde
   }
   if (value.type === 'start' && exactKeys(value, ['type', 'requestId']) && typeof value.requestId === 'string' && value.requestId.length > 0 && value.requestId.length <= 128) {
     return { type: 'start', requestId: value.requestId }
+  }
+  if (value.type === 'character' && exactKeys(value, ['type', 'requestId', 'character']) && typeof value.requestId === 'string' && value.requestId.length > 0 && value.requestId.length <= 128 && isCharacter(value.character)) {
+    return { type: 'character', requestId: value.requestId, character: value.character }
   }
   if (value.type === 'action' && exactKeys(value, ['type', 'requestId', 'expectedRevision', 'action']) && typeof value.requestId === 'string' && value.requestId.length > 0 && value.requestId.length <= 128 && Number.isSafeInteger(value.expectedRevision) && Number(value.expectedRevision) >= 0) {
     return { type: 'action', requestId: value.requestId, expectedRevision: Number(value.expectedRevision), action: value.action }

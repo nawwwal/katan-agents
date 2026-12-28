@@ -8,7 +8,7 @@ import { uiSound } from './uiSound'
  * trap is unaffected by the exemption.
  */
 const WORLD_LAYERS = '.village, .board-targets'
-const FOCUSABLE = 'button:not(:disabled), select:not(:disabled), input:not(:disabled), [tabindex]:not([tabindex="-1"])'
+const FOCUSABLE = 'button:not(:disabled):not([tabindex="-1"]), select:not(:disabled), input:not(:disabled), [tabindex]:not([tabindex="-1"])'
 
 /**
  * Sibling inerting, a focus trap, Escape and the open/close voicing, shared by
