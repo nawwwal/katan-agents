@@ -1,13 +1,13 @@
 import type { Board, HexTile, Terrain } from '../game/types'
 import { BLOCKS } from './blocks'
 import type { Place } from './blocks/kit'
-import { fbm2, seeded, smooth } from './noise'
+import { fbm2, ridged, seeded, smooth } from './noise'
 
 export { fbm2, noise2, seeded, smooth } from './noise'
 
 export const METRES = 72
 export const SEA = 0
-export const PLATEAU = 21
+export const PLATEAU = 29
 export const RIM = 7
 const APOTHEM = Math.sqrt(3) / 2
 
@@ -87,7 +87,22 @@ export const createLand = (board: Board) => {
   }
 
   const drift = seeded(`${seed}/shore`)() * 60
-  const margin = (x: number, z: number) => 22 + (fbm2(x * 0.013 + 3 + drift, z * 0.013 + 8, 2) - 0.5) * 34 + (fbm2(x * 0.045 + drift, z * 0.045 + 8, 3) - 0.5) * 15
+  const margin = (x: number, z: number) => 22 + (fbm2(x * 0.013 + 3 + drift, z * 0.013 + 8, 2) - 0.5) * 34 + (fbm2(x * 0.045 + drift, z * 0.045 + 8, 3) - 0.5) * 13 + (ridged(x * 0.052 + drift, z * 0.052 + 3, 2) - 0.45) * 13
+
+  const shore = seeded(`${seed}/stacks`)
+  const stacks = Array.from({ length: 9 }, (_, slot) => {
+    const angle = (slot / 9) * Math.PI * 2 + shore() * 0.5
+    const wide = 3.6 + shore() * 4.4
+    const tall = 10 + shore() * 17
+    for (let far = 260; far < 460; far += 3) {
+      const x = Math.cos(angle) * far
+      const z = Math.sin(angle) * far
+      const outside = -nearest(x, z).depth
+      if (outside < 6 || outside < margin(x, z) + 13 + shore() * 4) continue
+      return coveAt(x, z).strength > 0 || outside > 70 ? undefined : { x, z, wide, tall }
+    }
+    return undefined
+  }).filter((stack) => stack !== undefined)
 
   const height = (x: number, z: number) => {
     const { plot, depth } = nearest(x, z)
@@ -106,6 +121,12 @@ export const createLand = (board: Board) => {
       const floor = -7 - Math.min(22, Math.max(0, outside - edge) * 0.14)
       const shelf = floor + 6 * (1 - smooth(edge + 6, edge + 26, outside))
       y = y * (1 - drop) + shelf * drop
+      for (const stack of stacks) {
+        const away = Math.hypot(x - stack.x, z - stack.z)
+        if (away > stack.wide + 9) continue
+        const rough = (fbm2(x * 0.16, z * 0.16, 2) - 0.5) * 3
+        y = Math.max(y, -8 + (stack.tall + 8) * smooth(stack.wide + 2.6 + rough, stack.wide - 1.6 + rough, away) + 3 * smooth(stack.wide + 8, stack.wide, away))
+      }
     }
     return y
   }

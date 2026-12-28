@@ -125,7 +125,7 @@ void main() {
   float beds = texture2D(uNoise, vec2((q.x - q.y * 0.4) * 0.021, vWorld.y * 0.009 + q.y * 0.006)).r * 0.6 + texture2D(uNoise, vec2((q.x + q.y) * 0.07, vWorld.y * 0.028)).g * 0.4;
   vec3 crag = mix(vec3(0.200, 0.205, 0.225), vec3(0.440, 0.430, 0.415), smoothstep(0.32, 0.66, beds));
   crag *= (0.86 + 0.28 * mid.g);
-  float stony = rock * (1.0 - smoothstep(0.80, 0.92, n.y + (mid.r - 0.5) * 0.08) * smoothstep(74.0, 44.0, vWorld.y) * 0.9);
+  float stony = rock * (1.0 - smoothstep(0.80, 0.92, n.y + (mid.r - 0.5) * 0.08) * smoothstep(82.0, 52.0, vWorld.y) * 0.9);
   if (stony > 0.01) crag *= mix(vec3(1.0), wallStuff(2, n, 0.8, 0.15), 0.9);
   crag = mix(crag, turf * 0.92, 1.0 - stony / max(rock, 0.001));
   
@@ -143,16 +143,16 @@ void main() {
   vec3 chalk = vec3(0.800, 0.795, 0.775);
   float cliff = vMore.z * smoothstep(0.32, 0.46, steep + (mid.g - 0.5) * 0.12);
   float fold = texture2D(uNoise, vec2((q.x - q.y) * 0.016, vWorld.y * 0.004)).r;
-  vec3 face = vec3(0.860, 0.852, 0.825) * (0.84 + 0.18 * fold);
+  vec3 face = vec3(0.930, 0.920, 0.890) * (0.86 + 0.18 * fold);
   if (cliff > 0.01) {
     vec3 worn2 = wallStuff(2, n, 0.62, 0.10);
-    face *= mix(vec3(1.0), worn2, 0.62);
+    face *= mix(vec3(1.0), worn2, 0.44);
     float bed2 = vWorld.y + (mid.r - 0.5) * 1.1 + (q.x + q.y) * 0.006;
     float seam = smoothstep(0.90, 0.985, sin(bed2 * 2.35)) * smoothstep(0.42, 0.62, fine.r * 0.4 + mid.b * 0.6);
     face = mix(face, vec3(0.36, 0.36, 0.38), seam * 0.62 * (1.0 - smoothstep(120.0, 700.0, dist) * 0.7));
     float weep = texture2D(uNoise, vec2((q.x - q.y) * 0.05, vWorld.y * 0.006)).g;
     face = mix(face, vec3(0.62, 0.60, 0.50), smoothstep(0.56, 0.78, weep) * 0.40);
-    float moss = smoothstep(16.5, 20.5, vWorld.y + (mid.g - 0.5) * 5.0 + (weep - 0.5) * 6.0);
+    float moss = smoothstep(23.0, 28.5, vWorld.y + (mid.g - 0.5) * 5.0 + (weep - 0.5) * 6.0);
     face = mix(face, turf * 0.86, moss * 0.85);
   }
   face = mix(face, vec3(0.42, 0.47, 0.36), smoothstep(3.4, 0.6, vWorld.y + (mid.g - 0.5) * 1.8) * 0.72);

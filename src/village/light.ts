@@ -66,7 +66,7 @@ export const createAir = () => ({
   uBounceCol: { value: new THREE.Color(0.46, 0.43, 0.32) },
   uFogCol: { value: new THREE.Color(0.52, 0.72, 0.93) },
   uGlowCol: { value: new THREE.Color(0.74, 0.82, 0.92) },
-  uFog: { value: new THREE.Vector4(0.00088, 0.0030, 0.00014, 0) },
+  uFog: { value: new THREE.Vector4(0.00058, 0.0030, 0.00009, 0) },
   uNoise: { value: buildNoise() },
   uWind: { value: new THREE.Vector3(0.86, 0.5, 1) },
   uCloud: { value: 0.66 },

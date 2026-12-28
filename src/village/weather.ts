@@ -91,8 +91,8 @@ void main() {
   vec3 sky = mix(uFogCol, vec3(0.22, 0.46, 0.84), smoothstep(0.03, 0.55, r.y));
   float sunny = mix(1.0, cloudShade(vWorld), 0.8);
   float ragged = off + (b.r - 0.5) * 34.0 + (a.r - 0.5) * 10.0;
-  vec3 body = mix(vec3(0.030, 0.165, 0.330), vec3(0.036, 0.300, 0.440), exp(-max(ragged - 34.0, 0.0) * 0.022));
-  body = mix(body, vec3(0.130, 0.520, 0.540), exp(-max(ragged, 0.0) * 0.050));
+  vec3 body = mix(vec3(0.012, 0.115, 0.290), vec3(0.020, 0.250, 0.420), exp(-max(ragged - 34.0, 0.0) * 0.022));
+  body = mix(body, vec3(0.085, 0.480, 0.520), exp(-max(ragged, 0.0) * 0.050));
   body *= 0.70 + 0.42 * sunny;
   body *= 0.90 + 0.12 * b.r + 0.10 * wide2.r;
   float shadow = castShadow(vWorld, vec3(0.0, 1.0, 0.0));
@@ -105,12 +105,12 @@ void main() {
   float crest = pow(0.5 + 0.5 * sin(beat * 6.28318), 9.0);
   float lace = smoothstep(0.40, 0.60, k.r * 0.5 + a.g * 0.5 + 0.06);
   float foam = crest * lace * exp(-off * 0.085) * 0.85;
-  foam += smoothstep(4.6, 1.2, off + (a.r - 0.5) * 7.0) * (0.55 + 0.45 * lace);
+  foam += smoothstep(7.5, 1.6, off + (a.r - 0.5) * 9.0) * (0.55 + 0.45 * lace);
   float caps = smoothstep(0.66, 0.74, a.r * 0.55 + k.g * 0.45) * smoothstep(0.55, 0.75, b.b) * near * 0.2;
   foam = clamp(foam + caps, 0.0, 1.0);
   c = mix(c, vec3(0.94, 0.97, 0.98) * (0.72 + 0.34 * sunny * shadow), foam);
   c = mix(c, vec3(0.42, 0.45, 0.48) * (0.8 + 0.2 * shadow), uClay);
-  float haze = smoothstep(900.0, 4200.0, vFar);
+  float haze = smoothstep(1500.0, 7000.0, vFar);
   c = mix(c, airGlow(-v), haze * 0.9);
   gl_FragColor = finish(c);
 }`

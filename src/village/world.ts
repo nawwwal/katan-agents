@@ -47,8 +47,8 @@ export type Tier = { name: string; step: number; shadow: number; ratio: number; 
 const tierFor = (): Tier => {
   const touch = matchMedia('(pointer: coarse)').matches
   return touch
-    ? { name: 'phone', step: 4, shadow: 1024, ratio: 1.5, antialias: true }
-    : { name: 'desk', step: 2.6, shadow: 2048, ratio: 2, antialias: true }
+    ? { name: 'phone', step: 3.2, shadow: 1024, ratio: 1.5, antialias: true }
+    : { name: 'desk', step: 2.05, shadow: 2048, ratio: 2, antialias: true }
 }
 
 type Terrain = { land: Land; group: THREE.Group; heightAt: (x: number, z: number) => number; dispose: () => void }
