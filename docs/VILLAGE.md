@@ -1,6 +1,6 @@
 # The village
 
-The board is a chalk island in a present-day English summer. It is one world at one scale: the same houses, lanes and fields are there whether you look at the whole island or stand in a lane. One hex is 72 metres across its long side, and the plateau stands 29 metres above the sea.
+The board is a chalk island in a present-day English summer. It is one world at one scale: the same houses, lanes and fields are there whether you look at the whole island or stand in a lane. One hex is 72 metres across its long side, and the plateau stands 38 metres above the sea.
 
 ## How it is put together
 
@@ -38,7 +38,9 @@ These are the choices that shaped the look, with what was turned down.
 | --- | --- | --- |
 | A block owns its own ground, trees and props | One terrain function with a branch for each kind | Adding a field would mean editing every branch |
 | Chalk numerals cut in the turf | Coins, posts, floating labels | They read from the air and belong on a chalk hill |
-| Chalk dots under a number for the odds | Red 6 and 8, bigger numerals, an underline | Quiet, works without colour, and tells every number apart, not only two |
+| No odds marks in the turf; the gate boards keep theirs | Chalk dots under every number | From the air they were noise beside the number, and the concepts leave them out |
+| The sea bends down behind the island until the horizon sits just above it | A true flat sea | With a true sea the horizon is far off the top of the screen whenever the numbers are readable |
+| Gorse and may on lanes nobody owns | Bare lanes | The hexes need drawing before anyone builds, and an owned lane is told by its solid flower hedge |
 | Family colour on doors, shutters, some walls and the flowers | Coloured roofs, banners, whole villages in one colour | The owner shows from the air and the street still looks lived in |
 | Stronger colour from the air, softer up close | One strength everywhere | Each distance needs a different amount |
 | Flowering hedges on stone walls for owned roads | Painted roads, fences | A lane you would like to walk down |

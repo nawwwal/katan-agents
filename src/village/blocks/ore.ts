@@ -6,8 +6,8 @@ export const ore: Block = {
   shape: ({ x, z, u, v, depth, sx, sz }, variant) => {
     const bend = (fbm2(x * 0.05 + sx, z * 0.05 + sz, 2) - 0.5) * 0.14
     const low = Math.max(0, crags(u + bend, v - bend, sx, sz, variant === 1 ? 0.62 : 0.54, 0, variant === 1 ? 0.7 : 0.2))
-    const lean = Math.hypot((u - 0.03 + bend) * 1.0, (v + 0.40 - bend) * 0.9)
-    const spine = Math.max(0, 1 - lean / 0.36 + (ridged(x * 0.045 + sx, z * 0.045 + sz, 3) - 0.5) * 0.42)
+    const lean = Math.hypot((u - 0.03 + bend) * 1.0, (v + 0.44 - bend) * 0.9)
+    const spine = Math.max(0, 1 - lean / 0.33 + (ridged(x * 0.045 + sx, z * 0.045 + sz, 3) - 0.5) * 0.42)
     const rock = Math.max(low * 0.62, spine)
     const body = smooth(0, 0.14, rock)
     const rise = low * 21 + Math.pow(spine, 1.2) * 34 + (ridged(x * 0.08 + sx, z * 0.08 + sz, 3) - 0.5) * 7 * body

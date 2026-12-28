@@ -6,7 +6,7 @@ import { lanePoint, seeded, vertexPoint, type Land } from './land'
 
 export const INK_SPAN = 800
 
-export const numeralSpot = (terrain: string, z: number) => ({ u: 0, v: terrain === 'ore' ? 0.26 : terrain === 'brick' ? -0.02 : 0.05, height: 42 - z * 0.034 - (terrain === 'ore' ? 4 : 0) })
+export const numeralSpot = (terrain: string, z: number, below = false) => ({ u: below ? 0.20 : 0, v: (below ? -0.08 : 0) + (terrain === 'ore' ? 0.20 : terrain === 'brick' ? -0.02 : 0.05), height: 42 - z * 0.034 - (terrain === 'ore' ? 4 : 0) })
 
 export type Ink = ReturnType<typeof createInk>
 
@@ -123,7 +123,7 @@ export const createInk = (size: number) => {
       row.forEach((plot, index) => { const letter = word[index]; if (LETTERS[letter]) cut(written.get(letter)!, LETTERS[letter].wide, plot.x, plot.z + 4, 66) })
     } else for (const plot of land.plots) {
       if (!plot.tile.number) continue
-      const spot = numeralSpot(plot.terrain, plot.z)
+      const spot = numeralSpot(plot.terrain, plot.z, Object.keys(game.buildings).some((id) => { const at = vertexPoint(land.board, id); return Math.abs(at.x - plot.x) < 8 && Math.abs(at.z - plot.z - 72) < 8 }))
       cut(outlines.get(plot.tile.number)!, NUMERALS[plot.tile.number].wide, plot.x + spot.u * 72, plot.z + spot.v * 72, spot.height, Math.atan2(plot.x, 820 - plot.z))
     }
     texture.needsUpdate = true

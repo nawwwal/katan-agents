@@ -24,7 +24,7 @@ void main() {
     float k = float(row);
     vec2 p = vec2(turn * mix(5.2, 8.6, k) + k * 3.7 + uTime * 0.0006, 0.0);
     float bank = texture2D(uNoise, vec2(p.x * 0.047, 0.31 + k * 0.4)).r;
-    float tall = smoothstep(0.38, 0.60, bank) * mix(0.052, 0.026, k);
+    float tall = smoothstep(0.34, 0.54, bank) * mix(0.066, 0.030, k);
     vec2 s1 = vec2(turn, h * 1.15) * mix(3.1, 5.6, k);
     float puff = texture2D(uNoise, s1 + k).r * 0.62 + texture2D(uNoise, s1 * 2.7 + 0.3).g * 0.38;
     float puffed = texture2D(uNoise, s1 + k + vec2(-0.022, 0.030)).r * 0.62 + texture2D(uNoise, s1 * 2.7 + 0.3 + vec2(-0.03, 0.04)).g * 0.38;
