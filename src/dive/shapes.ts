@@ -1,6 +1,6 @@
 import { LANE, unproject, type Vec } from './space'
 
-export type Mesh = { points: Float32Array; order: Uint32Array }
+export type Mesh = { points: Float32Array; order: Uint32Array; source?: Float32Array }
 
 export const LANDING: Vec = [0, 1.3, 0]
 

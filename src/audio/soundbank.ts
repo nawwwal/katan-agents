@@ -1,5 +1,6 @@
 import { CUES, type CueId } from './cues'
-import { RATE, impulse } from './synth'
+import { record } from './studio'
+import { RATE } from './synth'
 
 export type SoundBus = 'sfx' | 'ambience' | 'music'
 
@@ -138,11 +139,12 @@ export class SoundBank {
     ambience.connect(master)
     const reverb = context.createConvolver()
     reverb.normalize = false
-    const [left, right] = impulse(context.sampleRate)
-    const response = context.createBuffer(2, left.length, context.sampleRate)
-    response.copyToChannel(left, 0)
-    response.copyToChannel(right, 1)
-    reverb.buffer = response
+    void record({ kind: 'impulse', rate: context.sampleRate }).then(([left, right]) => {
+      const response = context.createBuffer(2, left.length, context.sampleRate)
+      response.copyToChannel(left, 0)
+      response.copyToChannel(right, 1)
+      reverb.buffer = response
+    })
     reverb.connect(master)
     this.master = master
     this.nodes = { context, ambience, reverb }

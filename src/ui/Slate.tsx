@@ -19,7 +19,7 @@ export function Pennant({ color, children, off = false }: { color: PlayerColor; 
 
 export function Rope({ children, ...rest }: React.ComponentProps<'ul'>) {
   return <div className="strung">
-    <i className="prop rope" data-prop="cord" /><i className="prop mast left" data-prop="rail" /><i className="prop mast right" data-prop="rail" />
+    <svg className="line" viewBox="0 0 600 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 5Q300 53 600 29" /><path d="M0 2Q300 50 600 26" /><path d="M0 2Q300 50 600 26" /></svg>
     <ul className="pennants" {...rest}>{children}</ul>
   </div>
 }

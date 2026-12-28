@@ -5,6 +5,7 @@ import { chooseSimulationAction } from './game/simulationPolicy'
 import { toDisplayState } from './game/room'
 import { defaultBoardOptions, type BoardOptions, type GameAction } from './game/types'
 import { useGame } from './game/useGame'
+import { Arrival } from './drive/Arrival'
 import { Painted } from './painted/Painted'
 import type { PlacementMode } from './painted/pieces'
 import { table } from './painted/table'
@@ -228,8 +229,8 @@ export default function App() {
   const [placementMode, setPlacementMode] = useState<PlacementMode>(null)
   const [pendingAction, setPendingAction] = useState<GameAction>()
   const opening = useMemo(titleGame, [])
-  const onTitle = !game && !previewState && stage !== 'create' && !(stage === 'lobby' && room?.boardSeed === boardSeed)
-  const displayedGame = game ?? previewState?.game ?? (onTitle ? opening : previewGame)
+  const unknown = !['title', 'join', 'create'].includes(stage) && !(stage === 'lobby' && room?.boardSeed === boardSeed)
+  const displayedGame = game ?? previewState?.game ?? (unknown ? opening : previewGame)
   const actorId = game ? currentActorId(game) : undefined
   const viewerMustAct = Boolean(game && actorId === viewerPlayerId && game.phase !== 'game-over')
   // Two different questions. `yourMove` is "the board is yours to act on", which
@@ -426,13 +427,12 @@ export default function App() {
       onShuffleBoard={() => setBoardSeed(freshBoardSeed())}
       onBoardSeed={setBoardSeed}
       onBoardOptions={setBoardOptions}
-      onChoose={setStage}
       onCreate={create}
-      onJoin={join}
       onBack={returnToTitle}
       onStart={startMatch}
       onEnter={() => setStage('match')}
       onRematch={startMatch}
     />
+    <Arrival stage={stage === 'title' || stage === 'join' ? stage : 'away'} busy={busy} error={error} initialRoomCode={initialRoomCode} onChoose={setStage} onJoin={join} onBack={returnToTitle} />
   </main>
 }

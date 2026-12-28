@@ -1,0 +1,90 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Live capture</title>
+<script>
+  const wanted = new URLSearchParams(location.search)
+  if (wanted.has('mute')) { delete window.AudioContext; delete window.webkitAudioContext }
+  const ask = window.requestAnimationFrame.bind(window)
+  const sheet = document.createElement('canvas')
+  const pen = sheet.getContext('2d', { alpha: false })
+  const beats = []
+  const context = HTMLCanvasElement.prototype.getContext
+  HTMLCanvasElement.prototype.getContext = function (kind, wants) { return context.call(this, kind, kind === 'webgl2' ? { ...wants, preserveDrawingBuffer: true } : wants) }
+  let recorder, last = 0
+  const chunks = []
+  const paste = (now) => {
+    if (!recorder || recorder.state !== 'recording' || now === last) return
+    beats.push(now - last)
+    last = now
+    pen.fillStyle = '#ef6a58'
+    pen.fillRect(0, 0, sheet.width, sheet.height)
+    for (const canvas of [document.querySelector('.painted-stage canvas'), document.querySelector('.drive canvas')]) if (canvas?.width && getComputedStyle(canvas).visibility !== 'hidden') pen.drawImage(canvas, 0, 0, sheet.width, sheet.height)
+  }
+  window.requestAnimationFrame = (work) => ask((now) => { work(now); if (document.querySelector('.drive canvas')) paste(now) })
+  window.record = () => {
+    sheet.width = 1440
+    sheet.height = Math.round(1440 * innerHeight / innerWidth / 2) * 2
+    recorder = new MediaRecorder(sheet.captureStream(60), { mimeType: 'video/webm;codecs=vp9', videoBitsPerSecond: 40_000_000 })
+    recorder.ondataavailable = (event) => chunks.push(event.data)
+    recorder.start()
+    const idle = (now) => { if (!document.querySelector('.drive canvas')) paste(now); if (recorder.state === 'recording') ask(idle) }
+    ask(idle)
+  }
+  window.finish = async (name) => {
+    const done = new Promise((resolve) => { recorder.onstop = resolve })
+    recorder.stop()
+    await done
+    await fetch(`http://localhost:8799/${name}`, { method: 'POST', body: new Blob(chunks) })
+    return { frames: beats.length, late: beats.slice(1).filter((beat) => beat > 20).length }
+  }
+  const wait = () => { if (document.querySelector('.drive canvas')) window.record(); else ask(wait) }
+  const nap = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+  const poke = (node, kind) => node.dispatchEvent(new PointerEvent(kind, { pointerType: 'mouse', bubbles: kind !== 'pointerenter' && kind !== 'pointerleave' }))
+  const visit = async (name) => {
+    while (!performance.getEntriesByName('drive-shown').length) await nap(20)
+    window.record()
+    await nap(4600)
+    const [upper, lower] = document.querySelectorAll('.sign')
+    poke(lower, 'pointerenter')
+    await nap(700)
+    poke(lower, 'pointerleave')
+    poke(upper, 'pointerenter')
+    await nap(900)
+    poke(upper, 'pointerdown')
+    await nap(110)
+    poke(upper, 'pointerup')
+    upper.click()
+    await nap(2600)
+    document.title = JSON.stringify([await window.finish(name), innerWidth, innerHeight])
+  }
+  const clock = async () => {
+    const long = []
+    new PerformanceObserver((list) => list.getEntries().forEach((entry) => long.push([Math.round(entry.startTime), Math.round(entry.duration), Math.round(entry.renderStart), Math.round(entry.styleAndLayoutStart), entry.scripts.map((script) => `${script.sourceFunctionName}@${script.sourceURL.split('/').pop()}:${Math.round(script.duration)}`).join(' ')]))).observe({ type: 'long-animation-frame', buffered: true })
+    while (!performance.getEntriesByName('drive-shown').length) await nap(20)
+    const shown = performance.now()
+    const gaps = []
+    let before = 0
+    let running = true
+    const tick = (now) => { if (before) gaps.push([now - shown, now - before]); before = now; if (running) ask(tick) }
+    ask(tick)
+    await nap(3300)
+    if (wanted.has('field')) { const form = document.createElement('form'); form.innerHTML = '<label>Your name<input></label><button>Go</button>'; form.style = 'position:fixed;left:0;top:0;z-index:9'; document.body.append(form); form.querySelector('input').focus() }
+    await nap(1300)
+    const pressed = performance.now() - shown
+    const [upper] = document.querySelectorAll('.sign')
+    poke(upper, 'pointerdown')
+    await nap(90)
+    poke(upper, 'pointerup')
+    upper.click()
+    await nap(1900)
+    running = false
+    const spread = (from, to) => { const part = gaps.filter(([at]) => at >= from && at < to).map(([, gap]) => gap).sort((a, b) => a - b); return { frames: part.length, median: part[part.length >> 1], p95: part[Math.floor(part.length * 0.95)], worst: part.at(-1) } }
+    const canvas = document.querySelector('.painted-stage canvas')
+    await fetch('http://localhost:8799/' + wanted.get('clock') + '.json', { method: 'POST', body: JSON.stringify({ window: [innerWidth, innerHeight, devicePixelRatio], shown, arrive: spread(0, 3200), quiet: spread(3200, pressed), leave: spread(pressed, pressed + 1400), late: gaps.filter(([, gap]) => gap > 20).map((pair) => pair.map(Math.round)), long, canvas: [canvas.width, canvas.height] }, null, 1) })
+    document.title = 'clocked'
+  }
+  if (wanted.has('clock')) void clock()
+  else if (wanted.has('visit')) void visit(wanted.get('visit'))
+  else if (location.search) ask(wait)
+  fetch('/').then((reply) => reply.text()).then((page) => { history.replaceState({}, '', '/'); document.open(); document.write(page); document.close() })
+</script>

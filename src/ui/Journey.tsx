@@ -4,7 +4,8 @@ import { visibleScore } from '../game/room'
 import type { BoardConstraint, BoardOptions, DesertPlacement, GameDisplayState, HarborLayout, PlayerColor } from '../game/types'
 import type { RoomView } from '../game/room'
 import type { RoomConnectionState } from '../game/useGame'
-import { Pennant, Rope, Slab, Still, Tag, Tailboard } from './Slate'
+import { Scene } from './Scene'
+import { Pennant, Rope, Slab, Tag, Tailboard } from './Slate'
 
 export type JourneyStage = 'title' | 'create' | 'join' | 'reconnecting' | 'lobby' | 'introduction' | 'match' | 'summary'
 
@@ -26,9 +27,7 @@ type JourneyProps = {
   onShuffleBoard: () => void
   onBoardSeed: (seed: number) => void
   onBoardOptions: (options: BoardOptions) => void
-  onChoose: (stage: 'create' | 'join') => void
   onCreate: (name: string, seatsTotal: 3 | 4) => Promise<boolean>
-  onJoin: (code: string, name: string) => Promise<boolean>
   onBack: () => void
   onStart: () => void
   onEnter: () => void
@@ -67,20 +66,13 @@ function Choice<T extends string | number | boolean>({ label, options, value, on
   </div>
 }
 
-function Scene({ name, title, children }: { name: string; title: string; children: React.ReactNode }) {
-  return <section key={name} ref={(node) => { if (node && !node.contains(document.activeElement)) node.focus({ preventScroll: true }) }} className={`journey ${name}`} aria-label={title} tabIndex={-1}>
-    <h1 className="sr-only">{title}</h1>{children}
-  </section>
-}
-
 export function Journey(props: JourneyProps) {
-  const { stage, room, game, viewerPlayerId, busy, connectionState, error, initialRoomCode = '', boardSeed, boardOptions, boardRelaxed, onShuffleBoard, onBoardSeed, onBoardOptions, onChoose, onCreate, onJoin, onBack, onStart, onEnter, onRematch } = props
+  const { stage, room, game, viewerPlayerId, busy, connectionState, error, initialRoomCode = '', boardSeed, boardOptions, boardRelaxed, onShuffleBoard, onBoardSeed, onBoardOptions, onCreate, onBack, onStart, onEnter, onRematch } = props
   const [name, setName] = useState('')
-  const [roomCode, setRoomCode] = useState(initialRoomCode)
   const [seatsTotal, setSeatsTotal] = useState<3 | 4>(3)
   const [copied, setCopied] = useState<'code' | 'link' | 'agent'>()
   const [seedDraft, setSeedDraft] = useState<string>()
-  if (stage === 'match') return null
+  if (stage === 'match' || stage === 'title' || stage === 'join') return null
   const trouble = error ? <p className="trouble" role="alert">{error}</p> : null
 
   if (stage === 'summary' && game) {
@@ -115,25 +107,12 @@ export function Journey(props: JourneyProps) {
     </Scene>
   }
 
-  if (stage === 'title') return <Scene name="title" title="Katan">
-    <Tailboard acts={<>
-      <Tag cords={2} className="big" onClick={() => onChoose('create')}>New game</Tag>
-      <Tag cords={2} className="big" onClick={() => onChoose('join')}>Join a game</Tag>
-    </>}>
-      <div className="load" aria-hidden="true">{(['grain', 'wool', 'lumber'] as const).map((resource) => <i key={resource} className="prop" data-prop="good" data-good={resource} data-count={3} />)}</div>
-      <Slab><p>One island for three or four. Bring friends, or your own Claude or Codex.</p></Slab>
-      <Still name="pail" />
-    </Tailboard>
-  </Scene>
-
-  if (stage === 'create' || stage === 'join') {
-    const creating = stage === 'create'
-    const valid = Boolean(name.trim()) && (creating || roomCode.trim().length === 6)
+  if (stage === 'create') {
+    const valid = Boolean(name.trim())
     const submit = async (event: React.FormEvent) => {
       event.preventDefault()
       if (!valid || busy) return
-      if (creating) await onCreate(name, seatsTotal)
-      else await onJoin(roomCode, name)
+      await onCreate(name, seatsTotal)
     }
     const commitSeed = (value: string) => {
       const digits = value.replace(/\D/g, '').slice(0, 10)
@@ -142,34 +121,31 @@ export function Journey(props: JourneyProps) {
       if (digits && Number.isSafeInteger(parsed) && parsed <= 0xff_ff_ff_ff) onBoardSeed(parsed)
     }
     const option = <K extends keyof BoardOptions>(key: K) => (value: BoardOptions[K]) => onBoardOptions({ ...boardOptions, [key]: value })
-    return <Scene name={stage} title={creating ? 'New game' : 'Join a game'}>
+    return <Scene name="create" title="New game">
       <form onSubmit={submit}>
         <Tailboard acts={<>
-          <Tag type="submit" aria-disabled={!valid || busy}>{busy ? 'One moment' : creating ? 'Open the room' : 'Join the room'}</Tag>
-          {creating ? <Tag onClick={onShuffleBoard}>Shuffle the island</Tag> : null}
+          <Tag type="submit" aria-disabled={!valid || busy}>{busy ? 'One moment' : 'Open the room'}</Tag>
+          <Tag onClick={onShuffleBoard}>Shuffle the island</Tag>
           <Tag onClick={onBack}>Back</Tag>
         </>}>
-          <Still name="coil" />
           <Slab framed>
             <div className="chalk-form">
               <div>
                 <label className="write"><span>Your name</span><input data-bwignore data-1p-ignore data-lpignore="true" autoFocus={matchMedia('(pointer: fine)').matches} value={name} maxLength={22} autoComplete="nickname" spellCheck={false} onChange={(event) => setName(event.target.value)} /></label>
-                {creating
-                  ? <Choice label="Players" options={[[3, '3'], [4, '4']]} value={seatsTotal} onPick={(value) => setSeatsTotal(value as 3 | 4)} />
-                  : <label className="write code"><span>Room code</span><input data-bwignore data-1p-ignore data-lpignore="true" value={roomCode} maxLength={6} autoCapitalize="characters" autoComplete="off" spellCheck={false} placeholder="ABC234" onChange={(event) => setRoomCode(event.target.value.toUpperCase().replace(/[^A-Z2-9]/g, ''))} /></label>}
+                <Choice label="Players" options={[[3, '3'], [4, '4']]} value={seatsTotal} onPick={(value) => setSeatsTotal(value as 3 | 4)} />
               </div>
-              {creating ? <div>
+              <div>
                 <label className="write small"><span>Island</span><input data-bwignore data-1p-ignore data-lpignore="true" inputMode="numeric" autoComplete="off" spellCheck={false} aria-label="Island number" value={seedDraft ?? String(boardSeed)} onChange={(event) => commitSeed(event.target.value)} onBlur={() => setSeedDraft(undefined)} /></label>
                 <Choice label="Desert" options={DESERTS} value={boardOptions.desert} onPick={option('desert')} />
+              </div>
+              <div>
                 <Choice label="Harbours" options={HARBOURS} value={boardOptions.harbors} onPick={option('harbors')} />
                 <Choice label="Numbers" options={EVENNESS} value={boardOptions.balancedPips} onPick={option('balancedPips')} />
-              </div> : null}
+              </div>
             </div>
-            {boardRelaxed.includes('balancedPips') && creating ? <p role="status">This island can’t be made even. Shuffle for another.</p> : null}
-            {creating ? null : <p>Six letters and numbers. Never O, I, 0 or 1. Only you see your hand.</p>}
+            {boardRelaxed.includes('balancedPips') ? <p role="status">This island can’t be made even. Shuffle for another.</p> : null}
             {trouble}
           </Slab>
-          <Still name="pail" />
         </Tailboard>
       </form>
     </Scene>
@@ -191,18 +167,16 @@ export function Journey(props: JourneyProps) {
         <Tag onClick={() => copy('agent', invite)} title="Paste into Claude, Codex, Cursor or any agent that speaks MCP">{copied === 'agent' ? 'Copied' : 'Copy for an agent'}</Tag>
         <Tag onClick={onBack}>Leave</Tag>
       </>}>
-        <Rope aria-label="Seats">{Array.from({ length: room.seatsTotal }, (_, index) => {
-          const seat = room.seats[index]
-          return <li key={index}><Pennant color={COLORS[index]} off={!seat}>{seat ? <>{seat.name}<small>{[seat.id === room.viewerPlayerId ? 'you' : seat.controller === 'agent' ? 'agent' : '', seat.isHost ? 'host' : ''].filter(Boolean).join(', ')}</small></> : 'Open'}</Pennant></li>
-        })}</Rope>
-        <Still name="churn" />
         <Slab className="coded" framed>
           <button type="button" className="code" onClick={() => copy('code', room.code)} aria-label={`Room code ${room.code}. Copy it`}><strong data-testid="room-code">{room.code}</strong></button>
           <p role="status">{copied === 'code' ? 'Code copied.' : connectionState !== 'connected' ? `${CONNECTION[connectionState]}.` : open ? `${open} seat${open === 1 ? '' : 's'} open. Send the link, or the agent invite.` : room.isHost ? 'Everyone is here.' : 'Everyone is here. The host starts the game.'}</p>
           {room.boardSeed === undefined ? null : <p className="quiet">Island {room.boardSeed}</p>}
           {trouble}
         </Slab>
-        <Still name="lamp" />
+        <Rope aria-label="Seats">{Array.from({ length: room.seatsTotal }, (_, index) => {
+          const seat = room.seats[index]
+          return <li key={index}><Pennant color={COLORS[index]} off={!seat}>{seat ? <>{seat.name}<small>{[seat.id === room.viewerPlayerId ? 'you' : seat.controller === 'agent' ? 'agent' : '', seat.isHost ? 'host' : ''].filter(Boolean).join(', ')}</small></> : 'Open'}</Pennant></li>
+        })}</Rope>
       </Tailboard>
     </Scene>
   }

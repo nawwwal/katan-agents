@@ -7,18 +7,33 @@
     <meta name="description" content="A hex island strategy game set in a village you can walk into, for friends and their agents." />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <title>Katan</title>
-    <link rel="preload" href="/paint/island.webp" as="image" type="image/webp" fetchpriority="high" />
+    <link rel="preload" href="/paint/drive/far.webp" as="image" type="image/webp" fetchpriority="high" />
+    <link rel="preload" href="/paint/drive/pieces.webp" as="fetch" crossorigin />
     <link rel="preload" href="/assets/ui/fonts/besley-latin.woff2" as="font" type="font/woff2" crossorigin />
     <style>
       body { background: #ef6a58; }
-      #veil { position: fixed; inset: 0; z-index: 90; background: url("/paint/island.webp") 50% 100% / cover no-repeat; transition: opacity 260ms linear; }
+      #veil { position: fixed; inset: 0; z-index: 90; overflow: hidden; background: #ef6a58; transition: opacity 160ms linear; }
+      #veil img { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; }
       #veil span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
       #veil.lifted { opacity: 0; pointer-events: none; }
     </style>
   </head>
   <body>
     <div id="root"></div>
-    <div id="veil" role="status"><span>Katan is loading</span></div>
+    <div id="veil" role="status"><img alt="" /><span>Katan is loading</span></div>
+    <script>
+      (() => {
+        const ratio = innerWidth / innerHeight, wide = ratio >= 1.5
+        const w = wide ? 1536 : Math.max(1050, 1024 * ratio), h = w / ratio
+        const x = 1536 - w, y = wide ? Math.min(44, 1024 - h) : Math.min(0, (1024 - h) * 0.42), size = innerWidth / w
+        const still = matchMedia('(prefers-reduced-motion: reduce)').matches
+        const picture = document.querySelector('#veil img')
+        const [left, top, across] = still ? [0, 0, 1536] : [-93.333, -93.333, 1714.667]
+        picture.style.width = `${across * size}px`
+        picture.style.transform = still ? `translate(${-x * size}px, ${-y * size}px)` : `translate(${(768 - x) * size}px, ${(690 - y) * size}px) rotate(0.034rad) scale(.965) translate(${(left - 768 + 1.886) * size}px, ${(top - 690 - 17.66) * size}px)`
+        picture.src = still ? '/paint/drive/still.webp' : '/paint/drive/far.webp'
+      })()
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

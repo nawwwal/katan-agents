@@ -1,4 +1,5 @@
 import { CALLS, LOOPS } from './air'
+import { record } from './studio'
 import { soundBank, type Output } from './soundbank'
 import { RATE, type Stereo } from './synth'
 
@@ -12,6 +13,7 @@ type Live = {
   master: GainNode
   strips: Map<Layer, Strip>
   calls: Map<string, AudioBuffer>
+  asked: Set<string>
   due: Record<Call, number>
   timer: ReturnType<typeof setInterval> | undefined
   unwatch: () => void
@@ -75,10 +77,13 @@ const toBuffer = (context: BaseAudioContext, [left, right]: Stereo, rate: number
   return buffer
 }
 
-const addStrip = (scene: Live, layer: Layer) => {
+const addStrip = async (scene: Live, layer: Layer) => {
+  scene.asked.add(layer)
+  const loop = await record({ kind: 'loop', name: layer })
+  if (live !== scene) return
   const { context } = scene.output
   const source = context.createBufferSource()
-  source.buffer = toBuffer(context, LOOPS[layer](), RATE)
+  source.buffer = toBuffer(context, loop, RATE)
   source.loop = true
   const tone = context.createBiquadFilter()
   tone.type = 'lowpass'
@@ -89,14 +94,15 @@ const addStrip = (scene: Live, layer: Layer) => {
   scene.strips.set(layer, { source, tone, gain })
 }
 
-const sing = (scene: Live, call: Call, strength: number) => {
+const sing = (scene: Live, call: Call, strength: number, variant = Math.floor(Math.random() * CALLS[call].length)) => {
   const { context, reverb } = scene.output
-  const variant = Math.floor(Math.random() * CALLS[call].length)
   const key = `${call}${variant}`
-  let buffer = scene.calls.get(key)
+  const buffer = scene.calls.get(key)
   if (!buffer) {
-    buffer = toBuffer(context, CALLS[call][variant](), RATE)
-    scene.calls.set(key, buffer)
+    if (scene.asked.has(key)) return
+    scene.asked.add(key)
+    void record({ kind: 'call', name: call, variant }).then((sound) => { scene.calls.set(key, toBuffer(context, sound, RATE)); if (live === scene && scene.timer !== undefined) sing(scene, call, strength, variant) })
+    return
   }
   const source = context.createBufferSource()
   source.buffer = buffer
@@ -122,8 +128,8 @@ const tick = () => {
   if (!scene) return
   const { context } = scene.output
   const now = context.currentTime
-  const missing = (Object.keys(LOOPS) as Layer[]).find((layer) => !scene.strips.has(layer))
-  if (missing) addStrip(scene, missing)
+  const missing = (Object.keys(LOOPS) as Layer[]).find((layer) => !scene.asked.has(layer))
+  if (missing) void addStrip(scene, missing)
   const mix = scapeMix(scape)
   const hush = now < quietUntil ? 0.35 : 1
   scene.master.gain.setTargetAtTime(hush, now, 0.6)
@@ -170,7 +176,7 @@ export const startScape = () => {
     document.addEventListener('visibilitychange', visibility)
     const now = context.currentTime
     live = {
-      output, master, strips: new Map(), calls: new Map(), timer: undefined,
+      output, master, strips: new Map(), calls: new Map(), asked: new Set(), timer: undefined,
       due: { blackbird: now + 2, lark: now + 5, gull: now + 4, bell: now + 9 },
       unwatch: () => document.removeEventListener('visibilitychange', visibility),
     }

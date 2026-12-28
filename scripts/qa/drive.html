@@ -1,0 +1,18 @@
+<!doctype html><meta charset="utf-8"><title>Drive check</title><body style="margin:0;background:#222"><canvas id="c" style="width:900px;height:600px"></canvas>
+<script type="module">
+import { createDrive } from '/src/drive/engine.ts'
+import * as shot from '/src/drive/shot.ts'
+import { crop } from '/src/drive/frame.ts'
+const canvas = document.getElementById('c')
+const drive = createDrive(canvas)
+drive.size(1536, 1024)
+const save = async (name, look, type = 'image/jpeg') => {
+  drive.show(look)
+  const blob = await new Promise((done) => canvas.toBlob(done, type, 0.93))
+  await fetch('http://localhost:8799/' + name, { method: 'POST', body: blob })
+  return name
+}
+const reel = async (from, to, fps, tag, w = 1440, h = 900) => { drive.size(w, h); let n = 0; for (let t = from; t <= to + 1e-6; t += 1 / fps, n += 1) await save(`${tag}${String(n).padStart(4, '0')}.jpg`, t <= shot.ARRIVE + 0.5 ? shot.arriveAt(t, crop(w, h)) : shot.leaveAt(t - shot.ARRIVE - 0.5, { ...shot.settled(crop(w, h)), live: 1, clock: t })); return n }
+Object.assign(window, { drive, shot, crop, save, reel })
+drive.ready.then(() => { document.title = 'ready' }, (e) => { document.title = 'failed ' + e.message; window.fail = e.message })
+</script>

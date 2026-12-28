@@ -5,6 +5,7 @@ import { fitFrame, HIGH, WIDE, type Fit, type Point } from './frame'
 import { goalsOf, islandPieces, type Goal, type Piece, type PlacementMode } from './pieces'
 import { table } from './table'
 import { truckPieces } from './truck'
+import { drive } from '../drive/store'
 import { voyage } from './voyage'
 
 export type StageProps = {
@@ -173,7 +174,7 @@ export const createStage = (host: HTMLElement) => {
     pen.imageSmoothingQuality = 'high'
     pen.setTransform(fit.scale * ratio, 0, 0, fit.scale * ratio, fit.left * ratio, fit.top * ratio)
     paint(pen, pieces.filter((piece) => piece.kind !== 'field'))
-    if (art('island')) lift()
+    if (art('island') && !drive.present) lift()
     if (!props.cinematic) paint(pen, truckPieces(props.game, viewer?.resources ?? emptyResources(), table.spend))
   }
 
