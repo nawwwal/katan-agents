@@ -182,6 +182,11 @@
 .coded strong { font-size: 76px; font-weight: 750; line-height: 1.05; letter-spacing: .06em; font-variant-numeric: lining-nums; }
 .standings { display: grid; gap: 4px; margin: 6px 0 12px; }
 .standings li { display: grid; grid-template-columns: 1fr auto auto; gap: 18px; align-items: baseline; font-size: 19px; font-variant-numeric: lining-nums; }
+.standings i { display: inline-block; width: 13px; height: 17px; margin-right: 11px; vertical-align: -2px; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%); }
+.standings [data-seat="coral"] { background: #ff6650; }
+.standings [data-seat="blue"] { background: #5b93ee; }
+.standings [data-seat="amber"] { background: #ffbe3d; }
+.standings [data-seat="ivory"] { background: #f6f1e2; }
 .standings span { font-size: 15px; color: var(--chalk-2); }
 .introduction .slab { width: 620px; }
 .reconnecting .slab { width: 480px; }

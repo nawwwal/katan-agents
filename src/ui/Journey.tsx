@@ -91,11 +91,10 @@ export function Journey(props: JourneyProps) {
     const title = mine ? 'You win the island' : `${winner?.name ?? 'Someone'} wins the island`
     return <Scene name="summary" title={title}>
       <Tailboard acts={<>{room?.isHost ? <Tag tint="berry" onClick={onRematch}>Play again</Tag> : <Tag disabled>Waiting for the host</Tag>}<Tag onClick={onBack}>Leave</Tag></>}>
-        <div className="pennants">{standings.map((player) => <Pennant key={player.id} color={player.color}><b>{score(player.id)}</b> {player.id === viewerPlayerId ? 'You' : player.name}</Pennant>)}</div>
         <Slab title={title}>
           <ol className="standings">{standings.map((player) => {
             const extras = [game.longestRoad?.playerId === player.id ? 'longest road' : '', game.largestArmy?.playerId === player.id ? 'largest army' : '', player.controller === 'agent' ? 'agent' : ''].filter(Boolean).join(', ')
-            return <li key={player.id}><strong>{player.id === viewerPlayerId ? 'You' : player.name}</strong><span>{extras}</span><b>{score(player.id)} points</b></li>
+            return <li key={player.id}><strong><i data-seat={player.color} aria-hidden="true" />{player.id === viewerPlayerId ? 'You' : player.name}</strong><span>{extras}</span><b>{score(player.id)} points</b></li>
           })}</ol>
         </Slab>
       </Tailboard>
