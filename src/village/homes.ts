@@ -19,6 +19,7 @@ export type Home = {
   scale: number
   seed: number
   pivot: { x: number; z: number }
+  variant?: number
 }
 
 export const FOOTPRINT: Record<HomeKind, { length: number; width: number }> = {
@@ -37,7 +38,7 @@ export const WASH: Record<PlayerColor, [number, number, number]> = {
 }
 
 const LIME: Record<PlayerColor, [number, number, number]> = {
-  coral: [0.800, 0.175, 0.105],
+  coral: [0.690, 0.118, 0.066],
   blue: [0.120, 0.315, 0.700],
   amber: [0.880, 0.470, 0.070],
   ivory: [0.880, 0.860, 0.800],
@@ -434,7 +435,7 @@ const loadScans = () => {
 const CAPACITY: Record<HomeKind, number> = { long: 180, small: 220, barn: 70, hall: 20, church: 20 }
 const SHAPES: Record<HomeKind, (variant: number, far: boolean) => THREE.BufferGeometry> = { long: longCottage, small: smallCottage, barn, hall, church }
 
-const variantOf = (home: Home) => Math.floor(((home.seed * 7.31) % 1) * VARIANTS[home.kind])
+const variantOf = (home: Home) => home.variant ?? Math.floor(((home.seed * 7.31) % 1) * VARIANTS[home.kind])
 
 export type Homes = ReturnType<typeof createHomes>
 
@@ -491,7 +492,7 @@ export const createHomes = (air: Air) => {
       counts.set(home.vertexId, at + 1)
       const sheer = !modern.has(home.vertexId) && SHEER[home.kind]?.includes(variantOf(home))
       if (sheer) modern.add(home.vertexId)
-      schemes.set(home, sheer ? 3 : at % 3 === 1 ? 1 : 0)
+      schemes.set(home, sheer ? 3 : at % 3 === 1 && home.variant === undefined ? 1 : 0)
     }
   }
 

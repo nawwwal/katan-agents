@@ -50,7 +50,7 @@ vec3 board(vec2 q, float wide, out float gap) {
   float broad = texture2D(uNoise, vec2(q.x * 0.03, q.y * 0.03 + id)).r;
   vec2 knotAt = vec2((fract(q.x / 17.0 + id * 7.0) - 0.5) * 17.0, (fract(q.y / wide) - 0.35 - id * 0.3) * wide);
   float knot = length(knotAt * vec2(0.62, 1.0));
-  vec3 c = mix(vec3(0.275, 0.150, 0.076), vec3(0.400, 0.236, 0.128), clamp(grain * 0.75 + broad * 0.35 - 0.05, 0.0, 1.0));
+  vec3 c = mix(vec3(0.215, 0.120, 0.066), vec3(0.318, 0.190, 0.112), clamp(grain * 0.75 + broad * 0.35 - 0.05, 0.0, 1.0));
   c *= 0.90 + 0.20 * fine;
   c *= 0.88 + 0.24 * id;
   c = mix(c, vec3(0.095, 0.045, 0.022), (1.0 - smoothstep(0.05, 0.26, knot)) * step(0.45, id) * 0.8);

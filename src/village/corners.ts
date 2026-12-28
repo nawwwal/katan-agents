@@ -1,7 +1,7 @@
-import type { GameDisplayState } from '../game/types'
+import type { GameDisplayState, Terrain } from '../game/types'
 import { FOOTPRINT, type HeightAt, type Home, type HomeKind } from './homes'
 import { numberAt } from './ink'
-import { edgePoints, lanePoint, seeded, vertexPoint, type Land } from './land'
+import { edgePoints, lanePoint, METRES, seeded, vertexPoint, type Land, type Plot } from './land'
 
 export const LAYOUTS = ['green', 'crossroads', 'row'] as const
 export type Layout = (typeof LAYOUTS)[number]
@@ -29,7 +29,50 @@ export const clearance = (homes: Home[], x: number, z: number) => {
   return least
 }
 
-export const settle = (land: Land, heightAt: HeightAt, game: Pick<GameDisplayState, 'buildings' | 'players'>): Home[] => {
+const FIELD: Record<Terrain, number> = { grain: 3, wool: 2.7, ore: 2, lumber: 1.7, desert: 0.4, brick: 0 }
+const BACK = 21
+const SUN = [-0.91, 0.41]
+
+export type Landing = { vertexId: string; edgeId: string; forward: boolean; near: { x: number; z: number }; eye: { x: number; z: number }; yaw: number; score: number; plot?: Plot }
+
+const kept = new Map<string, string>()
+
+export const landing = (land: Land, heightAt: HeightAt, game: Pick<GameDisplayState, 'roadOwners' | 'buildings'>, vertexId: string): Landing => {
+  const board = land.board
+  const lives = game.buildings[vertexId]?.playerId
+  const pivot = vertexPoint(board, vertexId)
+  const choices = board.vertices[vertexId].edges.map((edgeId): Landing => {
+    const start = vertexPoint(board, board.edges[edgeId].vertices[0])
+    const forward = Math.hypot(start.x - pivot.x, start.z - pivot.z) < 1
+    const near = lanePoint(board, edgeId, forward ? 7 / 72 : 1 - 7 / 72)
+    const far = lanePoint(board, edgeId, forward ? 23 / 72 : 1 - 23 / 72)
+    const yaw = Math.atan2(far.x - near.x, far.z - near.z)
+    const plot = land.plots.find((item) => Math.hypot(item.x - pivot.x + Math.sin(yaw) * METRES, item.z - pivot.z + Math.cos(yaw) * METRES) < METRES * 0.5)
+    const owner = game.roadOwners[edgeId]
+    const field = plot ? FIELD[plot.terrain] + (plot.tile.number ? 0 : -1) : -2
+    const facing = Math.cos(yaw)
+    const climb = Math.max(0, Math.abs(heightAt(near.x, near.z) - heightAt(far.x, far.z)) - 2.5)
+    return { vertexId, edgeId, forward, near, eye: { x: near.x + Math.sin(yaw) * (BACK - 7), z: near.z + Math.cos(yaw) * (BACK - 7) }, yaw, plot, score: field + Math.sin(yaw) * SUN[0] + Math.cos(yaw) * SUN[1] + facing * (facing > 0 ? 2 : 3) + (!owner ? 0 : owner === lives ? 3 : 1.6) - climb * 0.8 }
+  }).sort((left, right) => right.score - left.score)
+  const key = `${land.seed}/${vertexId}/${lives}`
+  const held = choices.find((choice) => choice.edgeId === kept.get(key))
+  if (held && game.roadOwners[held.edgeId]) return held
+  kept.set(key, choices[0].edgeId)
+  return choices[0]
+}
+
+export const before = (view: Pick<Landing, 'eye' | 'yaw'>, x: number, z: number) => {
+  const dx = x - view.eye.x
+  const dz = z - view.eye.z
+  return { ahead: -dx * Math.sin(view.yaw) - dz * Math.cos(view.yaw), across: dx * Math.cos(view.yaw) - dz * Math.sin(view.yaw) }
+}
+
+export const inView = (view: Pick<Landing, 'eye' | 'yaw'>, x: number, z: number, open = 0.3, far = 90, pad = 0) => {
+  const { ahead, across } = before(view, x, z)
+  return ahead > 3 && ahead < far && Math.abs(across) < ahead * open + pad
+}
+
+export const settle = (land: Land, heightAt: HeightAt, game: Pick<GameDisplayState, 'buildings' | 'players' | 'roadOwners'>): Home[] => {
   const homes: Home[] = []
   const numbers = land.plots.filter((plot) => plot.tile.number).map((plot) => numberAt(land, game.buildings, plot))
   const crowds = (x: number, z: number) => numbers.some((spot) => Math.abs(x - spot.x) < spot.wide / 2 + 3 && z - spot.z > -spot.high / 2 - 3 && z - spot.z < spot.high / 2 + 22)
@@ -51,9 +94,10 @@ export const settle = (land: Land, heightAt: HeightAt, game: Pick<GameDisplaySta
       }
       return false
     })
-    const put = (kind: HomeKind, nearX: number, nearZ: number, yaw: number) => {
+    const view = landing(land, heightAt, game, vertexId)
+    const put = (kind: HomeKind, nearX: number, nearZ: number, yaw: number, variant?: number) => {
       const print = FOOTPRINT[kind]
-      const cramped = (back: number) => kind === 'long' && [-1, -0.5, 0, 0.5, 1].some((along) => {
+      const cramped = (back: number) => kind === 'long' && variant === undefined && [-1, -0.5, 0, 0.5, 1].some((along) => {
         const lx = (along * print.length) / 2
         const lz = print.width / 2 + 2.2 - back
         return onLane(nearX + lx * Math.cos(yaw) + lz * Math.sin(yaw), nearZ - lx * Math.sin(yaw) + lz * Math.cos(yaw), 3.0)
@@ -71,6 +115,7 @@ export const settle = (land: Land, heightAt: HeightAt, game: Pick<GameDisplaySta
       const low = Math.min(...levels)
       const high = Math.max(...levels)
       if (low < 11 || high - low > 3.4) return false
+      if (spots.some((spot) => inView(view, spot.x, spot.z)) || inView(view, x, z)) return false
       if (spots.some((spot) => crowds(pivot.x + (spot.x - pivot.x) * 1.36, pivot.z + (spot.z - pivot.z) * 1.36))) return false
       if (spots.some((spot) => onLane(spot.x, spot.z, 3.1) || clearance(homes, spot.x, spot.z) < 2.2)) return false
       if (homes.some((home) => Math.hypot(home.x - x, home.z - z) < (FOOTPRINT[home.kind].length + print.length) * 0.40)) return false
@@ -83,7 +128,7 @@ export const settle = (land: Land, heightAt: HeightAt, game: Pick<GameDisplaySta
         }))
       })
       if (inside) return false
-      homes.push({ kind, vertexId, playerId: building.playerId, color, x, z, y: Math.max(low + 0.25, high - 1.2), yaw, scale: 0.96 + random() * 0.12, seed: random(), pivot })
+      homes.push({ kind, vertexId, playerId: building.playerId, color, x, z, y: Math.max(low + 0.25, high - 1.2), yaw, scale: 0.96 + random() * 0.12, seed: random(), pivot, variant })
       return true
     }
     const angles = lanes.map((lane) => lane.angle).sort((left, right) => left - right)
@@ -91,7 +136,7 @@ export const settle = (land: Land, heightAt: HeightAt, game: Pick<GameDisplaySta
       const next = index + 1 < angles.length ? angles[index + 1] : angles[0] + Math.PI * 2
       return angle + (next - angle) / 2
     })
-    const limit = city ? 9 : 6
+    const limit = city ? 10 : 6
     let count = 0
     const ring = (radius: number, kinds: HomeKind[], swing = 0) => {
       for (const gap of gaps) {
@@ -132,16 +177,49 @@ export const settle = (land: Land, heightAt: HeightAt, game: Pick<GameDisplaySta
       }
     }
     const hand = random() < 0.5 ? -1 : 1
+    const ux = -Math.sin(view.yaw)
+    const uz = -Math.cos(view.yaw)
+    const spot = (ahead: number, across: number) => ({ x: view.eye.x + ux * ahead - uz * across, z: view.eye.z + uz * ahead + ux * across })
+    const flank = (kind: HomeKind, side: 1 | -1, variant: number, wall: number, ahead: number[]) => {
+      const out = wall + FOOTPRINT[kind].width / 2
+      for (const extra of [0, 0.8, 1.6, 2.6]) for (const step of ahead) {
+        const at = spot(step, side * (out + extra))
+        if (put(kind, at.x, at.z, facing(uz * side, -ux * side), variant)) { count += 1; return true }
+      }
+      return false
+    }
+    const show = (kind: HomeKind, side: 1 | -1, variant: number, ahead: number[], open: number[], turn: number) => {
+      for (const wide of open) for (const step of ahead) {
+        const at = spot(step, side * (step * wide + FOOTPRINT[kind].width / 2 + 1))
+        if (put(kind, at.x, at.z, turn, variant)) { count += 1; return true }
+      }
+      return false
+    }
+    const gabled = (side: 1 | -1, wall: number, ahead: number[]) => {
+      const dx = -ux * 0.6 + uz * side * 0.8
+      const dz = -uz * 0.6 - ux * side * 0.8
+      for (const extra of [0, 1, 2]) for (const step of ahead) {
+        const at = spot(step, side * (wall + extra + FOOTPRINT.small.length / 2))
+        if (put('small', at.x, at.z, Math.atan2(-dz, dx), 2)) { count += 1; return true }
+      }
+      return false
+    }
+    const dusk: 1 | -1 = Math.cos(view.yaw) * SUN[0] - Math.sin(view.yaw) * SUN[1] < -0.35 ? -1 : 1
+    if (!flank('small', -dusk as 1 | -1, 1, 4.1, [7.4, 8.4, 6.6, 9.6])) flank('small', -dusk as 1 | -1, 0, 4.1, [11, 13])
+    if (!gabled(dusk, dusk < 0 ? 7.4 : 4.2, [13.4, 14.4, 12.6, 15.6])) gabled(-dusk as 1 | -1, 4.4, [18.4, 19.6, 17.4])
+    if (dusk > 0) flank('small', dusk, 1, 4.3, [2.2, 1.4, 3])
+    flank('small', -dusk as 1 | -1, 1, 4.8, [17.2, 18.2, 16.4])
+    show('small', 1, 1, [33, 36, 30, 40], [0.36, 0.44], facing(uz - ux * 0.6, -ux - uz * 0.6))
+    show('long', -1, 0, [34, 38, 42, 30], [0.36, 0.44], facing(-uz - ux * 0.6, ux - uz * 0.6))
     if (city) {
-      const downhill = [...gaps].sort((left, right) => Math.sin(left) - Math.sin(right))
-      const stand = (kind: HomeKind, gapsOf: number[], swings: number[], radii: number[]) => {
-        for (const swing of swings) for (const radius of radii) for (const gap of gapsOf) {
-          const angle = gap + swing
-          if (put(kind, pivot.x + Math.cos(angle) * radius, pivot.z + Math.sin(angle) * radius, facing(-Math.cos(angle), -Math.sin(angle)))) return
+      const behind = (kind: HomeKind, sides: number[], outs: number[]) => {
+        for (const out of outs) for (const back of [15, 19, 23, 11, 27]) for (const side of sides) {
+          const at = spot(-back, side * out)
+          if (put(kind, at.x, at.z, facing(uz * side, -ux * side))) return
         }
       }
-      stand('hall', downhill, [0.42 * hand, -0.42 * hand, 0], [16.5, 19])
-      stand('church', [...downhill].reverse(), [0.56 * hand, -0.56 * hand, 0.4 * hand, -0.4 * hand], [21, 18, 15])
+      behind('hall', [hand, -hand], [10.5, 13])
+      behind('church', [-hand, hand], [8, 10, 13])
       beside(15, 3.5, ['long', 'small'], hand)
       ring(17, ['long'], 0.52 * hand)
       line(17, 5, ['long', 'small'])

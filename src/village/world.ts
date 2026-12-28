@@ -1,13 +1,13 @@
 import * as THREE from 'three'
 import type { GameAction, GameDisplayState } from '../game/types'
 import type { GamePresentation } from '../game/useGame'
-import { settle } from './corners'
+import { before, clearance, inView, landing, settle } from './corners'
 import { createGiant, createGround } from './ground'
 import { createHomes, FOOTPRINT, type Home } from './homes'
 import { createInk, INK_SPAN } from './ink'
 import type { Prop } from './blocks/kit'
 import { createClouds } from './clouds'
-import { createLand, lanePoint, smooth, type Land } from './land'
+import { createLand, lanePoint, seeded, smooth, type Land } from './land'
 import { createAir } from './light'
 import { createLife, fieldFlags, gateSigns } from './life'
 import { createSigns } from './signs'
@@ -15,18 +15,20 @@ import { createMeadow } from './meadow'
 import { plantOut } from './plant'
 import { createPlants, type Plant } from './plants'
 import { createScans } from './scans'
-import { doorLane } from './street'
 import * as models from './things'
 import { createView, type Pose } from './view'
 import { createSea, createSky } from './weather'
 import { bedLayout, createBed, type BedNews } from './bed'
 import { createHands } from './hands'
 import { createPicture, slice, type Finish } from './picture'
+import { createFeast } from './feast'
 import { createPlay } from './play'
 import { table } from './table'
 import { currentActorId } from '../game/engine'
 import { visibleScore } from '../game/room'
 import { scape } from '../audio/scape'
+
+const TALL = new Set<Prop>(['bus', 'terrace', 'lamp', 'signpost', 'washing', 'cabin', 'stack', 'turbine', 'digger', 'dumper'])
 
 export type PlacementMode = 'road' | 'settlement' | 'city' | null
 
@@ -92,6 +94,7 @@ export const createWorld = (host: HTMLElement) => {
     walling: things.crowd(models.walling(), 2600, 0.3), rail: things.crowd(models.rail(), 900, 0.3),
   }
   const life = createLife(things)
+  const feast = createFeast(things, tier.name === 'phone')
   const signs = createSigns(air)
   if (!only || only.includes('t')) scene.add(signs.mesh)
   const ink = createInk(2048)
@@ -157,6 +160,8 @@ export const createWorld = (host: HTMLElement) => {
     if (import.meta.env.DEV) console.info('raise', Math.round(performance.now() - t0))
   }
 
+  const won = (game: GameDisplayState) => game.phase === 'game-over' && Boolean(game.winnerId) && !told?.word
+
   const populate = (game: GameDisplayState) => {
     if (!terrain) return
     const t0 = performance.now()
@@ -164,14 +169,14 @@ export const createWorld = (host: HTMLElement) => {
     village = settle(terrain.land, terrain.heightAt, game)
     walls = village.map((home) => ({ x: home.x, z: home.z, yaw: home.yaw, length: FOOTPRINT[home.kind].length * home.scale, width: FOOTPRINT[home.kind].width * home.scale }))
     homes.sync(village, air.uTime.value)
+    if (won(game)) feast.sync(terrain.land, terrain.heightAt, game, village)
+    else feast.clear()
     const stock = plantOut(terrain.land, terrain.heightAt, ink, game, village)
-    const eyes = told?.word ? [] : Object.keys(game.buildings).map((vertexId) => {
-      const door = doorLane(terrain!.land, terrain!.heightAt, game, vertexId)
-      return { x: door.near.x + Math.sin(door.yaw) * 14, z: door.near.z + Math.cos(door.yaw) * 14, yaw: door.yaw }
-    })
-    const clear = (item: { x: number; z: number }) => eyes.every((eye) => { const x = item.x - eye.x, z = item.z - eye.z, ahead = -x * Math.sin(eye.yaw) - z * Math.cos(eye.yaw); return ahead < 0 || ahead > 80 || Math.abs(x * Math.cos(eye.yaw) - z * Math.sin(eye.yaw)) > 3 + ahead * 0.14 })
+    const views = told?.word ? [] : Object.keys(game.buildings).map((vertexId) => landing(terrain!.land, terrain!.heightAt, game, vertexId))
+    const eyes = views.map((view) => view.eye)
+    const clear = (open: number, far: number) => (item: { x: number; z: number }) => views.every((view) => !inView(view, item.x, item.z, open, far, 1.6))
     const apart = (reach: number) => (item: { x: number; z: number }) => eyes.every((eye) => Math.hypot(eye.x - item.x, eye.z - item.z) > reach)
-    const inView = (tall: number) => (plant: Plant) => {
+    const lowered = (tall: number) => (plant: Plant) => {
       let room = 1e9
       for (const home of village) {
         const front = plant.z - home.z
@@ -181,20 +186,36 @@ export const createWorld = (host: HTMLElement) => {
       const size = Math.min(plant.size, room / tall)
       return size === plant.size ? plant : size < 0.3 ? [] : { ...plant, size }
     }
-    stock.trees = stock.trees.filter(apart(7)).filter(clear).flatMap(inView(8.5))
-    stock.pines = stock.pines.filter(apart(6)).filter(clear).flatMap(inView(14))
-    stock.shrubs = stock.shrubs.filter(apart(3))
+    stock.trees = stock.trees.filter(feast.keeps(17)).filter(apart(7)).filter(clear(0.24, 110)).flatMap(lowered(8.5))
+    stock.pines = stock.pines.filter(feast.keeps(17)).filter(apart(6)).filter(clear(0.24, 110)).flatMap(lowered(14))
+    stock.shrubs = stock.shrubs.filter(feast.keeps(13)).filter(apart(3))
+    stock.hedges = stock.hedges.filter((item) => views.every((view) => { const { ahead, across } = before(view, item.x, item.z); return ahead < 2.4 || ahead > 7.4 || across < 1.2 || across > 5 }))
+    for (const view of views) {
+      if (!view.plot || view.plot.terrain === 'brick') continue
+      const roll = seeded(`${terrain.land.seed}/stand/${view.vertexId}`)
+      const side = Math.cos(view.yaw) > 0.9 ? 1 : Math.sin(view.yaw) < 0 ? 1 : -1
+      for (let tries = 0, stood = 0; tries < 90 && stood < 22; tries += 1) {
+        const ahead = 46 + roll() * 44
+        const across = side * ahead * (0.27 + roll() * 0.26)
+        const x = view.eye.x - Math.sin(view.yaw) * ahead + Math.cos(view.yaw) * across
+        const z = view.eye.z - Math.cos(view.yaw) * ahead - Math.sin(view.yaw) * across
+        const { track, numeral } = ink.read(x, z)
+        if (track > 0.1 || numeral > 0.05 || terrain.land.nearest(x, z).depth < 3 || clearance(village, x, z) < 4) continue
+        stock.pines.push({ x, y: terrain.heightAt(x, z) - 0.1, z, yaw: roll() * 6, size: 0.8 + roll() * 0.5, tint: roll(), leaf: 0, hedge: 0, bloom: [0, 0, 0] })
+        stood += 1
+      }
+    }
     plants.sync(stock)
-    for (const kind of Object.keys(props) as Prop[]) props[kind].fill((stock.props.get(kind) ?? []).filter(apart(kind === 'terrace' || kind === 'bus' ? 6.5 : 3.2)))
-    signs.fill([...life.sync(terrain.land, terrain.heightAt, ink, game, village, stock.trees), ...(told?.word ? [] : [...gateSigns(terrain.land, terrain.heightAt, stock.gates), ...fieldFlags(terrain.land, terrain.heightAt)])])
+    for (const kind of Object.keys(props) as Prop[]) props[kind].fill((stock.props.get(kind) ?? []).filter(feast.keeps(13.5)).filter(apart(kind === 'terrace' || kind === 'bus' ? 6.5 : 3.2)).filter(TALL.has(kind) ? clear(0.3, 60) : () => true))
+    signs.fill([...life.sync(terrain.land, terrain.heightAt, ink, game, village, stock.trees), ...(told?.word ? [] : [...gateSigns(terrain.land, terrain.heightAt, stock.gates), ...fieldFlags(terrain.land, terrain.heightAt).filter(clear(0.3, 110))])])
     renderer.shadowMap.needsUpdate = true
     if (import.meta.env.DEV) console.info('populate', Math.round(performance.now() - t0))
   }
 
   const doorstep = (vertexId: string) => {
     if (!terrain || !told) return undefined
-    const door = doorLane(terrain.land, terrain.heightAt, told.game, vertexId)
-    return { x: door.near.x, z: door.near.z, yaw: door.yaw, d: 14, look: 0 }
+    const { near, yaw } = landing(terrain.land, terrain.heightAt, told.game, vertexId)
+    return { x: near.x, z: near.z, yaw, d: 14, look: 0 }
   }
 
   const rest = (x: number, z: number, yaw: number) => {
@@ -214,13 +235,20 @@ export const createWorld = (host: HTMLElement) => {
     return best && { x: best.x, z: best.z, yaw: best.yaw }
   }
 
+  const lookouts = (playerId?: string) => {
+    if (!terrain || !told) return []
+    const { land, heightAt } = terrain
+    const { game } = told
+    return Object.keys(game.buildings).filter((id) => game.buildings[id].playerId === playerId).map((id) => landing(land, heightAt, game, id)).sort((left, right) => right.score - left.score).map((spot) => spot.vertexId)
+  }
+
   const newest = new Map<string, string>()
   const visit = (playerId: string, inside: boolean) => {
     const latest = newest.get(playerId)
     newest.delete(playerId)
     const latestStep = inside && latest ? doorstep(latest) : undefined
     if (latestStep) return view.fly(latestStep, 2.6)
-    const steps = village.filter((home) => home.playerId === playerId).map((home) => home.vertexId).filter((id, index, all) => all.indexOf(id) === index).map(doorstep).filter((step) => step !== undefined).reverse()
+    const steps = lookouts(playerId).map(doorstep).filter((step) => step !== undefined)
     if (!steps.length) return
     const away = (step: { x: number; z: number }) => Math.hypot(step.x - view.goal.x, step.z - view.goal.z)
     const nearest = steps.reduce((best, step) => away(step) < away(best) ? step : best)
@@ -337,7 +365,9 @@ export const createWorld = (host: HTMLElement) => {
     scans.step(dt)
     if (terrain && clouds.bake()) sky.cloudy.value = Math.min(1, sky.cloudy.value + dt * (open ? 0.8 : 6))
     hands.step(dt)
-    if (told?.cinematic && !reducing.matches) view.steer({ yaw: Math.sin(air.uTime.value * 0.07) * 0.10 }, 2)
+    const party = feast.site()
+    if (told?.cinematic && !reducing.matches) view.steer({ yaw: party ? party.yaw + Math.sin(air.uTime.value * 0.07) * 0.05 : Math.sin(air.uTime.value * 0.07) * 0.10 }, 2)
+    feast.step(air.uTime.value, reducing.matches)
     view.calm(reducing.matches)
     air.uWind.value.z = reducing.matches ? 0.12 : 1
     view.step(dt)
@@ -389,9 +419,9 @@ export const createWorld = (host: HTMLElement) => {
   }
 
   const stand = (name: string | null) => {
-    const mine = village.filter((home) => home.playerId === told?.viewerPlayerId)
-    if (!name || !mine.length) return
-    const door = doorstep(mine[0].vertexId)
+    const [best] = lookouts(told?.viewerPlayerId)
+    if (!name || !best) return
+    const door = doorstep(best)
     if (name === 'lane' && door) view.fly(door)
     if ((name === 'rooftops' || name === 'build') && door) view.fly(view.clear({ ...door, d: name === 'build' ? 190 : 62 }))
     if (name === 'town' && door) view.fly(view.clear({ ...door, d: 110 }))
@@ -426,7 +456,7 @@ export const createWorld = (host: HTMLElement) => {
     settled = low
     const asked = mine && told.game.phase !== 'action'
     const leaving = low && !asked && !table.open && !told.pendingAction && bed.clear() < 0.05 && !resting && air.uTime.value - stirred > 5 && !document.activeElement?.matches('.hud button:focus-visible')
-    bed.sink(leaving ? 1.9 : 0)
+    bed.sink(leaving ? 1.9 : feast.site() ? 0.28 : 0)
     if (air.uTime.value >= holdUntil) lay()
     bed.step(dt)
     folded += ((leaving ? 1 : 0) - folded) * (1 - Math.exp(-dt * (leaving ? 2.4 : 7)))
@@ -477,7 +507,7 @@ export const createWorld = (host: HTMLElement) => {
       homes.reset()
       raise(next.game)
     }
-    const town = JSON.stringify([next.word, next.game.roadOwners, next.game.buildings])
+    const town = JSON.stringify([next.word, next.game.roadOwners, next.game.buildings, won(next.game)])
     if (town !== townKey) {
       townKey = town
       populate(next.game)
@@ -503,7 +533,11 @@ export const createWorld = (host: HTMLElement) => {
       }
       if (next.presentation.actionType === 'end-turn') bed.ring()
     }
-    if (next.cinematic !== before?.cinematic) {
+    const party = feast.site()
+    if (party && (!before || !won(before.game) || next.cinematic !== before.cinematic)) {
+      resize()
+      view.fly({ x: party.x, z: party.z, d: party.d, yaw: party.yaw, look: 0 }, 1.5)
+    } else if (next.cinematic !== before?.cinematic) {
       resize()
       if (next.cinematic) view.fly({ x: 0, z: 0, d: view.home(), look: 0 }, 1.6)
       else view.fly({ x: 0, z: 0, d: view.home(), yaw: 0, look: 0 }, 1.9)
@@ -580,7 +614,7 @@ export const createWorld = (host: HTMLElement) => {
   if (import.meta.env.DEV) {
     Object.assign(window, {
       village: {
-        picture, doorstep, air, view, play, bed, table, props: () => told, renderer, scene, tier, homes: () => village, ground: (x: number, z: number) => ground(x, z), land: () => terrain?.land,
+        picture, feast, doorstep, air, view, play, bed, table, props: () => told, renderer, scene, tier, homes: () => village, ground: (x: number, z: number) => ground(x, z), land: () => terrain?.land,
         look: (pose: Parameters<typeof view.fly>[0]) => { view.fly(pose); view.settle() },
         shoot: (seconds = 0) => { for (let index = 0; index < seconds * 30; index += 1) step(1 / 30); shadowFit.x = 1e9; paint(); paint(); return canvas.toDataURL('image/jpeg', 0.9) },
         size: (w: number, h: number, dpr = 1) => { renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); picture.fit(w * dpr, h * dpr); view.fit(w, h, bedLayout(w, h).high); view.settle() },

@@ -1098,15 +1098,15 @@ export const smallCottage = (variant = 0, far = false) => {
     chimneys: [{ at: 3.0, height: 0.8, heavy: 0.75 }],
   }, { door: [0, 1.05] }, far, 0, 5.2)
   if (variant === 2) return cottage({
-    ...sheeted, length: 6.6, width: 5.2, eaves: 3.0, pitch: 46, seed: 12.6,
+    ...sheeted, length: 8.4, width: 5.2, eaves: 3.0, pitch: 46, seed: 12.6,
     front: [door(1.6), pane(4.4, 0.9, 2.15, 2.0)],
     back: [pane(2.2, 0.9, 2.1, 1.3), pane(4.8, 0.9, 2.1, 1.0)],
-    right: [gable(5.2, 1.6, 4.6)],
+    right: [gable(5.2, 2.2, 5.15, 0.05)],
     left: [pane(2.6, 2.95, 3.75, 0.9)],
     ends: [{ side: 'right', pipe: 5.02, bin: 4.65 }, { side: 'left', pipe: 0.16 }],
     chimneys: [{ at: -2.2, height: 0.75, heavy: 0.8 }],
     solar: { at: 0.5, panels: 4 },
-  }, { door: [-1.7, 1.05], sunroom: { z: 0, deep: 2.0, wide: 3.8 } }, far, 1.0)
+  }, { door: [-1.7, 1.05] }, far, 1.0)
   return cottage({
     ...thatched, thickness: 0.46, overhang: 0.55, eyebrows: [], length: 8.4, width: 4.6, eaves: 2.95, pitch: 46, seed: 8.4, roses: [[2.72, 4.2, 2.7]],
     outshot: { x: -0.4, length: 5.8, depth: 0.95, high: 2.6, low: 2.15, roof: 'thatch', back: [pane(1.6, 0.95, 1.85, 1.1), pane(4.1, 0.95, 1.85, 1.1)] },

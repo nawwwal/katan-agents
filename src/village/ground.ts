@@ -212,16 +212,18 @@ void main() {
   float track = smoothstep(mix(0.44, 0.24, uRise), mix(0.56, 0.36, uRise), ink.r + roughCut);
   float worn = smoothstep(0.10, 0.36, ink.r + roughCut);
   c = mix(c, mix(turf, vec3(0.56, 0.52, 0.38), 0.5), worn * 0.8 * (1.0 - cliff));
-  float crown = smoothstep(0.86, 0.96, ink.r + (fine.g - 0.5) * 0.16 + (grit.g - 0.5) * 0.14) * close;
+  float crown = smoothstep(0.872, 0.900, ink.r + (fine.g - 0.5) * 0.030 + (grit.g - 0.5) * 0.030) * close;
+  float wheel = smoothstep(0.82, 0.845, ink.r) * (1.0 - smoothstep(0.858, 0.88, ink.r)) * close;
   vec3 way = mix(vec3(0.755, 0.738, 0.690), vec3(0.670, 0.645, 0.590), smoothstep(0.35, 0.7, far.r));
   float near = 1.0 - smoothstep(5.0, 34.0, dist);
   float pebble = near > 0.0 ? texture2D(uNoise, q * 4.3).g : 0.5;
   float flint = near > 0.0 ? texture2D(uNoise, q * 0.93 + 0.37).b : 0.5;
   way *= mix(1.0, 0.86 + 0.28 * fine.g, close);
-  way *= mix(1.0, 0.72 + 0.56 * pebble, near * (1.0 - 0.7 * uReal)) * skin(1, q * 0.55, 0.3, 0.42 * step(0.01, track));
+  way *= mix(1.0, 0.86 + 0.28 * pebble, near) * mix(vec3(1.0), skin(1, q * 1.1, 0.3, 0.42 * step(0.01, track)), 0.55);
+  way *= 1.0 - 0.13 * wheel;
   way = mix(way, vec3(0.80, 0.78, 0.73), smoothstep(0.62, 0.72, pebble * 0.5 + flint * 0.5) * near * (0.8 - 0.4 * uReal));
   way = mix(way, way * vec3(0.74, 0.70, 0.62), smoothstep(0.60, 0.78, ink.r) * (1.0 - smoothstep(0.80, 0.92, ink.r)) * close * 0.35);
-  way = mix(way, turf, crown * 0.85);
+  way = mix(way, turf, crown * 0.94);
   c = mix(c, way, track);
   c = mix(c, turf * 1.12, smoothstep(0.12, 0.34, ink.b) * 0.8 * (1.0 - track));
 

@@ -135,6 +135,13 @@
 .log .coral { border-color: #e0634f; } .log .blue { border-color: #6d9be6; } .log .amber { border-color: #eab043; } .log .ivory { border-color: #f1ead6; }
 
 .standing:has(.pennants) { flex-wrap: wrap; }
+.create .standing, .join .standing { padding-inline: 7vw 13vw; gap: 24px; }
+.create .slab { max-width: 760px; }
+.create .chalk-form { gap: 14px 34px; }
+.strung { --run: min(900px, 74vw); position: relative; flex: none; width: var(--run); margin: 0 calc((100% - var(--run)) / 2) 10px; padding-top: 16px; }
+.strung .rope { position: absolute; top: 0; left: -6px; right: -6px; height: 5px; }
+.strung .mast { position: absolute; top: -18px; bottom: -200px; width: 22px; }
+.strung .mast.left { left: -14px; } .strung .mast.right { right: -14px; }
 .pennants { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 22px; width: 100%; padding-bottom: 6px; }
 .pennant { display: block; min-width: 128px; padding: 14px 20px 13px; text-align: center; font-size: 18px; font-weight: 700; line-height: 1.2; transform-origin: 50% 0; }
 .pennant b { font-weight: 850; font-variant-numeric: lining-nums; }
@@ -152,7 +159,7 @@
 .still.lamp { width: 176px; height: 172px; margin-bottom: 16px; }
 .still.pail { width: 112px; height: 116px; margin-bottom: 20px; }
 .still.coil { width: 150px; height: 128px; margin-bottom: 20px; }
-.still.roof { position: absolute; left: 50%; bottom: calc(100% - 40px); translate: -50% 0; width: min(1190px, 96vw); aspect-ratio: 1522 / 216; }
+.still.roof { position: absolute; left: 50%; bottom: calc(100% - 24px); translate: -50% 0; width: min(1190px, 96vw); aspect-ratio: 1522 / 216; }
 .stake { position: absolute; bottom: 26px; top: -20px; width: 26px; }
 .stake.left { left: calc(50% - min(535px, 47vw)); } .stake.right { right: calc(50% - min(535px, 47vw)); }
 .title .lip { min-height: 136px; gap: 14px 30px; }
@@ -181,6 +188,18 @@
 .standings [data-seat="amber"] { background: #ffbe3d; }
 .standings [data-seat="ivory"] { background: #f6f1e2; }
 .standings span { font-size: 15px; color: var(--chalk-2); }
+.won { --deck: 22px; }
+.won .standing { justify-content: end; padding: 0 15vw 6px; }
+.won .lip { min-height: 66px; padding-block: 10px 6px; }
+.won .slab { padding: 15px 22px 14px; width: 330px; }
+.won .slab h2 { font-size: 21px; margin-bottom: 6px; }
+.won .slab.tally { width: auto; font-size: 18px; }
+.won .standings { gap: 1px; margin: 0; }
+.won .standings li { font-size: 16.5px; gap: 12px; }
+.won .standings span { font-size: 13.5px; }
+.bunting { position: absolute; top: 26px; left: -10px; right: -10px; display: flex; justify-content: center; padding-top: 14px; }
+.bunting .rope { position: absolute; top: 0; left: 0; right: 0; height: 5px; }
+.bunting .pennant { font-size: 26px; padding: 15px 34px 14px; }
 .introduction .slab { width: 620px; }
 .reconnecting .slab { width: 480px; }
 
@@ -209,10 +228,13 @@
   .slab h2 { font-size: 23px; }
   .chalk-form { grid-auto-flow: row; }
   .place .standing:has(.spread) { flex-wrap: wrap; }
-  .trading .slab { order: -1; flex-basis: 100%; min-height: 0; padding: 20px; gap: 8px; }
-  .place .trading { --deck: 340px; }
+  .trading .slab.between { position: absolute; bottom: calc(100% - 6px); left: 10px; width: 52vw; min-width: 0; min-height: 150px; padding: 14px; gap: 6px; }
+  .trading .deal { font-size: 19px; }
+  .trading .neighbour { left: 77%; width: 44vw; bottom: 296px; }
+  .place .tailboard.trading:has(.spread) { --deck: 300px; }
+  .place .tailboard:has(.spread) .standing { padding: 0 34px 6px; }
   .spread, .place .tailboard:not(.trading) .spread { width: 100%; flex-basis: 100%; min-width: 0; padding: 0 4px 4px; margin: 0; }
-  .spread-goods { min-height: 124px; }
+  .spread-goods { min-height: 104px; }
   .heap { height: 62px; }
   .good-face { font-size: 14px; }
   .spread legend { font-size: 15px; padding-top: 7px; }
@@ -228,7 +250,9 @@
   .pennants { gap: 12px; }
   .pennant { min-width: 0; padding: 12px 14px; font-size: 16px; }
   .painted { font-size: 22px; margin: 0; }
-  .still, .stake { display: none; }
+  .still, .stake, .strung .mast { display: none; }
+  .create .standing, .join .standing { padding-inline: 10px; }
+  .strung { --run: 100%; }
   .load { gap: 0; } .load i { width: 84px; height: 80px; }
   .title .slab { width: auto; flex: 1; font-size: 14px; padding: 12px 14px; }
 }
