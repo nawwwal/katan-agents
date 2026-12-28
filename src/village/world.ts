@@ -229,13 +229,20 @@ export const createWorld = (host: HTMLElement) => {
     return best && { x: best.x, z: best.z, yaw: best.yaw }
   }
 
+  const lookouts = (playerId?: string) => {
+    if (!terrain || !told) return []
+    const { land, heightAt } = terrain
+    const { game } = told
+    return Object.keys(game.buildings).filter((id) => game.buildings[id].playerId === playerId).map((id) => landing(land, heightAt, game, id)).sort((left, right) => right.score - left.score).map((spot) => spot.vertexId)
+  }
+
   const newest = new Map<string, string>()
   const visit = (playerId: string, inside: boolean) => {
     const latest = newest.get(playerId)
     newest.delete(playerId)
     const latestStep = inside && latest ? doorstep(latest) : undefined
     if (latestStep) return view.fly(latestStep, 2.6)
-    const steps = village.filter((home) => home.playerId === playerId).map((home) => home.vertexId).filter((id, index, all) => all.indexOf(id) === index).map(doorstep).filter((step) => step !== undefined).reverse()
+    const steps = lookouts(playerId).map(doorstep).filter((step) => step !== undefined)
     if (!steps.length) return
     const away = (step: { x: number; z: number }) => Math.hypot(step.x - view.goal.x, step.z - view.goal.z)
     const nearest = steps.reduce((best, step) => away(step) < away(best) ? step : best)
@@ -406,11 +413,9 @@ export const createWorld = (host: HTMLElement) => {
   }
 
   const stand = (name: string | null) => {
-    const mine = village.filter((home) => home.playerId === told?.viewerPlayerId)
-    if (!name || !mine.length) return
-    const { land, heightAt } = terrain!
-    const best = mine.map((home) => landing(land, heightAt, told!.game, home.vertexId)).reduce((left, right) => right.score > left.score ? right : left)
-    const door = doorstep(best.vertexId)
+    const [best] = lookouts(told?.viewerPlayerId)
+    if (!name || !best) return
+    const door = doorstep(best)
     if (name === 'lane' && door) view.fly(door)
     if ((name === 'rooftops' || name === 'build') && door) view.fly(view.clear({ ...door, d: name === 'build' ? 190 : 62 }))
     if (name === 'town' && door) view.fly(view.clear({ ...door, d: 110 }))

@@ -299,8 +299,8 @@ const bush = (name: string, lean: boolean) => {
 
 const cobble = (shape: Soft, side: number, along: number, high: number, wide: number, tall: number, proud: number, tone: number, turn: number) => {
   const start = shape.positions.length / 3
-  const rings = [[1, 0], [0.90, 0.50], [0.60, 0.86], [0, 1]]
-  const sides = 8
+  const rings = [[1, 0], [0.80, 0.70], [0, 1]]
+  const sides = 7
   for (const [reach, out] of rings) for (let step = 0; step < (reach ? sides : 1); step += 1) {
     const angle = (step / sides) * Math.PI * 2 + 0.2
     const rough = 1 + 0.10 * Math.sin(angle * 3 + turn) + 0.06 * Math.sin(angle * 5 + turn * 2.3)
@@ -360,8 +360,8 @@ const hedgerow = (name: string, lean: boolean) => {
   }
   if (!lean) for (const side of [-1, 1]) {
     let floor = -0.16
-    for (let row = 0; row < 6; row += 1) {
-      const tall = [0.185, 0.165, 0.150, 0.145, 0.130, 0.120][row] * (0.92 + random() * 0.16)
+    for (let row = 0; row < 5; row += 1) {
+      const tall = [0.205, 0.185, 0.170, 0.155, 0.140][row] * (0.92 + random() * 0.16)
       for (let along = -half - random() * 0.12; along < half;) {
         const wide = tall * (0.9 + random() * 1.35)
         cobble(shape, side, along + wide / 2, floor + tall / 2 + (random() - 0.5) * 0.045, wide * 0.56, tall * (0.50 + random() * 0.14), 0.055 + random() * 0.055, random(), random() * 6)

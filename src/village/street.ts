@@ -368,7 +368,7 @@ export const layStreet = (land: Land, heightAt: HeightAt, game: Pick<GameDisplay
       const c = Math.cos(yaw)
       const s = Math.sin(yaw)
       const spine = [-1.4, 0, 1.4].map((v) => ({ x: x + s * v, z: z + c * v }))
-      if (seen(x, z, 0.2, 40) || !fits(x, z, yaw, half, true) || !spine.every((point) => sound(point.x, point.z, 0.3) && room(point.x, point.z, 1.1) && clear(point.x, point.z) > TRACK + 1.1)) return false
+      if (seen(x, z, 0.2, 40) || seen(x, z, 1, 20) || !fits(x, z, yaw, half, true) || !spine.every((point) => sound(point.x, point.z, 0.3) && room(point.x, point.z, 1.1) && clear(point.x, point.z) > TRACK + 1.1)) return false
       if (Math.abs(ground(spine[0].x, spine[0].z) - ground(spine[2].x, spine[2].z)) > 0.7) return false
       for (const point of spine) taken.push({ ...point, r: 1.1 })
       street.stills.push({ kind, x, y: ground(x, z), z, yaw, size: 1, tint })
@@ -579,7 +579,7 @@ export const layStreet = (land: Land, heightAt: HeightAt, game: Pick<GameDisplay
   const reach = (x: number, z: number) => cameras.reduce((least, eye) => Math.min(least, Math.hypot(eye.x - x, eye.z - z)), 1e9)
   street.souls = street.souls.filter((item) => reach(item.x, item.z) >= 7.5)
   street.beasts = street.beasts.filter((item) => reach(item.x, item.z) >= 7)
-  street.souls = street.souls.filter((item) => !views.some((view) => inView(view, item.x, item.z, 0.24, 24) || (item.seed < 0.6 && inView(view, item.x, item.z, 0.3, 50))))
+  street.souls = street.souls.filter((item) => !views.some((view) => inView(view, item.x, item.z, 0.7, 13) || inView(view, item.x, item.z, 0.24, 24) || (item.seed < 0.6 && inView(view, item.x, item.z, 0.3, 50))))
   street.beasts = street.beasts.filter((item) => !views.some((view) => inView(view, item.x, item.z, 0.24, 24)))
   for (const item of street.souls) {
     if (item.pose === POSE.sit || item.pose === POSE.work) continue
