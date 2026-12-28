@@ -9,7 +9,10 @@ export const ore: Block = {
     const rock = cut * crags(u + bend, v - bend, sx, sz, variant === 1 ? 0.60 : variant === 2 ? 0.26 : 0.48, variant === 2 ? -0.16 : 0, variant === 1 ? 0.75 : 0)
     const rough = (ridged(x * 0.07 + sx, z * 0.07 + sz, 3) - 0.5) * 5
     const body = smooth(0, 0.16, rock)
-    return 2 + apron(u, v) * 6 + smooth(4, 26, depth) * (rock * (variant === 1 ? 19 : 26) + rough * body)
+    const rise = rock * (variant === 1 ? 19 : 26) + rough * body
+    const bed = (rise + x * 0.11 - z * 0.07 + (fbm2(x * 0.09 + sz, z * 0.09 + sx, 2) - 0.5) * 5) / 4.6
+    const ledge = (smooth(0.30, 0.78, bed - Math.floor(bed)) - (bed - Math.floor(bed))) * 4.6
+    return 2 + apron(u, v) * 6 + smooth(4, 26, depth) * (rise + ledge * 0.62 * smooth(0.06, 0.24, rock))
   },
   dress: (sow, variant) => {
     if (variant === 2) for (const [u, v] of [[0.30, -0.44], [0.54, -0.22]]) sow.prop('turbine', u, v, 0.4)

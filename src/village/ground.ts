@@ -149,7 +149,7 @@ void main() {
   float beds = texture2D(uNoise, vec2((q.x - q.y * 0.4) * 0.021, vWorld.y * 0.009 + q.y * 0.006)).r * 0.6 + texture2D(uNoise, vec2((q.x + q.y) * 0.07, vWorld.y * 0.028)).g * 0.4;
   vec3 crag = mix(vec3(0.200, 0.205, 0.225), vec3(0.440, 0.430, 0.415), smoothstep(0.32, 0.66, beds));
   crag *= (0.86 + 0.28 * mid.g);
-  float stony = rock * (1.0 - smoothstep(0.835, 0.885, n.y + torn * 0.30) * smoothstep(82.0, 52.0, vWorld.y) * 0.96);
+  float stony = rock * (1.0 - smoothstep(0.835, 0.885, n.y + torn * 0.30) * smoothstep(55.0, 45.0, vWorld.y + torn * 9.0) * 0.96);
   if (stony > 0.01) crag *= mix(vec3(1.0), wallStuff(2, n, 0.8, 0.15), 0.9);
   crag = mix(crag, turf * 0.92, 1.0 - stony / max(rock, 0.001));
   
