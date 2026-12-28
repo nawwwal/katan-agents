@@ -80,9 +80,9 @@ export const drawWind = (put: Put, view: Float32Array, before: Float32Array, clo
     const deep = 6 + roll(turn, 1) * 16
     const high = 0.4 + roll(turn, 2) * deep * 0.34
     const [x, y] = page(view, [-deep + u * deep * 2.3, high + Math.sin(u * 3 + turn) * 0.2, deep])
-    const long = (1100 / deep) * (2.4 + roll(turn, 3) * 2.6) * Math.sin(u * Math.PI)
+    const long = (1100 / deep) * (1.3 + roll(turn, 3) * 1.6) * Math.sin(u * Math.PI)
     const lean = Math.cos(u * 3 + turn) * 0.05
-    const thin = 0.1 + 0.16 * roll(turn, 4)
-    put('chalk', [(Math.cos(lean) * long) / 400, (Math.sin(lean) * long) / 400, 0, thin], [x, y], [1, 0.93, 0.76, Math.max(0, force - 0.3) * 0.85 * Math.sin(u * Math.PI) * live], 1, true)
+    const thin = (0.5 + 0.7 * roll(turn, 4)) * Math.min(1.4, 9 / deep)
+    put('chalk', [(Math.cos(lean) * long) / 400, (Math.sin(lean) * long) / 400, 0, thin], [x, y], [1, 0.93, 0.76, Math.max(0, force - 0.3) * 0.7 * Math.sin(u * Math.PI) * live], 1, true)
   }
 }
