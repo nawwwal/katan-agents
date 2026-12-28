@@ -13,6 +13,7 @@ const TINT: Record<string, [number, number, number]> = {
   plain: [0.80, 0.755, 0.645], bright: [0.90, 0.875, 0.80], berry: [0.60, 0.085, 0.045], dim: [0.56, 0.52, 0.43],
   coral: [0.52, 0.085, 0.048], blue: [0.060, 0.165, 0.46], amber: [0.80, 0.47, 0.045], ivory: [0.84, 0.81, 0.72],
 }
+const asleep = (tint: string) => TINT.dim.map((dim, index) => dim * 0.72 + TINT[tint][index] * 0.28) as [number, number, number]
 export type PropTint = PlayerColor | 'plain' | 'bright' | 'berry' | 'dim'
 
 const VERTEX = `
@@ -303,7 +304,7 @@ export const createRig = (air: Air, tilt: { sin: number; cos: number }, px: numb
       const x = across(cx)
       const y = up(cy)
       const z = DEEP[kind] + (el.dataset.lift ? Number(el.dataset.lift) : 0)
-      put({ kind, x, y, z: flat ? 0.14 : z + state.lift, angle: -angle, w, h, thick: THICK[kind], round: ROUND[kind], press: off ? -1.6 : state.press, seed: state.seed, flat, mute: el.dataset.shade === 'none', tint: off && !el.dataset.tint ? TINT.dim : TINT[el.dataset.tint ?? 'plain'] })
+      put({ kind, x, y, z: flat ? 0.14 : z + state.lift, angle: -angle, w, h, thick: THICK[kind], round: ROUND[kind], press: off ? -1.6 : state.press, seed: state.seed, flat, mute: el.dataset.shade === 'none', tint: off ? asleep(el.dataset.tint ?? 'dim') : TINT[el.dataset.tint ?? 'plain'] })
       const cords = Number(el.dataset.cords ?? (kind === 'tag' ? 1 : 0))
       const reach = Number(el.dataset.cord ?? 16) / px
       for (let cord = 0; cord < cords; cord += 1) {
