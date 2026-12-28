@@ -113,10 +113,7 @@ export const useGame = () => {
 
   const applySnapshot = useCallback((nextRoom: RoomView) => {
     const currentRoom = roomRef.current
-    if (currentRoom?.code === nextRoom.code && (
-      nextRoom.updatedAt < currentRoom.updatedAt
-      || (currentRoom.game && nextRoom.game && nextRoom.game.revision < currentRoom.game.revision)
-    )) return
+    if (currentRoom?.code === nextRoom.code && nextRoom.updatedAt < currentRoom.updatedAt) return
     roomRef.current = nextRoom
     setRoom(nextRoom)
     setError(undefined)
@@ -127,7 +124,14 @@ export const useGame = () => {
       return
     }
     const next = toDisplayState(nextRoom.game)
-    const previous = gameRef.current
+    const shown = gameRef.current
+    const dealtAgain = shown && (next.revision < shown.revision || (shown.phase === 'game-over' && next.phase !== 'game-over'))
+    const previous = dealtAgain ? undefined : shown
+    if (dealtAgain) {
+      pendingRevisionRef.current = undefined
+      setSubmitting(false)
+      setPresentation(undefined)
+    }
     if (pendingRevisionRef.current !== undefined && next.revision >= pendingRevisionRef.current) {
       pendingRevisionRef.current = undefined
       setSubmitting(false)

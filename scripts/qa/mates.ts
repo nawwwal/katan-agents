@@ -33,8 +33,8 @@ for (const name of names) {
       const view = message.type === 'snapshot' ? message.room.game : undefined
       if (!view) return
       if (view.publicState.winnerId) {
-        console.log('The game is over.')
-        process.exit(0)
+        seen = -1
+        return
       }
       if (message.room.status !== 'playing' || !view.legalActions.length || view.publicState.revision === seen) return
       seen = view.publicState.revision
