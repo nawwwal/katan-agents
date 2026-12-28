@@ -186,6 +186,10 @@ export const createPlay = (air: Air, things: Things, giant: Giant, camera: THREE
     }
     return best
   }
+  const shows = (goal: Goal, width: number, height: number) => {
+    const at = project(goal.x, goal.y + 2, goal.z, width, height)
+    return at.front && at.x > 20 && at.x < width - 20 && at.y > 150 && at.y < height - 150
+  }
   const hexAt = (spot: THREE.Vector3 | undefined) => {
     if (!spot) return undefined
     let best: Goal | undefined
@@ -326,6 +330,7 @@ export const createPlay = (air: Air, things: Things, giant: Giant, camera: THREE
   return {
     ground, sync, listen, step,
     goals: () => goals,
+    shows,
     hover: (goal: Goal | undefined) => { hovered = goal?.id },
     nearest, hexAt, project,
     carry: (spot: THREE.Vector3 | undefined) => { carried = spot },

@@ -50,9 +50,9 @@ const titleGame = () => {
  * the `import.meta.env.DEV` guard and never reachable from the shipped app.
  */
 type UiPreviewStage = 'match' | 'trade' | 'trade-sent' | 'trade-declined' | 'trade-no-takers' | 'trade-accepted' | 'trade-empty' | 'trade-response' | 'trade-watch'
-  | 'cards' | 'rules' | 'history' | 'summary' | 'introduction' | 'robber' | 'victim' | 'setup' | 'crowd'
+  | 'cards' | 'rules' | 'history' | 'summary' | 'introduction' | 'robber' | 'victim' | 'setup' | 'crowd' | 'robbed' | 'shaded'
 const UI_PREVIEW_STAGES: UiPreviewStage[] = ['match', 'trade', 'trade-sent', 'trade-declined', 'trade-no-takers', 'trade-accepted', 'trade-empty', 'trade-response', 'trade-watch',
-  'cards', 'rules', 'history', 'summary', 'introduction', 'robber', 'victim', 'setup', 'crowd']
+  'cards', 'rules', 'history', 'summary', 'introduction', 'robber', 'victim', 'setup', 'crowd', 'robbed', 'shaded']
 
 const SPOKEN: Partial<Record<GameAction['type'], string>> = { 'place-settlement': 'build a house', 'build-settlement': 'build a house', 'place-road': 'lay a road', 'build-road': 'lay a road', 'build-city': 'grow a town', 'move-robber': 'send the giant' }
 
@@ -177,13 +177,28 @@ const buildUiPreview = (stage: UiPreviewStage) => {
     state.phase = 'trade-response'
     state.actingPlayerId = ansel.id
   }
+  if (stage === 'robbed' || stage === 'shaded') {
+    const shaded = state.board.hexes.find((tile) => tile.number && tile.number !== 7 && tile.vertices.some((vertexId) => state.buildings[vertexId]?.playerId === you.id))
+    if (stage === 'shaded' && shaded?.number) {
+      state.board.robberHexId = shaded.id
+      state.lastRoll = [Math.floor(shaded.number / 2), Math.ceil(shaded.number / 2)]
+    }
+    const revision = state.revision
+    const event = stage === 'robbed'
+      ? { id: 'preview', revision, type: 'robbery', playerId: marlow.id, message: `${marlow.name} took a card from ${you.name}.` }
+      : { id: 'preview', revision, type: 'dice', playerId: you.id, message: '' }
+    return {
+      game: toDisplayState(getPlayerView(state, you.id)), viewerPlayerId: you.id,
+      presentation: { revision, actionType: stage === 'robbed' ? 'steal-from' as const : 'roll-dice' as const, events: [event], resourceDeltas: { [you.id]: stage === 'robbed' ? { wool: -1 } : {} }, awardChanges: [] },
+    }
+  }
   const view = getPlayerView(state, state.players[0].id)
   return { game: toDisplayState(view), viewerPlayerId: state.players[0].id }
 }
 
 export default function App() {
   const initialRoomCode = useMemo(() => new URLSearchParams(window.location.search).get('room')?.toUpperCase().replace(/[^A-Z2-9]/g, '').slice(0, 6) ?? '', [])
-  const { room, game, hasCredentials, viewerPlayerId, createRoom, joinRoom, start, reset, submit, error, busy, submitting, connectionState, thinkingPlayerId, agentStatuses, presentation } = useGame()
+  const { room, game, hasCredentials, viewerPlayerId, createRoom, joinRoom, start, reset, submit, error, busy, submitting, connectionState, thinkingPlayerId, agentStatuses, presentation: livePresentation } = useGame()
   // The title and create screens render a real generated island rather than one hard-coded
   // seed, and the create screen lets the host shuffle it until they like it. Generation is
   // synchronous and takes tens of microseconds, so this runs inline during render.
@@ -195,6 +210,7 @@ export default function App() {
   }, [boardSeed, boardOptions])
   const preview = useMemo(uiPreviewStage, [])
   const previewState = useMemo(() => preview ? buildUiPreview(preview) : undefined, [preview])
+  const presentation = livePresentation ?? previewState?.presentation
   // A reload that still holds a seat token opens on the reconnecting shell, not
   // on the join form. The old order asked a seated player to join a room they
   // were already in, and only left that screen once a snapshot arrived, so a

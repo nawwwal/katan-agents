@@ -381,7 +381,7 @@ void main() {
   float push = (0.24 + 0.32 * uLift) * down * uWind.z;
   float w = uTime * (1.7 + uLift * 0.8) + uSeat * 1.7;
   p.z += (sin(w + uv.x * 3.4 - down * 2.2) * 0.42 + sin(w * 1.7 + uv.x * 6.0) * 0.12) * push * 1.4;
-  p.x += sin(w * 0.8 + down * 2.0) * push * 0.34;
+  p.x += sin(w * 0.8 + down * 2.0) * push * 0.13;
   float slope = cos(w + uv.x * 3.4 - down * 2.2) * push * 0.9;
   vWorld = (modelMatrix * vec4(p, 1.0)).xyz;
   vNormalW = normalize(mat3(modelMatrix) * vec3(-slope, 0.18, 1.0));

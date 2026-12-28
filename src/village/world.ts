@@ -17,7 +17,7 @@ import { createPlants, type Plant } from './plants'
 import { createScans } from './scans'
 import { doorLane } from './street'
 import * as models from './things'
-import { createView } from './view'
+import { createView, type Pose } from './view'
 import { createSea, createSky } from './weather'
 import { bedLayout, createBed, type BedNews } from './bed'
 import { createHands } from './hands'
@@ -222,6 +222,28 @@ export const createWorld = (host: HTMLElement) => {
     view.fly(inside || near ? chosen : view.clear({ ...chosen, d: 80 }), 2.6)
   }
 
+  let lifted: { from: Pose; to: Pose } | undefined
+  const overlook = (had: number, moved: boolean) => {
+    const goals = play.goals()
+    if (!goals.length) {
+      if (told?.sending) return
+      if (lifted && !moved && Math.hypot(view.goal.x - lifted.to.x, view.goal.z - lifted.to.z, view.goal.d - lifted.to.d) < 1) view.fly(lifted.from, 2.4)
+      lifted = undefined
+      return
+    }
+    if (had || view.goal.d > 170) return
+    const seen = goals.filter((goal) => play.shows(goal, width, height)).length
+    if (view.goal.d > 60 && seen > goals.length / 2) return
+    const xs = goals.map((goal) => goal.x)
+    const zs = goals.map((goal) => goal.z)
+    const [west, east, north, south] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)]
+    const d = Math.min(view.home(), Math.max(190, 130 + Math.max((east - west) / Math.min(1.2, width / height), south - north) * 1.15))
+    const all = d > view.home() * 0.8
+    const from = { ...view.goal }
+    view.fly(all ? { x: 0, z: 0, d: view.home(), yaw: 0, look: 0 } : { x: (west + east) / 2, z: (north + south) / 2, d, yaw: 0, look: 0 }, 2.6)
+    lifted = { from, to: { ...view.goal } }
+  }
+
   let standing = 0
   const frameUp = () => {
     if (!told?.cinematic) return view.fit(width, height, bedLayout(width, height).height)
@@ -306,7 +328,7 @@ export const createWorld = (host: HTMLElement) => {
     view.step(dt)
     play.step(dt, reducing.matches)
     serve(dt)
-    life.step(air.uTime.value, view.now.d < 240, view.now, reducing.matches)
+    life.step(air.uTime.value, view.now.d < 240, view.now, reducing.matches, view.goal)
     if (view.now.d < 240) renderer.shadowMap.needsUpdate = true
     listen(dt)
   }
@@ -441,7 +463,9 @@ export const createWorld = (host: HTMLElement) => {
       laid = fresh.length === 1 ? fresh[0] : undefined
     }
     if (key !== playKey && terrain) { playKey = key; play.ground(terrain.land, terrain.heightAt, next.game) }
+    const had = play.goals().length
     play.sync(next)
+    if (!next.cinematic) overlook(had, next.presentation?.revision !== before?.presentation?.revision)
     if (before && (next.presentation?.revision !== before.presentation?.revision || currentActorId(next.game) !== currentActorId(before.game))) stirred = air.uTime.value
     const wait = play.listen(next, [laid])
     if (next.presentation && next.presentation.revision !== before?.presentation?.revision) {

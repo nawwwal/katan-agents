@@ -8,7 +8,7 @@ import { bedLayout } from '../village/bed'
 import { table, TOOLS } from '../village/table'
 import type { PlacementMode } from '../village/Village'
 import { TradeWatch } from './Trade'
-import { BUILD_COSTS, DEVELOPMENT_ART, DEVELOPMENT_NAME, DEVELOPMENT_SHORT, RESOURCE_LABEL, describeResources } from './gameVisuals'
+import { BUILD_COSTS, DEVELOPMENT_ART, DEVELOPMENT_NAME, DEVELOPMENT_SHORT, RESOURCE_LABEL, describeResources, inVillageWords } from './gameVisuals'
 import { useControlSound } from './uiSound'
 import { useRovingFocus } from './useRovingFocus'
 
@@ -82,19 +82,43 @@ const SAID: Partial<Record<GameAction['type'], string>> = {
   'buy-development': 'bought a card', 'maritime-trade': 'traded at the harbour', 'offer-trade': 'made an offer', 'counter-trade': 'made a counter offer', 'move-robber': 'moved the giant',
 }
 
+const robbed = (presentation: GamePresentation | undefined, humanId: string) => {
+  const theft = presentation?.events.find((event) => (event.type === 'robbery' || event.type === 'monopoly') && event.playerId !== humanId)
+  const deltas = presentation?.resourceDeltas[humanId] ?? {}
+  const goods = RESOURCES.filter((resource) => (deltas[resource] ?? 0) < 0)
+  return presentation && theft && goods.length ? { revision: presentation.revision, by: theft.playerId, losses: Object.fromEntries(goods.map((resource) => [resource, -deltas[resource]!])) } : undefined
+}
+
+function Theft({ game, humanId, presentation }: { game: GameDisplayState; humanId: string; presentation?: GamePresentation }) {
+  const fresh = robbed(presentation, humanId)
+  const [kept, setKept] = useState(fresh)
+  const [seen, setSeen] = useState(0)
+  if (fresh && fresh.revision !== kept?.revision) setKept(fresh)
+  if (!kept || seen === kept.revision) return null
+  const thief = game.players.find((player) => player.id === kept.by)
+  return <div className="prop theft" key={kept.revision} data-fleeting="true" data-prop="slate" role="alert" onAnimationEnd={() => setSeen(kept.revision)}>
+    <p><strong>{thief?.name ?? 'Someone'}</strong> took {describeResources(kept.losses)} from you.</p>
+  </div>
+}
+
 function News({ game, humanId, presentation }: { game: GameDisplayState; humanId: string; presentation: GamePresentation }) {
   const mine = presentation.resourceDeltas[humanId] ?? {}
   const gains = Object.fromEntries(RESOURCES.filter((resource) => (mine[resource] ?? 0) > 0).map((resource) => [resource, mine[resource]]))
   const losses = Object.fromEntries(RESOURCES.filter((resource) => (mine[resource] ?? 0) < 0).map((resource) => [resource, -mine[resource]!]))
+  if (robbed(presentation, humanId)) return null
   if (presentation.actionType === 'roll-dice' && game.lastRoll) {
     const sum = game.lastRoll[0] + game.lastRoll[1]
+    const shaded = game.board.hexes.find((hex) => hex.id === game.board.robberHexId)
+    const stopped = shaded?.number === sum && shaded.vertices.some((vertexId) => game.buildings[vertexId]?.playerId === humanId)
+    const won = Object.keys(gains).length ? `You get ${describeResources(gains)}.` : ''
+    const outcome = stopped ? `${won} The giant is on your ${won ? 'other ' : ''}field, so it pays nothing.` : won || 'Nothing for you.'
     const others = game.players.filter((player) => player.id !== humanId).flatMap((player) => {
       const won = Object.fromEntries(RESOURCES.filter((resource) => (presentation.resourceDeltas[player.id]?.[resource] ?? 0) > 0).map((resource) => [resource, presentation.resourceDeltas[player.id]?.[resource]]))
       return Object.keys(won).length ? [`${player.name} gets ${describeResources(won)}`] : []
     })
     return <div className="prop news roll" data-fleeting="true" data-prop="slate" role="status">
       <strong>{sum}</strong>
-      <p>{sum === 7 ? (game.phase === 'move-robber' && currentActorId(game) === humanId ? 'The giant is awake. Send it to another field.' : 'The giant is awake.') : Object.keys(gains).length ? `You get ${describeResources(gains)}.` : 'Nothing for you.'}{sum !== 7 && others.length ? <span> {others.join('. ')}.</span> : null}</p>
+      <p>{sum === 7 ? (game.phase === 'move-robber' && currentActorId(game) === humanId ? 'The giant is awake. Send it to another field.' : 'The giant is awake.') : outcome}{sum !== 7 && others.length ? <span> {others.join('. ')}.</span> : null}</p>
     </div>
   }
   const said = SAID[presentation.actionType]
@@ -107,7 +131,8 @@ function News({ game, humanId, presentation }: { game: GameDisplayState; humanId
     <p>You drew {drawn === 'knight' || drawn === 'victory-point' ? 'a ' : ''}{DEVELOPMENT_NAME[drawn]}.<span>{DEVELOPMENT_SHORT[drawn]}. {drawn === 'victory-point' ? 'It already counts.' : 'Play it from your next turn.'}</span></p>
   </div>
   const you = game.players.find((candidate) => candidate.id === humanId)?.name ?? ''
-  const told = presentation.events.at(-1)?.message
+  const spoken = presentation.events.at(-1)?.message
+  const told = spoken && inVillageWords(spoken)
   const line = said && player ? `${player.id === humanId ? 'You' : player.name} ${said}.` : who === humanId && told?.startsWith(`${you} `) ? `You${told.slice(you.length)}` : told?.replace(` from ${you}.`, ' from you.').replace(` ${you}'s `, ' your ')
   const brief = who !== humanId && currentActorId(game) === humanId && !Object.keys(gains).length && !Object.keys(losses).length && !awards.length
   const goods = Object.keys(gains).length ? `You get ${describeResources(gains)}.` : Object.keys(losses).length && who !== humanId ? `You lose ${describeResources(losses)}.` : ''
@@ -188,6 +213,7 @@ export function Hud(props: HudProps) {
     <div className="words">
       <p className="prop headline" data-fleeting="true" data-prop="banner" data-tint="bright" data-cords={2} data-cord={26} aria-live="polite" key={`line-${presentation?.revision ?? 0}`}><strong>{who}</strong> {what}</p>
       {presentation ? <News key={`news-${presentation.revision}`} game={game} humanId={humanId} presentation={presentation} /> : null}
+      <Theft game={game} humanId={humanId} presentation={presentation} />
     </div>
     <TradeWatch game={game} humanId={humanId} />
     {pendingAction ? <div className="ask" style={{ top: size.height - layout.height + 26 }} role="group" aria-label="Confirm this spot" onKeyDown={(event) => { if (event.key === 'Escape') { event.stopPropagation(); props.onCancelAction() } }}>
@@ -213,6 +239,6 @@ export function Hud(props: HudProps) {
       <button className={`dice ${roll ? 'live' : ''}`} data-weight="deep" disabled={!roll} onClick={() => roll && onAction(roll)} style={{ left: layout.dice - (layout.phone ? 34 : 58), width: layout.phone ? 68 : 116 }} aria-label={roll ? 'Roll the dice' : game.lastRoll ? `Last roll ${game.lastRoll[0] + game.lastRoll[1]}` : 'Dice'}><span className="prop hang tag" data-prop="tag" data-tint={roll ? 'berry' : undefined}>Roll</span></button>
       <button className={`bell ${end ? 'live' : ''}`} data-weight="deep" disabled={!end} onClick={() => end && onAction(end)} style={{ left: layout.bell - (layout.phone ? 28 : 54), width: layout.phone ? 54 : 108 }}><span className="prop hang tag" data-prop="tag" data-tint={end ? 'berry' : undefined}>{layout.phone ? (end?.type === 'finish-road-building' ? 'Done' : 'End') : bell}</span></button>
     </div>
-    {error ? <div className="prop toast" data-prop="slate" role="alert">{error}</div> : null}
+    {error ? <div className="prop toast" data-prop="slate" role="alert">{inVillageWords(error)}</div> : null}
   </div>
 }

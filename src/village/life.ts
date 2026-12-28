@@ -51,7 +51,8 @@ export const createLife = (things: Things) => {
   let heightAt: HeightAt = () => 20
   let street: Street | undefined
   let walkers: Walker[] = []
-  let drivers: Array<{ track: Track; start: number; pace: number }> = []
+  let drivers: Array<{ track: Track; metres: number; pace: number; rate: number; shy: boolean }> = []
+  let lately = 0
   let ploughers: Plougher[] = []
   let flocks: Array<{ x: number; z: number; r: number; y: number; phase: number; pace: number }> = []
   let blocks: Block[] = []
@@ -228,7 +229,7 @@ export const createLife = (things: Things) => {
     const roll = seeded(`${land.seed}/life`)
     street = layStreet(land, heightAt, game, homes, trees)
     walkers = street.movers.map((mover) => ({ ...mover, track: lay(mover.route), cycle: (Math.PI * 2) / (1.44 * mover.size) }))
-    drivers = street.vans.map((van) => ({ track: lay(van.route), start: van.start, pace: van.pace }))
+    drivers = street.vans.map((van) => ({ track: lay(van.route), metres: van.start + lately * van.pace, pace: van.pace, rate: van.pace, shy: false }))
     blocks = bake(street.stills, street.wires)
     shown = []
     furniture.reserve(blocks.reduce((sum, block) => sum + block.aSlot.length, 0))
@@ -309,15 +310,32 @@ export const createLife = (things: Things) => {
     barrows.show(loads)
   }
 
-  const step = (now: number, near: boolean, focus?: Focus, calm = false) => {
+  const step = (now: number, near: boolean, focus?: Focus, calm = false, bound?: Focus) => {
     if (!land) return
     things.calm(calm)
     look(focus)
     if (near !== seen.near || seen.x === 1e9 || (focus && (Math.hypot(focus.x - seen.x, focus.z - seen.z) > 14 || Math.hypot(eye.x - seenEye.x, eye.z - seenEye.z) > 6))) refocus(focus, near)
     const clock = calm ? 0 : now
+    const dt = calm ? 0 : Math.min(0.1, Math.max(0, now - lately))
+    lately = now
+    const landing = bound && (bound.d ?? 1e9) < 34 && (focus?.d ?? 0) > 34 ? bound : undefined
     for (let index = 0; index < drivers.length; index += 1) {
       const driver = drivers[index]
-      const at = on(driver.track, driver.start + clock * driver.pace, 0.2, vanAt[index])
+      const last = vanAt[index]
+      for (let hop = 0; landing && hop < 12 && Math.hypot(landing.x - last.x, landing.z - last.z) < 52; hop += 1) {
+        driver.metres += driver.track.length / 6
+        on(driver.track, driver.metres, 0.2, last)
+      }
+      const dx = eye.x - last.x
+      const dz = eye.z - last.z
+      const gap = Math.hypot(dx, dz)
+      const coming = dx * Math.sin(last.yaw) + dz * Math.cos(last.yaw) > -3
+      const afoot = (focus?.d ?? 1e9) < 34
+      driver.shy = afoot && coming && gap < (driver.shy ? 40 : 24)
+      const wish = driver.shy ? (gap < 12 ? -11 : gap < 34 ? -3.2 : 0) : afoot && coming && gap < 46 ? 0 : driver.pace
+      driver.rate += (wish - driver.rate) * (1 - Math.exp(-dt * 2.6))
+      driver.metres += driver.rate * dt
+      const at = on(driver.track, driver.metres, 0.2, vanAt[index])
       vans.put(index, at.x, at.y + 0.02, at.z, at.yaw, 1, 0, 0, 0, 0, 0.5, vanTint)
     }
     vans.show(drivers.length)

@@ -86,3 +86,5 @@ export const BUILD_COSTS: Record<BuildKind, Partial<Resources>> = {
   city: { ore: 3, grain: 2 },
   development: { ore: 1, grain: 1, wool: 1 },
 }
+
+export const inVillageWords = (message: string) => message.replace(/\brobber\b/g, 'giant')

@@ -6,7 +6,7 @@ import { emptyResources } from '../game/types'
 import type { DialogName } from './Hud'
 import { Goods, Pennant, Place, Slab, Tag } from './Slate'
 import { TradeResponse, TradeTable } from './Trade'
-import { BUILD_COSTS, DEVELOPMENT_ART, DEVELOPMENT_CARDS, DEVELOPMENT_NAME, DEVELOPMENT_SHORT, describeResources, resourceTotal } from './gameVisuals'
+import { BUILD_COSTS, DEVELOPMENT_ART, DEVELOPMENT_CARDS, DEVELOPMENT_NAME, DEVELOPMENT_SHORT, describeResources, inVillageWords, resourceTotal } from './gameVisuals'
 
 type DialogProps = {
   game: GameDisplayState
@@ -107,7 +107,7 @@ function HistoryDialog({ game, onClose }: Pick<DialogProps, 'game' | 'onClose'>)
   const events = game.events.slice(-60).toReversed()
   return <Place title="What happened" onClose={onClose}>
     <Slab title="What happened" className="logbook">
-      {events.length ? <ol className="log" tabIndex={0} aria-label="Events, newest first">{events.map((event) => <li key={event.id} className={game.players.find((player) => player.id === event.playerId)?.color ?? ''}>{event.message}</li>)}</ol> : <p>Nothing yet.</p>}
+      {events.length ? <ol className="log" tabIndex={0} aria-label="Events, newest first">{events.map((event) => <li key={event.id} className={game.players.find((player) => player.id === event.playerId)?.color ?? ''}>{inVillageWords(event.message)}</li>)}</ol> : <p>Nothing yet.</p>}
     </Slab>
   </Place>
 }
