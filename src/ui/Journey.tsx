@@ -90,14 +90,16 @@ export function Journey(props: JourneyProps) {
     const standings = game.players.toSorted((left, right) => score(right.id) - score(left.id))
     const title = mine ? 'You win the island' : `${winner?.name ?? 'Someone'} wins the island`
     return <Scene name="summary" title={title}>
-      <Tailboard acts={<>{room?.isHost ? <Tag onClick={onRematch}>Play again</Tag> : null}<Tag onClick={onBack}>Leave</Tag></>}>
-        <Slab title={title}>
+      <Tailboard className="won" acts={<>{room?.isHost ? <Tag onClick={onRematch}>Play again</Tag> : null}<Tag onClick={onBack}>Leave</Tag></>}>
+        <Slab title="Final points">
           <ol className="standings">{standings.map((player) => {
-            const extras = [game.longestRoad?.playerId === player.id ? 'longest road' : '', game.largestArmy?.playerId === player.id ? 'largest army' : '', player.controller === 'agent' ? 'agent' : ''].filter(Boolean).join(', ')
-            return <li key={player.id}><strong><i data-seat={player.color} aria-hidden="true" />{player.id === viewerPlayerId ? 'You' : player.name}</strong><span>{extras}</span><b>{score(player.id)} points</b></li>
+            const extras = [game.longestRoad?.playerId === player.id ? 'longest road' : '', game.largestArmy?.playerId === player.id ? 'largest army' : ''].filter(Boolean).join(', ')
+            return <li key={player.id}><strong><i data-seat={player.color} aria-hidden="true" />{player.id === viewerPlayerId ? 'You' : player.name}</strong><span>{extras}</span><b>{score(player.id)}<span className="sr-only"> points</span></b></li>
           })}</ol>
-        {room && !room.isHost ? <p>The host can start another.</p> : null}</Slab>
+          {room && !room.isHost ? <p className="quiet">The host can start another.</p> : null}
+        </Slab>
       </Tailboard>
+      {winner ? <div className="bunting"><i className="prop rope" data-prop="cord" /><Pennant color={winner.color}>{mine ? 'You win' : `${winner.name} wins`}</Pennant></div> : null}
     </Scene>
   }
 
