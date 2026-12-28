@@ -95,6 +95,12 @@ export const settle = (land: Land, heightAt: HeightAt, game: Pick<GameDisplaySta
       return false
     })
     const view = landing(land, heightAt, game, vertexId)
+    const slant = Math.cos(view.yaw) * SUN[0] - Math.sin(view.yaw) * SUN[1]
+    const dusk: 1 | -1 = slant < -0.35 ? -1 : 1
+    const shades = (x: number, z: number) => {
+      const { ahead, across } = before(view, x, z)
+      return Math.abs(slant) > 0.35 && ahead > -4 && ahead < 34 && across * dusk > 0 && across * dusk < 15.5
+    }
     const put = (kind: HomeKind, nearX: number, nearZ: number, yaw: number, variant?: number) => {
       const print = FOOTPRINT[kind]
       const cramped = (back: number) => kind === 'long' && variant === undefined && [-1, -0.5, 0, 0.5, 1].some((along) => {
@@ -121,6 +127,7 @@ export const settle = (land: Land, heightAt: HeightAt, game: Pick<GameDisplaySta
       }))
       const floor = Math.min(Math.max(low + 0.25, high - 1.2), sill + 0.4)
       if (low < 11 || high - low > 3.4 || high - floor > 2.2) return false
+      if (shades(x, z)) return false
       if (spots.some((spot) => inView(view, spot.x, spot.z)) || inView(view, x, z)) return false
       if (spots.some((spot) => crowds(pivot.x + (spot.x - pivot.x) * 1.36, pivot.z + (spot.z - pivot.z) * 1.36))) return false
       if (spots.some((spot) => onLane(spot.x, spot.z, 3.1) || clearance(homes, spot.x, spot.z) < 2.2)) return false
@@ -210,7 +217,6 @@ export const settle = (land: Land, heightAt: HeightAt, game: Pick<GameDisplaySta
       }
       return false
     }
-    const dusk: 1 | -1 = Math.cos(view.yaw) * SUN[0] - Math.sin(view.yaw) * SUN[1] < -0.35 ? -1 : 1
     if (!flank('small', -dusk as 1 | -1, 1, 4.1, [7.4, 8.4, 6.6, 9.6])) flank('small', -dusk as 1 | -1, 0, 4.1, [11, 13])
     if (!gabled(dusk, 12.5, [18.4, 19.6, 21, 17])) gabled(-dusk as 1 | -1, 4.4, [18.4, 19.6, 17.4])
     flank('small', -dusk as 1 | -1, 1, 4.8, [17.2, 18.2, 16.4])
