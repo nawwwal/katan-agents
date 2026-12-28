@@ -12,7 +12,7 @@ export const brick: Block = {
     const ledge = (Math.floor(step) + smooth(0.70, 1, step - Math.floor(step))) / steps
     const lift = smooth(0.35, -0.65, v)
     const floor = -7.5 + smooth(0.45, -0.55, v) * 7
-    return floor + ledge * (lift * 14 - floor) + (fbm2(x * 0.09 + sz, z * 0.09, 2) - 0.5) * 1.2
+    return floor + ledge * (lift * 14 * smooth(9, 27, depth) - floor) + (fbm2(x * 0.09 + sz, z * 0.09, 2) - 0.5) * 1.2
   },
   dress: (sow, variant) => {
     sow.prop('digger', 0.10, -0.30, sow.roll() * 6.28, 1.5)

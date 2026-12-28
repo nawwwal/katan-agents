@@ -114,7 +114,13 @@ export const settle = (land: Land, heightAt: HeightAt, game: Pick<GameDisplaySta
       const levels = spots.map((spot) => heightAt(spot.x, spot.z))
       const low = Math.min(...levels)
       const high = Math.max(...levels)
-      if (low < 11 || high - low > 3.4) return false
+      const sill = Math.min(...[-0.5, 0, 0.5].map((along) => {
+        const lx = along * print.length
+        const lz = print.width / 2 + 0.8
+        return heightAt(x + lx * Math.cos(yaw) + lz * Math.sin(yaw), z - lx * Math.sin(yaw) + lz * Math.cos(yaw))
+      }))
+      const floor = Math.min(Math.max(low + 0.25, high - 1.2), sill + 0.4)
+      if (low < 11 || high - low > 3.4 || high - floor > 2.2) return false
       if (spots.some((spot) => inView(view, spot.x, spot.z)) || inView(view, x, z)) return false
       if (spots.some((spot) => crowds(pivot.x + (spot.x - pivot.x) * 1.36, pivot.z + (spot.z - pivot.z) * 1.36))) return false
       if (spots.some((spot) => onLane(spot.x, spot.z, 3.1) || clearance(homes, spot.x, spot.z) < 2.2)) return false
@@ -128,7 +134,7 @@ export const settle = (land: Land, heightAt: HeightAt, game: Pick<GameDisplaySta
         }))
       })
       if (inside) return false
-      homes.push({ kind, vertexId, playerId: building.playerId, color, x, z, y: Math.max(low + 0.25, high - 1.2), yaw, scale: 0.96 + random() * 0.12, seed: random(), pivot, variant })
+      homes.push({ kind, vertexId, playerId: building.playerId, color, x, z, y: floor, yaw, scale: 0.96 + random() * 0.12, seed: random(), pivot, variant })
       return true
     }
     const angles = lanes.map((lane) => lane.angle).sort((left, right) => left - right)
