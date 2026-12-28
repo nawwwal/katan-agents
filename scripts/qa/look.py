@@ -18,13 +18,25 @@ CONCEPTS = ROOT / "art/reference/chalk-country"
 OUT = ROOT / "outputs/look"
 WIDE = 960
 MARKS = {"p2": 0.02, "p15": 0.15, "p50": 0.50, "p85": 0.85, "p98": 0.98}
-ALLOWED = {"p2": 16, "p15": 18, "p50": 18, "p85": 20, "p98": 20}
+BRIGHTER = {"p2": 16, "p15": 18, "p50": 18, "p85": 20, "p98": 20}
+DARKER = {"p2": 12, "p15": 16, "p50": 18, "p85": 20, "p98": 20}
+COLOURFUL = 16
+SUNLIT = 18
 
 
 def light(image):
     small = image.convert("RGB").resize((320, 200))
     levels = sorted(0.2126 * r + 0.7152 * g + 0.0722 * b for r, g, b in small.get_flattened_data())
     return {name: round(levels[int(at * (len(levels) - 1))]) for name, at in MARKS.items()}
+
+
+def colour(image):
+    pixels = list(image.convert("RGB").resize((320, 200)).get_flattened_data())
+    spread = sum(max(p) - min(p) for p in pixels) / len(pixels)
+    pixels.sort(key=lambda p: 0.2126 * p[0] + 0.7152 * p[1] + 0.0722 * p[2])
+    top = pixels[int(len(pixels) * 0.90):]
+    r, g, b = (sum(p[at] for p in top) / len(top) for at in range(3))
+    return {"spread": round(spread), "sunlit": (round(r), round(g), round(b)), "warmth": round(r - b)}
 
 
 def fitted(path):
@@ -52,12 +64,14 @@ def main():
         sheet.paste(game, (WIDE + 10, 0))
         sheet.save(OUT / f"{name}.jpg", quality=90)
         want, got = light(concept), light(game)
-        off = [mark for mark in MARKS if abs(want[mark] - got[mark]) > ALLOWED[mark]]
+        off = [mark for mark in MARKS if got[mark] - want[mark] > BRIGHTER[mark] or want[mark] - got[mark] > DARKER[mark]]
+        hue, tint = colour(concept), colour(game)
+        off += [mark for mark, room in (("spread", COLOURFUL), ("warmth", SUNLIT)) if abs(hue[mark] - tint[mark]) > room]
         if off:
             failed.append(name)
         print(f"{name:9} {'FAIL ' + ' '.join(off) if off else 'not failed'}")
-        print(f"          concept {' '.join(f'{mark} {want[mark]:3}' for mark in MARKS)}")
-        print(f"          game    {' '.join(f'{mark} {got[mark]:3}' for mark in MARKS)}")
+        print(f"          concept {' '.join(f'{mark} {want[mark]:3}' for mark in MARKS)}  colourful {hue['spread']:3}  brightest tenth {hue['sunlit']}")
+        print(f"          game    {' '.join(f'{mark} {got[mark]:3}' for mark in MARKS)}  colourful {tint['spread']:3}  brightest tenth {tint['sunlit']}")
     if not seen:
         print(f"no captures found in {shots}")
         return 2
