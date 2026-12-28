@@ -32,7 +32,7 @@ export const clearance = (homes: Home[], x: number, z: number) => {
 export const settle = (land: Land, heightAt: HeightAt, game: Pick<GameDisplayState, 'buildings' | 'players'>): Home[] => {
   const homes: Home[] = []
   const numbers = land.plots.filter((plot) => plot.tile.number).map((plot) => numberAt(land, game.buildings, plot))
-  const crowds = (x: number, z: number) => numbers.some((spot) => Math.abs(x - spot.x) < spot.wide / 2 + 3 && z - spot.z > -spot.high / 2 - 3 && z - spot.z < spot.high / 2 + 16)
+  const crowds = (x: number, z: number) => numbers.some((spot) => Math.abs(x - spot.x) < spot.wide / 2 + 3 && z - spot.z > -spot.high / 2 - 3 && z - spot.z < spot.high / 2 + 22)
   for (const [vertexId, building] of Object.entries(game.buildings)) {
     const color = game.players.find((player) => player.id === building.playerId)?.color ?? 'ivory'
     const pivot = vertexPoint(land.board, vertexId)
