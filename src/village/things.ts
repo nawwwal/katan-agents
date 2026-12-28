@@ -1159,11 +1159,10 @@ export const cabin = () => {
 export const trough = () => bind([{ geometry: box(2.2, 0.5, 0.75, 0, 0.35, 0), tone: STEEL }, { geometry: box(2.0, 0.04, 0.58, 0, 0.6, 0), slot: 'glass' }])
 
 export const gate = () => bind([
-  ...[-1.75, 1.75].map((x): Piece => ({ geometry: box(0.17, 1.5, 0.17, x, 0.7, 0), tone: OAK })),
-  ...[0.3, 0.55, 0.8, 1.08].map((y): Piece => ({ geometry: box(3.3, 0.1, 0.05, 0, y, 0), tone: [0.60, 0.44, 0.27] })),
-  { geometry: box(0.09, 0.95, 0.06, -1.55, 0.68, 0), tone: OAK },
-  { geometry: box(0.09, 0.95, 0.06, 1.55, 0.68, 0), tone: OAK },
-  { geometry: box(3.2, 0.09, 0.05, 0, 0.7, 0.01, 0, 0, 0.23), tone: OAK },
+  ...[-1.75, 1.75].map((x): Piece => ({ geometry: box(0.17, 1.5, 0.17, x, 0.7, 0), slot: 'oak', shade: own })),
+  ...[0.3, 0.55, 0.8, 1.08].map((y): Piece => ({ geometry: box(3.3, 0.1, 0.05, 0, y, 0), slot: 'oak', shade: (u, v, q) => [v + q * 0.7 + y * 2.3, u, q] })),
+  ...[-1.55, 1.55].map((x): Piece => ({ geometry: box(0.09, 0.95, 0.06, x, 0.68, 0), slot: 'oak', shade: own })),
+  { geometry: box(3.2, 0.09, 0.05, 0, 0.7, 0.01, 0, 0, 0.23), slot: 'oak', shade: (u, v, q) => [v - u * 0.23 + q * 0.7, u, q] },
 ])
 
 export const signpost = () => bind([
