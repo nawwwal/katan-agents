@@ -30,8 +30,9 @@ export const clearance = (homes: Home[], x: number, z: number) => {
 
 const FIELD: Record<Terrain, number> = { grain: 3, wool: 2.7, ore: 2, lumber: 1.7, desert: 0.4, brick: 0 }
 const BACK = 21
+const SUN = [-0.91, 0.41]
 
-export type Landing = { edgeId: string; forward: boolean; near: { x: number; z: number }; eye: { x: number; z: number }; yaw: number; score: number; plot?: Plot }
+export type Landing = { vertexId: string; edgeId: string; forward: boolean; near: { x: number; z: number }; eye: { x: number; z: number }; yaw: number; score: number; plot?: Plot }
 
 const kept = new Map<string, string>()
 
@@ -50,7 +51,7 @@ export const landing = (land: Land, heightAt: HeightAt, game: Pick<GameDisplaySt
     const field = plot ? FIELD[plot.terrain] + (plot.tile.number ? 0 : -1) : -2
     const facing = Math.cos(yaw)
     const climb = Math.max(0, Math.abs(heightAt(near.x, near.z) - heightAt(far.x, far.z)) - 2.5)
-    return { edgeId, forward, near, eye: { x: near.x + Math.sin(yaw) * (BACK - 7), z: near.z + Math.cos(yaw) * (BACK - 7) }, yaw, plot, score: field + facing * (facing > 0 ? 2 : 3) + (!owner ? 0 : owner === lives ? 3 : 1.6) - climb * 0.8 }
+    return { vertexId, edgeId, forward, near, eye: { x: near.x + Math.sin(yaw) * (BACK - 7), z: near.z + Math.cos(yaw) * (BACK - 7) }, yaw, plot, score: field + Math.sin(yaw) * SUN[0] + Math.cos(yaw) * SUN[1] + facing * (facing > 0 ? 2 : 3) + (!owner ? 0 : owner === lives ? 3 : 1.6) - climb * 0.8 }
   }).sort((left, right) => right.score - left.score)
   const key = `${land.seed}/${vertexId}/${lives}`
   const held = choices.find((choice) => choice.edgeId === kept.get(key))
@@ -190,11 +191,22 @@ export const settle = (land: Land, heightAt: HeightAt, game: Pick<GameDisplaySta
       }
       return false
     }
-    const toward = Math.atan2(uz, -ux)
-    if (!flank('small', -1, 1, 4.1, [7.4, 8.4, 6.6, 9.6])) flank('small', -1, 0, 4.1, [11, 13])
-    if (!flank('long', 1, 0, 5.6, [9, 10, 8, 11.5])) flank('small', 1, 1, 4.1, [7.6, 9, 11])
-    show(city ? 'long' : 'small', 1, 2, [27, 30, 33, 24, 36, 40], [0.34, 0.42, 0.5], toward - 0.35)
-    show('small', -1, 1, [26, 23, 29, 33, 37], [0.34, 0.42, 0.5], facing(uz * -1 - ux * 0.5, ux - uz * 0.5))
+    const gabled = (side: 1 | -1, wall: number, ahead: number[]) => {
+      const dx = -ux * 0.6 + uz * side * 0.8
+      const dz = -uz * 0.6 - ux * side * 0.8
+      for (const extra of [0, 1, 2]) for (const step of ahead) {
+        const at = spot(step, side * (wall + extra + FOOTPRINT.small.length / 2))
+        if (put('small', at.x, at.z, Math.atan2(-dz, dx), 2)) { count += 1; return true }
+      }
+      return false
+    }
+    const dusk: 1 | -1 = Math.cos(view.yaw) * SUN[0] - Math.sin(view.yaw) * SUN[1] < -0.35 ? -1 : 1
+    if (!flank('small', -dusk as 1 | -1, 1, 4.1, [7.4, 8.4, 6.6, 9.6])) flank('small', -dusk as 1 | -1, 0, 4.1, [11, 13])
+    if (!gabled(dusk, dusk < 0 ? 7.4 : 4.2, [13.4, 14.4, 12.6, 15.6])) gabled(-dusk as 1 | -1, 4.4, [18.4, 19.6, 17.4])
+    if (dusk > 0) flank('small', dusk, 1, 4.3, [2.2, 1.4, 3])
+    flank('small', -dusk as 1 | -1, 1, 4.8, [17.2, 18.2, 16.4])
+    show('small', 1, 1, [33, 36, 30, 40], [0.36, 0.44], facing(uz - ux * 0.6, -ux - uz * 0.6))
+    show('long', -1, 0, [34, 38, 42, 30], [0.36, 0.44], facing(-uz - ux * 0.6, ux - uz * 0.6))
     if (city) {
       const behind = (kind: HomeKind, sides: number[], outs: number[]) => {
         for (const out of outs) for (const back of [15, 19, 23, 11, 27]) for (const side of sides) {

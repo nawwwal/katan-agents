@@ -38,7 +38,7 @@ export const WASH: Record<PlayerColor, [number, number, number]> = {
 }
 
 const LIME: Record<PlayerColor, [number, number, number]> = {
-  coral: [0.800, 0.175, 0.105],
+  coral: [0.690, 0.118, 0.066],
   blue: [0.120, 0.315, 0.700],
   amber: [0.880, 0.470, 0.070],
   ivory: [0.880, 0.860, 0.800],
@@ -488,7 +488,7 @@ export const createHomes = (air: Air) => {
       counts.set(home.vertexId, at + 1)
       const sheer = !modern.has(home.vertexId) && SHEER[home.kind]?.includes(variantOf(home))
       if (sheer) modern.add(home.vertexId)
-      schemes.set(home, sheer ? 3 : at % 3 === 1 ? 1 : 0)
+      schemes.set(home, sheer ? 3 : at % 3 === 1 && home.variant === undefined ? 1 : 0)
     }
   }
 

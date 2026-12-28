@@ -529,7 +529,7 @@ export const layStreet = (land: Land, heightAt: HeightAt, game: Pick<GameDisplay
     let last: { x: number; y: number; z: number; yaw: number } | undefined
     for (let along = 10 + roll() * 6; along < lane.length - 6; along += 21) {
       const point = lane.at(along, 4.3 * line)
-      if (seen(point.x, point.z, 0.45, 90) || gated(lane, line, along, 0) || !sound(point.x, point.z, 1.2) || !room(point.x, point.z, 0.4) || owned(point.x, point.z) < BEYOND) { last = undefined; continue }
+      if (seen(point.x, point.z, 0.45, 90) || views.some((view) => Math.hypot(view.eye.x - point.x, view.eye.z - point.z) < 15) || gated(lane, line, along, 0) || !sound(point.x, point.z, 1.2) || !room(point.x, point.z, 0.4) || owned(point.x, point.z) < BEYOND) { last = undefined; continue }
       const here = { x: point.x, y: ground(point.x, point.z), z: point.z, yaw: tangent(lane, along) }
       street.stills.push({ kind: 'pole', ...here, size: 1, tint: PLAIN })
       if (last) for (const arm of [-0.48, 0.48]) street.wires.push([
@@ -579,6 +579,8 @@ export const layStreet = (land: Land, heightAt: HeightAt, game: Pick<GameDisplay
   const reach = (x: number, z: number) => cameras.reduce((least, eye) => Math.min(least, Math.hypot(eye.x - x, eye.z - z)), 1e9)
   street.souls = street.souls.filter((item) => reach(item.x, item.z) >= 7.5)
   street.beasts = street.beasts.filter((item) => reach(item.x, item.z) >= 7)
+  street.souls = street.souls.filter((item) => !views.some((view) => inView(view, item.x, item.z, 0.24, 24) || (item.seed < 0.6 && inView(view, item.x, item.z, 0.3, 50))))
+  street.beasts = street.beasts.filter((item) => !views.some((view) => inView(view, item.x, item.z, 0.24, 24)))
   for (const item of street.souls) {
     if (item.pose === POSE.sit || item.pose === POSE.work) continue
     const eye = cameras.find((spot) => Math.hypot(spot.x - item.x, spot.z - item.z) < 12)
@@ -592,8 +594,9 @@ export const layStreet = (land: Land, heightAt: HeightAt, game: Pick<GameDisplay
     const color = BLOOMS[({ coral: 0, blue: 1, amber: 4, ivory: 4 } as Record<string, number>)[game.players.find((player) => player.id === game.buildings[vertexId].playerId)?.color ?? 'ivory']]
     const away = view.yaw + Math.PI
     const spot = (ahead: number, across: number) => {
-      const x = view.eye.x - Math.sin(view.yaw) * ahead + Math.cos(view.yaw) * across
-      const z = view.eye.z - Math.cos(view.yaw) * ahead - Math.sin(view.yaw) * across
+      const point = lanePoint(board, view.edgeId, view.forward ? (21 - ahead) / 72 : 1 - (21 - ahead) / 72)
+      const x = point.x + Math.cos(view.yaw) * across
+      const z = point.z - Math.sin(view.yaw) * across
       return { x, y: ground(x, z), z }
     }
     const still = (kind: StillKind, ahead: number, across: number, yaw: number, tint: Rgb = PLAIN, lift = 0, scale = 1) => {
@@ -603,9 +606,9 @@ export const layStreet = (land: Land, heightAt: HeightAt, game: Pick<GameDisplay
     }
     still('bike', 5.75, -0.82, away - 0.1, [0.030, 0.135, 0.095])
     street.souls.push({ ...spot(5.6, -1.30), yaw: away - 0.12, size: 0.98, pose: POSE.push, wear: WEAR.folk | WEAR.hair, top: [0.84, 0.83, 0.79], bottom: [0.075, 0.150, 0.33], seed: own() })
-    still('olive', 5.4, 3.75, own() * 6, PLAIN, 0, 1.12)
-    for (const [ahead, across, scale] of [[6.7, 3.9, 1.25], [7.6, 4.1, 1.0], [8.9, 4.0, 1.35]]) still('tubs', ahead, across, view.yaw + own() - 0.5, color, 0.05, scale)
-    const watering = spot(8.3, 3.35)
+    still('olive', 5.6, 2.75, own() * 6, PLAIN, 0, 1.05)
+    for (const [ahead, across, scale] of [[7.1, 3.1, 1.15], [7.9, 3.7, 1.0], [9.0, 3.6, 1.25]]) still('tubs', ahead, across, view.yaw + own() - 0.5, color, 0.05, scale)
+    const watering = spot(7.9, 2.95)
     if (clearance(homes, watering.x, watering.z) > 0.2) {
       const turn = away + 0.55
       street.souls.push({ ...watering, y: watering.y + 0.05, yaw: turn, size: 0.98, pose: POSE.push, wear: WEAR.folk | WEAR.hair | WEAR.cap, top: [0.20, 0.24, 0.30], bottom: [0.075, 0.150, 0.33], seed: own() })

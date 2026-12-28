@@ -1,13 +1,13 @@
 import * as THREE from 'three'
 import type { GameAction, GameDisplayState } from '../game/types'
 import type { GamePresentation } from '../game/useGame'
-import { inView, landing, settle } from './corners'
+import { before, clearance, inView, landing, settle } from './corners'
 import { createGiant, createGround } from './ground'
 import { createHomes, FOOTPRINT, type Home } from './homes'
 import { createInk, INK_SPAN } from './ink'
 import type { Prop } from './blocks/kit'
 import { createClouds } from './clouds'
-import { createLand, lanePoint, smooth, type Land } from './land'
+import { createLand, lanePoint, seeded, smooth, type Land } from './land'
 import { createAir } from './light'
 import { createLife, fieldFlags, gateSigns } from './life'
 import { createSigns } from './signs'
@@ -183,6 +183,22 @@ export const createWorld = (host: HTMLElement) => {
     stock.trees = stock.trees.filter(apart(7)).filter(clear(0.24, 110)).flatMap(lowered(8.5))
     stock.pines = stock.pines.filter(apart(6)).filter(clear(0.24, 110)).flatMap(lowered(14))
     stock.shrubs = stock.shrubs.filter(apart(3))
+    stock.hedges = stock.hedges.filter((item) => views.every((view) => { const { ahead, across } = before(view, item.x, item.z); return ahead < 2.4 || ahead > 7.4 || across < 1.2 || across > 5 }))
+    for (const view of views) {
+      if (!view.plot || view.plot.terrain === 'brick') continue
+      const roll = seeded(`${terrain.land.seed}/stand/${view.vertexId}`)
+      const side = Math.cos(view.yaw) > 0.9 ? 1 : Math.sin(view.yaw) < 0 ? 1 : -1
+      for (let tries = 0, stood = 0; tries < 90 && stood < 22; tries += 1) {
+        const ahead = 46 + roll() * 44
+        const across = side * ahead * (0.27 + roll() * 0.26)
+        const x = view.eye.x - Math.sin(view.yaw) * ahead + Math.cos(view.yaw) * across
+        const z = view.eye.z - Math.cos(view.yaw) * ahead - Math.sin(view.yaw) * across
+        const { track, numeral } = ink.read(x, z)
+        if (track > 0.1 || numeral > 0.05 || terrain.land.nearest(x, z).depth < 3 || clearance(village, x, z) < 4) continue
+        stock.pines.push({ x, y: terrain.heightAt(x, z) - 0.1, z, yaw: roll() * 6, size: 0.8 + roll() * 0.5, tint: roll(), leaf: 0, hedge: 0, bloom: [0, 0, 0] })
+        stood += 1
+      }
+    }
     plants.sync(stock)
     for (const kind of Object.keys(props) as Prop[]) props[kind].fill((stock.props.get(kind) ?? []).filter(apart(kind === 'terrace' || kind === 'bus' ? 6.5 : 3.2)).filter(TALL.has(kind) ? clear(0.3, 60) : () => true))
     signs.fill([...life.sync(terrain.land, terrain.heightAt, ink, game, village, stock.trees), ...(told?.word ? [] : [...gateSigns(terrain.land, terrain.heightAt, stock.gates), ...fieldFlags(terrain.land, terrain.heightAt).filter(clear(0.3, 110))])])
@@ -392,7 +408,9 @@ export const createWorld = (host: HTMLElement) => {
   const stand = (name: string | null) => {
     const mine = village.filter((home) => home.playerId === told?.viewerPlayerId)
     if (!name || !mine.length) return
-    const door = doorstep(mine[0].vertexId)
+    const { land, heightAt } = terrain!
+    const best = mine.map((home) => landing(land, heightAt, told!.game, home.vertexId)).reduce((left, right) => right.score > left.score ? right : left)
+    const door = doorstep(best.vertexId)
     if (name === 'lane' && door) view.fly(door)
     if ((name === 'rooftops' || name === 'build') && door) view.fly(view.clear({ ...door, d: name === 'build' ? 190 : 62 }))
     if (name === 'town' && door) view.fly(view.clear({ ...door, d: 110 }))

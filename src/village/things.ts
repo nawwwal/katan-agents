@@ -989,17 +989,17 @@ export const olive = () => {
     const from = new THREE.Vector3(0.05, 1.12 + rise * 0.12, 0.03)
     const to = new THREE.Vector3(0.05 + Math.cos(turn) * reach, 1.16 + rise * 0.86, 0.03 + Math.sin(turn) * reach)
     pieces.push({ geometry: tube(from.toArray() as Vec, to.toArray() as Vec, 0.017, 0.005, 4, false), tone: [0.25, 0.20, 0.15] })
-    for (let leaf = 0; leaf < 52; leaf += 1) {
+    for (let leaf = 0; leaf < 96; leaf += 1) {
       const root = from.clone().lerp(to, 0.32 + roll() * 0.74).add(new THREE.Vector3((roll() - 0.5) * 0.26, (roll() - 0.5) * 0.22, (roll() - 0.5) * 0.26))
       const run = new THREE.Vector3(Math.cos(turn) + (roll() - 0.5) * 2, 0.2 + roll() * 0.9, Math.sin(turn) + (roll() - 0.5) * 2).normalize()
       const wide = new THREE.Vector3(roll() - 0.5, roll() - 0.5, roll() - 0.5).cross(run).normalize()
-      const long = 0.075 + roll() * 0.05
+      const long = 0.085 + roll() * 0.05
       const tip = root.clone().addScaledVector(run, long)
-      const left = root.clone().addScaledVector(run, long * 0.5).addScaledVector(wide, 0.013)
-      const right = root.clone().addScaledVector(run, long * 0.5).addScaledVector(wide, -0.013)
+      const left = root.clone().addScaledVector(run, long * 0.5).addScaledVector(wide, 0.016)
+      const right = root.clone().addScaledVector(run, long * 0.5).addScaledVector(wide, -0.016)
       const out = root.clone().sub(new THREE.Vector3(0.05, 1.5, 0.03)).normalize().add(new THREE.Vector3(0, 0.45, 0)).normalize()
       const tone = roll()
-      for (const point of [root, left, tip, root, tip, right]) { leaves.push(point.x, point.y, point.z); facing.push(out.x, out.y, out.z); tones.push(tone < 0.3 ? [0.36, 0.42, 0.30] : tone < 0.7 ? [0.17, 0.25, 0.11] : [0.24, 0.32, 0.17]) }
+      for (const point of [root, left, tip, root, tip, right]) { leaves.push(point.x, point.y, point.z); facing.push(out.x, out.y, out.z); tones.push(tone < 0.2 ? [0.25, 0.31, 0.20] : tone < 0.7 ? [0.105, 0.170, 0.065] : [0.155, 0.225, 0.100]) }
     }
   }
   const crown = new THREE.BufferGeometry()
