@@ -18,8 +18,8 @@ const FLEET = [
 export const drawBoats = (put: Put, clock: number) => FLEET.forEach(({ art, x, y, reach, size, every, lag }, index) => {
   const turn = (clock / every) * Math.PI * 2 + lag
   const [, , wide, tall] = cutout(`boat${art}`)
-  const sailing = reach ? Math.max(-1, Math.min(1, Math.cos(turn) * 7)) : 1
-  const face = Math.abs(sailing) < 0.26 ? 0.26 * (Math.sign(sailing) || 1) : sailing
+  const sailing = reach ? Math.max(-1, Math.min(1, Math.cos(turn) * 14)) : 1
+  const face = Math.abs(sailing) < 0.52 ? 0.52 * (Math.sign(sailing) || 1) : sailing
   const head = art === 0 ? face : -face
   const [px, py] = [x + Math.sin(turn) * reach, y + Math.sin(clock * 0.95 + index * 1.7) * 1.1 * size * 3]
   const heel = Math.sin(clock * 0.8 + index * 2.1) * 0.045 + Math.cos(turn) * 0.05 * Math.sign(reach)

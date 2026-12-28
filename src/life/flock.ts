@@ -88,10 +88,11 @@ export const createFlock = (groundAt: (at: Point) => number | undefined) => {
       const [ahead, climb] = [Math.abs(sheep.to.x - sheep.from.x) / far, (sheep.to.y - sheep.from.y) / far]
       const gone = sheep.gone / size
       const pace = sheep.mode === 'walk' ? Math.min(1, gone / 26, (far / size - gone) / 26) : 0
+      const broad = Math.max(0.55, Math.abs(sheep.wide)) * (Math.sign(sheep.wide) || 1)
       const part = (name: string, [px, py]: number[], [u, v]: number[], turn = 0, long = 1, shade = 1) => {
         const [cos, sin] = [Math.cos(turn), Math.sin(turn)]
-        const [a, b, c, d] = [size * sheep.wide * cos, size * sin, -size * sheep.wide * sin * long, size * cos * long]
-        put(name, [a, b, c, d], [sheep.x + size * sheep.wide * u - a * px - c * py, sheep.y + size * v - b * px - d * py], [tint[0] * shade, tint[1] * shade, tint[2] * shade, 1])
+        const [a, b, c, d] = [size * broad * cos, size * sin, -size * broad * sin * long, size * cos * long]
+        put(name, [a, b, c, d], [sheep.x + size * broad * u - a * px - c * py, sheep.y + size * v - b * px - d * py], [tint[0] * shade, tint[1] * shade, tint[2] * shade, 1])
       }
       const leg = (name: string, pivot: number[], hip: number[], phase: number, shade: number) => {
         const at = gone / STRIDE + phase

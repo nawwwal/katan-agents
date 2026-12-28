@@ -27,7 +27,7 @@ const rejectedSeed = await post('/api/rooms', { name: 'Aditya', seatsTotal: 3, b
 assert.equal(rejectedSeed.status, 400)
 assert.equal((await rejectedSeed.json()).error.code, 'invalid_board_seed')
 
-const create = await post('/api/rooms', { name: 'Aditya', seatsTotal: 3, boardSeed: 4_242, boardOptions })
+const create = await post('/api/rooms', { name: 'Aditya', seatsTotal: 3, boardSeed: 4_242, boardOptions, character: 'postie' })
 assert.equal(create.status, 201)
 const host = (await create.json()).data
 assert.equal(host.room.boardSeed, 4_242)
@@ -35,7 +35,7 @@ assert.deepEqual(host.room.boardOptions, boardOptions)
 const code = host.credentials.code as string
 assert.match(code, /^[A-Z2-9]{6}$/)
 
-const blueResponse = await post(`/api/rooms/${code}/seats`, { name: 'Mara', controller: 'human' })
+const blueResponse = await post(`/api/rooms/${code}/seats`, { name: 'Mara', controller: 'human', character: 'postie' })
 const recoverableJoin = { name: 'Ivo', controller: 'agent', joinId: 'runner-idempotency-1234', playerKey: 'A'.repeat(43) }
 const amberResponse = await post(`/api/rooms/${code}/seats`, recoverableJoin)
 assert.equal(blueResponse.status, 201)
@@ -77,6 +77,19 @@ const connect = async (token: string) => {
 }
 
 const clients = await Promise.all([host, blue, amber].map((entry) => connect(entry.credentials.token)))
+const latest = (client: typeof clients[number]) => client.messages.filter((message): message is Extract<ServerRoomMessage, { type: 'snapshot' }> => message.type === 'snapshot').at(-1)!.room
+const facesNow = (client: typeof clients[number]) => latest(client).seats.map((seat) => seat.character)
+const refusedWith = async (client: typeof clients[number], requestId: string) => {
+  while (!client.messages.some((message) => message.type === 'error' && message.requestId === requestId)) await new Promise((resolve) => setTimeout(resolve, 5))
+  return client.messages.find((message): message is Extract<ServerRoomMessage, { type: 'error' }> => message.type === 'error' && message.requestId === requestId)!.error.code
+}
+assert.equal(facesNow(clients[0])[0], 'postie')
+assert.equal(new Set(facesNow(clients[0])).size, 3, 'nobody shares a face, even when two people ask for the same one')
+clients[1].socket.send(JSON.stringify({ type: 'character', requestId: 'face-1', character: 'farmer' }))
+while (!clients.every((client) => facesNow(client)[1] === 'farmer')) await new Promise((resolve) => setTimeout(resolve, 5))
+clients[2].socket.send(JSON.stringify({ type: 'character', requestId: 'face-2', character: 'farmer' }))
+assert.equal(await refusedWith(clients[2], 'face-2'), 'character_taken')
+
 clients[0].socket.send(JSON.stringify({ type: 'start', requestId: 'start-1' }))
 while (!clients.every((client) => client.messages.some((message) => message.type === 'snapshot' && message.room.status === 'playing'))) await new Promise((resolve) => setTimeout(resolve, 5))
 
@@ -84,7 +97,10 @@ const replayAfterStart = await post(`/api/rooms/${code}/seats`, recoverableJoin)
 assert.equal(replayAfterStart.status, 201)
 assert.equal((await replayAfterStart.json()).data.credentials.playerId, amber.credentials.playerId)
 
-const latest = (client: typeof clients[number]) => client.messages.filter((message): message is Extract<ServerRoomMessage, { type: 'snapshot' }> => message.type === 'snapshot').at(-1)!.room
+clients[1].socket.send(JSON.stringify({ type: 'character', requestId: 'face-3', character: 'student' }))
+assert.equal(await refusedWith(clients[1], 'face-3'), 'room_started')
+assert.equal(facesNow(clients[0])[1], 'farmer')
+
 const views = clients.map(latest)
 assert.deepEqual(views[0].seats.map((seat) => seat.controller), ['human', 'human', 'agent'])
 assert.ok(views.every((view) => view.game?.privateState && view.game.playerId === view.viewerPlayerId))
@@ -161,4 +177,4 @@ await Promise.all(clients.map((client) => once(client.socket, 'close')))
 await new Promise<void>((resolve) => server.close(() => resolve()))
 await closeRoomStore()
 
-console.log('room server check passed: health, create, join, board seed and options plumbed into the played island, no bots, pre-auth rejection, private views, realtime action fanout, stale revision, seat auth, seat heartbeat, seats sharing one address, per-seat throttling')
+console.log('room server check passed: health, create, join, board seed and options plumbed into the played island, no bots, pre-auth rejection, private views, a face each, realtime action fanout, stale revision, seat auth, seat heartbeat, seats sharing one address, per-seat throttling')
