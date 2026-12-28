@@ -6,7 +6,7 @@ import { RUBBLE, stoneScan } from './homes'
 
 type Rgb = [number, number, number]
 
-export const SLOT = { fixed: 0, tint: 1, skin: 2, hair: 3, top: 4, bottom: 5, glass: 6, cloth: 7, lamp: 8, paint: 9, cab: 10, rock: 11, wall: 12 } as const
+export const SLOT = { fixed: 0, tint: 1, skin: 2, hair: 3, top: 4, bottom: 5, glass: 6, cloth: 7, lamp: 8, paint: 9, cab: 10, rock: 11, wall: 12, oak: 13, tar: 14 } as const
 type Slot = keyof typeof SLOT
 
 export type Piece = { geometry: THREE.BufferGeometry; slot?: Slot; tone?: Rgb; limb?: number; joint?: Rgb; wear?: number; style?: number; bend?: (y: number) => number; shade?: (x: number, y: number, z: number) => Rgb; fold?: number[] }
@@ -828,19 +828,47 @@ export const washing = () => bind([
   }),
 ])
 
-export const stop = () => bind([
-  { geometry: box(3.2, 0.09, 1.5, 0, 2.46, 0), tone: [0.10, 0.12, 0.14] },
-  { geometry: box(2.9, 1.9, 0.04, 0, 1.3, -0.66), slot: 'glass' },
-  ...[-1.5, 1.5].map((x): Piece => ({ geometry: box(0.04, 1.9, 1.15, x, 1.3, -0.06), slot: 'glass' })),
-  ...[-1.5, 0, 1.5].map((x): Piece => ({ geometry: box(0.07, 2.45, 0.07, x, 1.22, -0.68), tone: [0.10, 0.12, 0.14] })),
-  ...[-1.5, 1.5].map((x): Piece => ({ geometry: box(0.07, 2.45, 0.07, x, 1.22, 0.55), tone: [0.10, 0.12, 0.14] })),
-  ...[0.34, 2.24].map((y): Piece => ({ geometry: box(3.0, 0.05, 0.06, 0, y, -0.66), tone: [0.10, 0.12, 0.14] })),
-  { geometry: box(2.3, 0.06, 0.36, 0, 0.48, -0.42), tone: [0.45, 0.05, 0.04] },
-  ...[-0.9, 0.9].map((x): Piece => ({ geometry: box(0.06, 0.46, 0.06, x, 0.23, -0.42), tone: STEEL })),
-  { geometry: box(0.5, 0.7, 0.03, -0.9, 1.45, -0.625), tone: PAPER },
-  { geometry: rod(0.035, 2.7, 1.85, 1.35, 0.55, 0, 0, 0, 0.035, 6), tone: STEEL },
-  { geometry: box(0.36, 0.36, 0.05, 1.85, 2.55, 0.55), tone: [0.82, 0.60, 0.03] },
-])
+export const stop = () => {
+  const roll = seeded('shelter')
+  const beam = (w: number, h: number, d: number, x: number, y: number, z: number, rx = 0): Piece => ({ geometry: box(w, h, d, x, y, z, rx), slot: 'oak', shade: h > w && h > d ? own : (u, v, q) => (w > d ? [v + q * 0.7, u, q] : [v + u * 0.7, q, u]) })
+  const boards = (from: number, to: number, bottom: number, top: number, at: number, side: boolean) => {
+    const pieces: Piece[] = []
+    for (let u = from; u < to - 0.05; u += 0.17) {
+      const lap = 0.018 + roll() * 0.012
+      pieces.push(side ? beam(0.03, top - bottom, 0.16, at + lap, (top + bottom) / 2, u + 0.085) : beam(0.16, top - bottom, 0.03, u + 0.085, (top + bottom) / 2, at + lap))
+    }
+    return pieces
+  }
+  const slope = 0.46
+  return bind([
+    { geometry: box(3.3, 0.44, 0.24, 0, 0.1, -0.68), slot: 'wall', shade: own },
+    ...[-1.53, 1.53].map((x): Piece => ({ geometry: box(0.24, 0.44, 1.5, x, 0.1, 0.05), slot: 'wall', shade: own })),
+    ...boards(-1.5, 1.5, 0.32, 1.28, -0.68, false),
+    ...[-1.5, 1.5].flatMap((x) => boards(-0.6, 0.74, 0.32, 1.28, x, true)),
+    ...[-1.5, -0.5, 0.5, 1.5].map((x) => beam(0.11, 2.1, 0.11, x, 1.2, -0.68)),
+    ...[-1.5, 1.5].map((x) => beam(0.13, 2.1, 0.13, x, 1.2, 0.74)),
+    ...[1.32, 2.22].map((y) => beam(3.2, 0.1, 0.12, 0, y, -0.68)),
+    beam(3.4, 0.15, 0.13, 0, 2.24, 0.74),
+    ...[-1.5, 1.5].flatMap((x) => [beam(0.1, 0.1, 1.5, x, 2.24, 0.03), beam(0.1, 0.09, 1.5, x, 1.32, 0.03)]),
+    ...[-1, 1].flatMap((side) => Array.from({ length: 7 }, (_, row): Piece => {
+      const down = 0.09 + row * 0.158
+      return { geometry: box(3.75, 0.035, 0.2, 0, 2.78 - down * Math.sin(slope) + 0.012, 0.03 + side * down * Math.cos(slope), side * (slope - 0.09)), tone: [0.235 + (row % 2) * 0.03, 0.215 + (row % 3) * 0.018, 0.19] }
+    })),
+    beam(3.8, 0.07, 0.12, 0, 2.80, 0.03),
+    ...[-1.6, 1.6].flatMap((x) => [beam(0.05, 0.1, 1.08, x, 2.50, -0.45, -slope), beam(0.05, 0.1, 1.08, x, 2.50, 0.51, slope)]),
+    ...[-1.5, 1.5].map((x): Piece => {
+      const gable = new THREE.Shape([new THREE.Vector2(-0.78, 2.26), new THREE.Vector2(0.78, 2.26), new THREE.Vector2(0, 2.70)])
+      return { geometry: new THREE.ShapeGeometry(gable).rotateY(Math.PI / 2).translate(x, 0, 0.03).toNonIndexed(), slot: 'oak', shade: own }
+    }),
+    beam(2.7, 0.06, 0.4, 0, 0.50, -0.42),
+    ...[-1, 0, 1].map((x) => beam(0.07, 0.3, 0.32, x, 0.33, -0.42)),
+    { geometry: box(0.52, 0.66, 0.02, -0.95, 0.94, -0.63), tone: PAPER },
+    { geometry: box(0.36, 0.26, 0.02, 0.2, 1.0, -0.63), tone: [0.55, 0.68, 0.42] },
+    { geometry: rod(0.035, 2.9, 1.95, 1.45, 0.9, 0, 0, 0, 0.035, 8), tone: STEEL },
+    { geometry: box(0.4, 0.4, 0.04, 1.95, 2.72, 0.9), tone: [0.82, 0.60, 0.03] },
+    { geometry: box(0.28, 0.07, 0.05, 1.95, 2.74, 0.9), tone: DARK },
+  ])
+}
 
 export const boat = () => {
   const hull = new THREE.SphereGeometry(1, 18, 10, 0, Math.PI * 2, Math.PI * 0.5, Math.PI * 0.5)
@@ -968,11 +996,14 @@ export const board = () => bind([
 ])
 
 export const pole = () => bind([
-  { geometry: rod(0.14, 7.6, 0, 3.7, 0, 0, 0, 0, 0.09, 8), tone: [0.20, 0.13, 0.08] },
-  { geometry: box(1.1, 0.09, 0.09, 0, 7.15, 0), tone: [0.20, 0.13, 0.08] },
-  { geometry: box(0.8, 0.09, 0.09, 0, 6.82, 0), tone: [0.20, 0.13, 0.08] },
+  { geometry: rod(0.135, 7.6, 0, 3.7, 0, 0, 0, 0, 0.085, 14), slot: 'tar', shade: (u, v, w) => [Math.atan2(u, w) * 0.16, v, 0] },
+  { geometry: rod(0.092, 0.05, 0, 7.52, 0, 0, 0, 0, 0.06, 14), tone: STEEL },
+  { geometry: box(1.1, 0.09, 0.09, 0, 7.15, 0), slot: 'tar', shade: (u, v, w) => [v + w, u, 0] },
+  { geometry: box(0.8, 0.09, 0.09, 0, 6.82, 0), slot: 'tar', shade: (u, v, w) => [v + w, u, 0] },
+  ...Array.from({ length: 6 }, (_, step): Piece => ({ geometry: rod(0.011, 0.34, step % 2 ? 0.1 : -0.1, 3.5 + step * 0.42, 0, 0, 0, Math.PI / 2, 0.011, 5), tone: STEEL })),
+  { geometry: box(0.15, 0.10, 0.012, 0, 2.55, 0.128), tone: [0.82, 0.62, 0.04] },
   ...[-0.48, -0.2, 0.2, 0.48].map((x): Piece => ({ geometry: egg(0.035, 0.06, 0.035, x, 7.24, 0, 5), tone: [0.7, 0.75, 0.72] })),
-  { geometry: box(0.3, 0.38, 0.2, 0, 2.2, 0.16), tone: STEEL },
+  { geometry: rod(0.03, 2.3, 0.125, 1.1, 0.02, 0, 0, 0, 0.03, 6), tone: [0.16, 0.17, 0.17] },
 ])
 
 export const stall = () => bind([
@@ -1151,6 +1182,8 @@ export const signpost = () => bind([
 
 export const pallet = () => bind([{ geometry: box(1.3, 0.14, 1.1, 0, 0.07, 0), tone: OAK }, { geometry: box(1.16, 0.95, 0.98, 0, 0.62, 0), tone: [0.50, 0.17, 0.10] }])
 
+const own = (u: number, v: number, w: number): Rgb => [u, v, w]
+
 const boulder = (rx: number, ry: number, rz: number, x: number, y: number, z: number, turn: number): Piece => {
   const rough = new THREE.IcosahedronGeometry(1, 1)
   rough.deleteAttribute('normal')
@@ -1174,7 +1207,6 @@ export const stone = () => bind([boulder(0.46, 0.50, 0.36, -0.04, 0.22, 0, 1), b
 
 export const walling = () => {
   const roll = seeded('walling')
-  const own = (u: number, v: number, w: number): Rgb => [u, v, w]
   const pieces: Piece[] = [{ geometry: new THREE.CylinderGeometry(0.235, 0.33, 0.9, 4, 1, true, Math.PI / 4).rotateY(Math.PI / 2).toNonIndexed().scale(1, 1, 4.6).translate(0, 0.12, 0), slot: 'wall', shade: own }]
   for (let at = -1.06; at < 1.02;) {
     const thick = 0.10 + roll() * 0.07
@@ -1515,6 +1547,18 @@ void main() {
     c *= mix(vec3(1.0), vec3(0.74, 0.86, 0.48), smoothstep(0.52, 0.68, moss) * 0.42);
     c *= mix(vec3(0.66, 0.74, 0.56), vec3(1.0), smoothstep(0.0, 0.26, vTone.y));
     soft = 0.1;
+  } else if (slot == 13 || slot == 14) {
+    float across = vTone.x + vTone.z * 0.8;
+    vec3 grain = texture2D(uNoise, vec2(across * 2.6, vTone.y * 0.10) + fract(vSeed * 5.0)).rgb;
+    vec3 fibre = texture2D(uNoise, vec2(across * 9.0, vTone.y * 0.22)).rgb;
+    float board = slot == 13 ? fract(sin(floor(across * 5.9) * 43.1) * 291.7) : 0.5;
+    vec3 fresh = slot == 13 ? vec3(0.460, 0.330, 0.205) : vec3(0.225, 0.165, 0.115);
+    vec3 grey = slot == 13 ? vec3(0.395, 0.360, 0.310) : vec3(0.330, 0.285, 0.235);
+    c = mix(fresh, grey, smoothstep(0.30, 0.70, grain.r * 0.6 + board * 0.4));
+    c *= 0.62 + 0.76 * fibre.g;
+    c *= 1.0 - 0.55 * smoothstep(0.64, 0.74, fibre.b);
+    n = normalize(n + vec3(-n.z, 0.0, n.x) * (fibre.g - 0.5) * 0.5);
+    soft = 0.15;
   }
   vec3 lit = light(c, n, 0.75 + 0.25 * smoothstep(0.0, 0.5, vHigh), soft, through);
   gl_FragColor = finish(lit + glow * (1.0 - uClay));
