@@ -288,7 +288,7 @@ export const createGround = (land: Land, air: Air, ink: THREE.Texture, giant: Gi
     const hush = smooth(-10, -4, depth) * flat
     field[cell + 1] = pack(terrain === 'grain' ? smooth(5, 7, depth) : 0)
     field[cell + 2] = pack(terrain === 'lumber' ? k : 0)
-    field[cell + 3] = pack(hush * (terrain === 'wool' || terrain === 'desert' ? 1 : terrain === 'ore' ? flat : 1 - k))
+    field[cell + 3] = pack(hush * (terrain === 'desert' ? 1 + k : terrain === 'wool' ? 1 : terrain === 'ore' ? flat : 1 - k))
     kinds.push(terrain === 'grain' ? k : 0, terrain === 'lumber' ? k : 0, terrain === 'brick' ? k : 0, terrain === 'ore' ? k : 0)
     more.push(terrain === 'desert' ? k : 0, 1 - smooth(5, 12, depth + wobble * 0.4), smooth(-4, -9, depth))
   }

@@ -32,12 +32,15 @@ void main() {
   float wood = step(0.5, field.b);
   float garden = step(0.10, ink.b) * grain;
   grain -= garden;
-  float turf = max(field.a, garden * 0.8);
+  float turf = max(min(field.a, 1.0), garden * 0.8);
+  float heath = smoothstep(1.3, 1.7, field.a);
+  float ling = heath * smoothstep(0.50, 0.60, mid.b * 0.5 + far.b * 0.5 + (r0 - 0.5) * 0.10);
   float ring = 1.0 - smoothstep(0.72, 1.0, length(q - uPatch.xy) / (uSpread.y * cell));
   float bare = max(smoothstep(0.12, 0.30, ink.r), smoothstep(0.10, 0.26, ink.g));
   float verge = smoothstep(0.02, 0.12, ink.r) * (1.0 - bare);
   float tall = mix(0.10 + 0.26 * r2 * smoothstep(0.3, 0.7, mid.g) + verge * 0.24, 0.82 + 0.22 * r2, grain);
   tall = mix(tall, 0.22 + 0.4 * r2, wood * step(0.55, mid.r));
+  tall = mix(tall, 0.30 + 0.22 * r2, ling);
   tall *= uSpread.z;
   float keep = ring * (1.0 - bare) * step(9.0, field.r) * max(grain, max(turf, wood * 0.7));
   keep *= mix(1.0 - smoothstep(0.25, 0.5, ink.b) * 0.55, 1.0, grain);
@@ -46,9 +49,9 @@ void main() {
   float c = cos(turn), s = sin(turn);
   vec3 p = position;
   float up = p.y;
-  float girth = mix(1.0, 0.72, grain) * mix(1.0, uSpread.z * 1.6, step(1.1, uSpread.z) * smoothstep(8.0, 40.0, length(vec3(q.x, field.r, q.y) - cameraPosition)));
+  float girth = mix(mix(1.0, 0.72, grain), 1.5, ling) * mix(1.0, uSpread.z * 1.6, step(1.1, uSpread.z) * smoothstep(8.0, 40.0, length(vec3(q.x, field.r, q.y) - cameraPosition)));
   float headed = aBlade.x;
-  float flower = step(0.945, r1) * (1.0 - grain) * (1.0 - wood);
+  float flower = step(0.945 + 0.03 * heath, r1) * (1.0 - grain) * (1.0 - wood) * step(ling, 0.4);
   float away = smoothstep(14.0, 70.0, length(vec3(q.x, field.r, q.y) - cameraPosition));
   float scale = headed > 0.5 ? max(flower * mix(0.062 + 0.03 * r2, 0.066, away), grain * mix(0.021, 0.055, away)) : 1.0;
   if (flower > 0.5 && headed > 0.5) girth = mix(1.0, girth, away);
@@ -79,6 +82,8 @@ void main() {
   vNormalW = normalize(vec3(texture2D(uField, (q + vec2(-2.6, 0.0) + uPatch.w) / (uPatch.w * 2.0)).r - texture2D(uField, (q + vec2(2.6, 0.0) + uPatch.w) / (uPatch.w * 2.0)).r, 5.2, texture2D(uField, (q + vec2(0.0, -2.6) + uPatch.w) / (uPatch.w * 2.0)).r - texture2D(uField, (q + vec2(0.0, 2.6) + uPatch.w) / (uPatch.w * 2.0)).r));
   float wave = texture2D(uNoise, q * 0.009 - uWind.xy * uTime * 0.07).r;
   vec3 tone = mix(turfColour(q, far), woodColour(far) * 1.25, wood);
+  tone = mix(tone, heathColour(far, mid), heath);
+  tone = mix(tone, mix(vec3(0.150, 0.165, 0.070), mix(vec3(0.300, 0.105, 0.270), vec3(0.440, 0.195, 0.410), r2), smoothstep(0.25, 0.75, headed > 0.5 ? 1.0 : up)), ling);
   tone = mix(tone, cornColour(q, wave), grain);
   float tip = headed > 0.5 ? 1.0 : up;
   tone *= mix(mix(0.66, 0.97, away), 1.0 + mix(0.34, 0.14, away) * r2, tip);
