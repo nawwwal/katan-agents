@@ -75,7 +75,7 @@ void main() {
   vec3 n = normalize(vSide * xy.x + vUp * xy.y + normalize(vNormalW) * sqrt(max(0.05, 1.0 - dot(xy, xy))) + vec3(0.0, 0.22, 0.0));
   bool fir = vRow > 2 && vRow < 6;
   float clump = texture2D(uNoise, vWorld.xz * 0.013).r;
-  vec3 aim = fir ? mix(vec3(0.036, 0.076, 0.038), vec3(0.066, 0.116, 0.046), vTree.y) : mix(vec3(0.066, 0.116, 0.034), vec3(0.128, 0.182, 0.046), vTree.y);
+  vec3 aim = fir ? mix(vec3(0.050, 0.118, 0.066), vec3(0.094, 0.178, 0.076), vTree.y) : mix(vec3(0.070, 0.146, 0.050), vec3(0.130, 0.222, 0.066), vTree.y);
   aim *= 0.80 + 0.44 * clump;
   vec3 ratio = clamp(t.rgb / uTreeMean[vRow], 0.0, 3.2);
   vec3 c = aim * mix(vec3(dot(ratio, vec3(0.3, 0.5, 0.2))), ratio, 0.8);
@@ -134,7 +134,7 @@ void main() {
     alpha = clamp((a - 0.42) / max(fwidth(a), 0.05) + 0.5, 0.0, 1.0);
     if (alpha < 0.06) discard;
     bool fir = vTree.z > 2.5;
-    vec3 aim = fir ? mix(vec3(0.036, 0.076, 0.038), vec3(0.066, 0.116, 0.046), vTree.y) : mix(vec3(0.066, 0.116, 0.034), vec3(0.128, 0.182, 0.046), vTree.y);
+    vec3 aim = fir ? mix(vec3(0.050, 0.118, 0.066), vec3(0.094, 0.178, 0.076), vTree.y) : mix(vec3(0.070, 0.146, 0.050), vec3(0.130, 0.222, 0.066), vTree.y);
     float l = dot(t.rgb, vec3(0.3, 0.5, 0.2)) / 0.13;
     c = aim * (0.45 + 0.62 * clamp(l, 0.0, 2.4)) * mix(vec3(1.0), t.rgb / max(dot(t.rgb, vec3(0.3, 0.5, 0.2)), 0.02), 0.25);
     through = 0.9;

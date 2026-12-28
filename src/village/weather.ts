@@ -16,13 +16,14 @@ void main() {
   vec3 air = airGlow(rd);
   vec3 low = air * 1.15;
   vec3 c = mix(uBlue, uZenith, smoothstep(0.06, 0.70, h));
-  c = mix(low, c, smoothstep(-0.01, mix(0.40, 0.17, uRise), h));
-  float s = max(dot(rd, uSun), 0.0);
-  c += vec3(0.42, 0.20, 0.06) * pow(s, 10.0) + vec3(0.60, 0.32, 0.12) * pow(s, 70.0) + vec3(1.20, 0.75, 0.34) * pow(s, 420.0) + vec3(2.4, 2.25, 1.95) * pow(s, 2600.0) + vec3(5.0, 4.7, 4.1) * smoothstep(0.99962, 0.99992, s);
+  c = mix(low, c, smoothstep(-0.02, mix(0.27, 0.13, uRise), h));
+  vec3 low1 = normalize(vec3(sunset().x, 0.045, sunset().y));
+  float s = max(dot(normalize(vec3(rd.x, h, rd.z)), low1), 0.0);
+  c += uGlowCol * 0.30 * pow(s, 5.0) + vec3(0.42, 0.20, 0.06) * pow(s, 10.0) + vec3(0.60, 0.32, 0.12) * pow(s, 70.0) + vec3(1.20, 0.75, 0.34) * pow(s, 420.0) + vec3(2.4, 2.25, 1.95) * pow(s, 2600.0) + vec3(5.0, 4.7, 4.1) * smoothstep(0.99962, 0.99992, s);
   float up = asin(clamp(h, 0.0, 1.0));
   vec4 cloud = texture2D(uClouds, vec2(turn / 6.2831853 + 0.5 + uTime * 0.00022, sqrt(up / 1.5707963)));
   c = mix(c, cloud.rgb, cloud.a * uCloudy * smoothstep(0.05, 0.09, h));
-  c = mix(c, low, 0.35 * smoothstep(0.05, 0.0, h));
+  c = mix(c, low, 0.20 * smoothstep(0.05, 0.0, h));
   for (int row = 0; row < 2; row++) {
     float k = float(1 - row);
     float cell = mix(0.150, 0.082, k);
@@ -47,8 +48,8 @@ void main() {
       if (sqrt(d) > best) { best = sqrt(d); round1 = vec3(o, best) / r; }
     }
     float a = smoothstep(0.0, 0.22, solid) * smoothstep(-0.02, 0.025, p.y);
-    float lit = smoothstep(-0.55, 0.75, dot(round1, normalize(vec3(-0.55, 0.85, 0.25)))) * smoothstep(-0.06, 0.12, p.y);
-    vec3 puffs = mix(uCloudShade * 1.15, uCloudLit * 0.92, lit);
+    float lit = smoothstep(-0.55, 0.75, dot(round1, normalize(vec3(-0.80, 0.55, 0.25)))) * smoothstep(-0.06, 0.12, p.y);
+    vec3 puffs = mix(uCloudShade * 1.15, uCloudLit, lit);
     c = mix(c, mix(puffs, low, mix(0.06, 0.30, k)), a * 0.96);
   }
   for (int i = 0; i < 21; i++) {
@@ -167,7 +168,7 @@ void main() {
   float fleck = texture2D(uNoise, vec2(q.x * 0.10, q.y * 0.23) + w * uTime * 0.03).b;
   float glint = smoothstep(0.62, 0.70, chop.g * 0.35 + fleck * 0.65) * smoothstep(0.30, -0.85, normalize(q - cameraPosition.xz).x) * mid * smoothstep(0.42, 0.62, wide2.g * 0.6 + b.r * 0.4);
   vec2 out2 = normalize(q - cameraPosition.xz);
-  float path = pow(max(dot(out2, normalize(uSun.xz)), 0.0), 3.0);
+  float path = pow(max(dot(out2, sunset()), 0.0), 3.0);
   c = mix(c, uGlowCol * 0.62, path * (0.10 + 0.55 * f) * (0.5 + 0.9 * chop.r));
   c += uSunCol * (spark * 1.2 + wide * 0.10 + glint * (0.07 + 0.50 * path)) * sunny * shadow;
   float beat = off * 0.085 + uTime * 0.16 + (b.r - 0.5) * 4.0;

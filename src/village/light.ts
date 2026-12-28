@@ -189,10 +189,11 @@ float cloudShade(vec3 world) {
   return 1.0 - shade * uCloud;
 }
 
+vec2 sunset() { vec2 s = normalize(uSun.xz); return vec2(s.x * 0.951 - s.y * 0.309, s.x * 0.309 + s.y * 0.951); }
 vec3 airGlow(vec3 rd) {
   float s = max(dot(rd, uSun), 0.0);
-  float s2 = max(dot(normalize(vec3(rd.x, 0.0, rd.z) + 1e-4), normalize(vec3(uSun.x, 0.0, uSun.z))), 0.0);
-  return mix(uFogCol, uGlowCol, clamp(pow(s, 6.0) * 0.55 + pow(s2, 3.0) * 0.45, 0.0, 1.0));
+  float s2 = max(dot(normalize(vec3(rd.x, 0.0, rd.z) + 1e-4), vec3(sunset(), 0.0).xzy), 0.0);
+  return mix(uFogCol, uGlowCol, clamp(pow(s, 6.0) * 0.45 + pow(s2, 5.0) * 0.85, 0.0, 1.0));
 }
 
 float lum1(vec3 x) { return dot(x, vec3(0.2126, 0.7152, 0.0722)); }

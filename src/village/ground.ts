@@ -225,16 +225,16 @@ void main() {
   c = mix(c, mix(turf, vec3(0.56, 0.52, 0.38), 0.5), worn * 0.8 * (1.0 - cliff));
   float crown = smoothstep(0.872, 0.900, ink.r + (fine.g - 0.5) * 0.030 + (grit.g - 0.5) * 0.030) * close * (1.0 - lofty);
   float wheel = smoothstep(0.82, 0.845, ink.r) * (1.0 - smoothstep(0.858, 0.88, ink.r)) * close;
-  vec3 way = mix(vec3(0.755, 0.738, 0.690), vec3(0.670, 0.645, 0.590), smoothstep(0.35, 0.7, far.r));
+  vec3 way = mix(vec3(0.600, 0.520, 0.470), vec3(0.530, 0.455, 0.410), smoothstep(0.35, 0.7, far.r));
   float near = 1.0 - smoothstep(5.0, 34.0, dist);
   float pebble = near > 0.0 ? texture2D(uNoise, q * 4.3).g : 0.5;
   float flint = near > 0.0 ? texture2D(uNoise, q * 0.93 + 0.37).b : 0.5;
   way *= mix(1.0, 0.86 + 0.28 * fine.g, close);
   way *= mix(1.0, 0.86 + 0.28 * pebble, near) * mix(vec3(1.0), skin(1, q * 1.1, 0.3, 0.42 * step(0.01, track)), 0.55);
   way *= 1.0 - 0.13 * wheel;
-  way = mix(way, vec3(0.80, 0.78, 0.73), smoothstep(0.62, 0.72, pebble * 0.5 + flint * 0.5) * near * (0.8 - 0.4 * uReal));
+  way = mix(way, vec3(0.66, 0.59, 0.54), smoothstep(0.62, 0.72, pebble * 0.5 + flint * 0.5) * near * (0.8 - 0.4 * uReal));
   way = mix(way, way * vec3(0.74, 0.70, 0.62), smoothstep(0.60, 0.78, ink.r) * (1.0 - smoothstep(0.80, 0.92, ink.r)) * close * 0.35);
-  way = mix(way, vec3(0.900, 0.845, 0.735) * (0.92 + 0.16 * fine.g), lofty * 0.8);
+  way = mix(way, vec3(0.690, 0.590, 0.500) * (0.92 + 0.16 * fine.g), lofty * 0.8);
   way = mix(way, turf, crown * 0.94);
   c = mix(c, way, track);
   c = mix(c, turf * 1.12, smoothstep(0.12, 0.34, ink.b) * 0.8 * (1.0 - track));
@@ -279,7 +279,7 @@ void main() {
   if (uReal > 0.0 && handy > 0.01 && max(cliff, stony) > 0.02) bump += wallRelief(2, n, cliff > stony ? 0.62 : 0.8) * 1.1 * max(cliff, stony) * handy;
   c *= 1.0 + vec3(0.55, 0.65, 0.95) * smoothstep(0.10, -0.30, dot(n, uSun)) * (1.0 - cliff) * (1.0 - rock) * (1.0 - track);
   n = normalize(n + bump);
-  gl_FragColor = finish(light(c, n, ao, 0.18, 0.0) * mix(vec3(1.0), vec3(1.45, 1.50, 1.62), cut * uRise));
+  gl_FragColor = finish(light(c, n, ao, 0.18, 0.0) * mix(vec3(1.0), vec3(1.45, 1.50, 1.62), max(cut, old * 1.5) * uRise));
 }`
 
 export const createGround = (land: Land, air: Air, ink: THREE.Texture, giant: Giant, step: number, scans: Scans) => {
