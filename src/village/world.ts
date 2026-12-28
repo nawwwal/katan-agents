@@ -329,7 +329,7 @@ export const createWorld = (host: HTMLElement) => {
   const unveil = (dt: number) => {
     if (open) return
     const { trees, surfaces, sprays } = scans.ready
-    const done = Boolean(terrain && told) && trees && surfaces && sprays && sky.cloudy.value > 0.98
+    const done = Boolean(terrain && told) && trees && ((surfaces && sprays) || performance.now() - born > 6000) && sky.cloudy.value > 0.98
     scans.surfaces.uReal.value = surfaces ? 1 : 0
     steady = done && dt < 0.12 ? steady + 1 : 0
     if (steady < 6 && performance.now() - born < 14000) return

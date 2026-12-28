@@ -55,6 +55,11 @@ float giantLine(vec2 world) {
   return (1.0 - smoothstep(0.7 * w, (1.15 + uRise * 0.5) * w, d)) * uGiant.w;
 }
 
+vec3 skin(int kind, vec2 q, float chroma, float need) {
+  float near = need * (1.0 - smoothstep(360.0, 560.0, length(cameraPosition - vWorld)));
+  return near < 0.01 ? vec3(1.0) : mix(vec3(1.0), stuff(kind, q, chroma), near);
+}
+
 vec3 wallStuff(int kind, vec3 n, float scale, float chroma) {
   float side = smoothstep(0.35, 0.65, abs(n.x) / (abs(n.x) + abs(n.z) + 0.001));
   vec3 wall = mix(stuff(kind, vec2(vWorld.x, -vWorld.y) * scale, chroma), stuff(kind, vec2(vWorld.z, -vWorld.y) * scale, chroma), side);
@@ -105,7 +110,7 @@ void main() {
   float torn = (broad - 0.5) * 0.62 + (small - 0.5) * 0.44 * (1.0 - smoothstep(140.0, 420.0, dist) * 0.8);
 
   vec3 turf = turfColour(q, far);
-  turf *= mix(1.0, 0.88 + 0.24 * fine.g, close * 0.5) * stuff(0, q, 0.4);
+  turf *= mix(1.0, 0.88 + 0.24 * fine.g, close * 0.5) * skin(0, q, 0.4, 1.0);
   float ranging = smoothstep(14.0, 60.0, dist) * (1.0 - smoothstep(200.0, 480.0, dist));
   if (ranging > 0.0) {
     float rank = smoothstep(0.40, 0.62, texture2D(uNoise, q * 0.013 + 0.21).b);
@@ -124,12 +129,12 @@ void main() {
   float wave = texture2D(uNoise, q * 0.009 - uWind.xy * uTime * 0.07).r;
   vec3 corn = cornColour(q, wave);
   corn *= 1.0 + drill * 0.05 * (1.0 - smoothstep(160.0, 900.0, dist));
-  corn *= stuff(3, q * 0.7, 0.2);
+  corn *= skin(3, q * 0.7, 0.2, step(0.01, grain));
   float straw = 1.0 - smoothstep(40.0, 260.0, dist);
   if (straw > 0.0) corn *= 1.0 + (texture2D(uNoise, vec2(q.x * 0.94 + q.y * 0.34, q.x * -0.34 + q.y * 0.94) * vec2(0.42, 0.11)).g - 0.5) * 0.55 * straw;
 
   vec3 floorWood = woodColour(far);
-  floorWood *= mix(1.0, 0.8 + 0.4 * fine.g, close * 0.6) * stuff(3, q, 0.4);
+  floorWood *= mix(1.0, 0.8 + 0.4 * fine.g, close * 0.6) * skin(3, q, 0.4, step(0.01, wood));
 
   vec3 pit = mix(vec3(0.355, 0.140, 0.082), vec3(0.455, 0.215, 0.135), smoothstep(0.3, 0.75, far.r));
   pit = mix(pit, vec3(0.240, 0.082, 0.050), smoothstep(0.10, 0.45, steep) * 0.7);
@@ -139,7 +144,7 @@ void main() {
   pit *= 1.0 - 0.38 * seams;
   float ruts = smoothstep(0.70, 0.96, abs(sin((q.x * 0.36 + q.y * 0.93) * 0.62 + far.r * 5.0))) * (1.0 - smoothstep(0.04, 0.16, steep));
   pit *= 1.0 - 0.16 * ruts;
-  pit *= mix(1.0, 0.94 + 0.12 * fine.g, close) * mix(vec3(1.0), stuff(1, q * 0.3, 0.1), 0.5);
+  pit *= mix(1.0, 0.94 + 0.12 * fine.g, close) * skin(1, q * 0.3, 0.1, 0.5 * step(0.01, clay));
 
   float beds = texture2D(uNoise, vec2((q.x - q.y * 0.4) * 0.021, vWorld.y * 0.009 + q.y * 0.006)).r * 0.6 + texture2D(uNoise, vec2((q.x + q.y) * 0.07, vWorld.y * 0.028)).g * 0.4;
   vec3 crag = mix(vec3(0.200, 0.205, 0.225), vec3(0.440, 0.430, 0.415), smoothstep(0.32, 0.66, beds));
@@ -178,7 +183,7 @@ void main() {
   face = mix(face, vec3(0.42, 0.47, 0.36), smoothstep(3.4, 0.6, vWorld.y + (mid.g - 0.5) * 1.8) * 0.72);
   c = mix(c, face, cliff);
   float strand = vMore.z * smoothstep(6.4, 3.6, vWorld.y + (mid.r - 0.5) * 3.0) * (1.0 - cliff);
-  c = mix(c, mix(vec3(0.66, 0.565, 0.40), vec3(0.42, 0.39, 0.30), smoothstep(1.3, 0.1, vWorld.y)) * stuff(4, q, 0.35), strand);
+  c = mix(c, mix(vec3(0.66, 0.565, 0.40), vec3(0.42, 0.39, 0.30), smoothstep(1.3, 0.1, vWorld.y)) * skin(4, q, 0.35, step(0.01, strand)), strand);
 
   float roughCut = (mid.g - 0.5) * 0.05 + ((fine.g - 0.5) * 0.34 + (grit.g - 0.5) * 0.30) * close;
   float track = smoothstep(0.44, 0.56, ink.r + roughCut);
@@ -190,7 +195,7 @@ void main() {
   float pebble = near > 0.0 ? texture2D(uNoise, q * 4.3).g : 0.5;
   float flint = near > 0.0 ? texture2D(uNoise, q * 0.93 + 0.37).b : 0.5;
   way *= mix(1.0, 0.86 + 0.28 * fine.g, close);
-  way *= mix(1.0, 0.72 + 0.56 * pebble, near * (1.0 - 0.7 * uReal)) * mix(vec3(1.0), stuff(1, q * 0.55, 0.3), 0.42);
+  way *= mix(1.0, 0.72 + 0.56 * pebble, near * (1.0 - 0.7 * uReal)) * skin(1, q * 0.55, 0.3, 0.42 * step(0.01, track));
   way = mix(way, vec3(0.80, 0.78, 0.73), smoothstep(0.62, 0.72, pebble * 0.5 + flint * 0.5) * near * (0.8 - 0.4 * uReal));
   way = mix(way, way * vec3(0.74, 0.70, 0.62), smoothstep(0.60, 0.78, ink.r) * (1.0 - smoothstep(0.80, 0.92, ink.r)) * close * 0.35);
   way = mix(way, turf, crown * 0.85);
@@ -204,7 +209,7 @@ void main() {
   c = mix(c, mix(c * 0.62, vec3(0.34, 0.29, 0.19), 0.35), lip * 0.9 * overgrown);
   vec3 bed = mix(vec3(0.720, 0.715, 0.690), vec3(0.860, 0.858, 0.840), smoothstep(0.28, 0.66, mid.r * 0.6 + far.b * 0.4));
   float tuft = smoothstep(0.66, 0.76, fine.b * 0.6 + mid.b * 0.4) * close;
-  bed *= mix(vec3(1.0), stuff(4, q * 1.4, 0.1), 0.42);
+  bed *= skin(4, q * 1.4, 0.1, 0.42 * step(0.01, cut));
   vec2 lean = normalize(uSun.xz) * mix(0.75, 2.5, uRise);
   float bank = texture2D(uInk, (q + lean) / 800.0 + 0.5).g;
   float shadeCut = cut * (1.0 - smoothstep(0.22, 0.62, bank));

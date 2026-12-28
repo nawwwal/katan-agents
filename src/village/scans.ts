@@ -5,8 +5,10 @@ export const SURFACES = ['turf', 'path', 'chalk', 'soil', 'shore'] as const
 type Surface = (typeof SURFACES)[number]
 export const TREES = book.trees.list
 
+export const SHELF = () => (matchMedia('(pointer: coarse)').matches ? '/village/small/' : '/village/')
+
 const picture = async (name: string, width: number) => {
-  const answer = await fetch(`/village/${name}.webp`)
+  const answer = await fetch(`${SHELF()}${name}.webp`)
   if (!answer.ok) throw new Error(name)
   return createImageBitmap(await answer.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none', resizeWidth: width, resizeQuality: 'high' })
 }

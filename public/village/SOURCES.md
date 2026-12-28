@@ -29,3 +29,5 @@ All scanned assets come from [Poly Haven](https://polyhaven.com) under CC0. Bake
 - [reed_roof_04](https://polyhaven.com/a/reed_roof_04) CC0 (surface-thatch)
 - [white_plaster_02](https://polyhaven.com/a/white_plaster_02) CC0 (surface-plaster)
 - [coral_stone_wall](https://polyhaven.com/a/coral_stone_wall) CC0 (surface-flint)
+
+Run `python3 scripts/shrink-village.py` after changing any of these to rebuild the half-size copies phones load from `small/`.

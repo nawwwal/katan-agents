@@ -3,6 +3,7 @@ import type { PlayerColor } from '../game/types'
 import { paint, type Air } from './light'
 import { barn, church, hall, longCottage, smallCottage, VARIANTS } from './masonry'
 import book from './scans.json'
+import { SHELF } from './scans'
 
 export type HomeKind = 'long' | 'small' | 'barn' | 'hall' | 'church'
 
@@ -384,7 +385,6 @@ const loadScans = () => {
   const uniforms: Record<string, THREE.IUniform> = { uScan }
   const textures: THREE.Texture[] = []
   let pending = 0
-  const root = `${import.meta.env?.BASE_URL ?? '/'}village/`
   for (const name of SCANS) {
     const key = `u${name[0].toUpperCase()}${name.slice(1)}`
     for (const normal of [false, true]) {
@@ -392,7 +392,7 @@ const loadScans = () => {
       uniforms[normal ? `${key}N` : key] = uniform
       if (typeof document === 'undefined') continue
       pending += 1
-      const texture = new THREE.TextureLoader().load(`${root}surface-${name}${normal ? '-n' : ''}.webp`, () => { pending -= 1 })
+      const texture = new THREE.TextureLoader().load(`${SHELF()}surface-${name}${normal ? '-n' : ''}.webp`, () => { pending -= 1 })
       texture.wrapS = texture.wrapT = THREE.RepeatWrapping
       texture.colorSpace = normal ? THREE.NoColorSpace : THREE.SRGBColorSpace
       texture.anisotropy = 4
