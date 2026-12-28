@@ -4,6 +4,7 @@ import { Analytics } from '@vercel/analytics/react'
 import App from './App'
 import './styles.css'
 import './ui/hud.css'
+import './ui/painted.css'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

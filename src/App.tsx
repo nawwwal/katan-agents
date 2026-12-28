@@ -5,8 +5,9 @@ import { chooseSimulationAction } from './game/simulationPolicy'
 import { toDisplayState } from './game/room'
 import { defaultBoardOptions, type BoardOptions, type GameAction } from './game/types'
 import { useGame } from './game/useGame'
-import { table } from './village/table'
-import { Village, type PlacementMode } from './village/Village'
+import { Painted } from './painted/Painted'
+import type { PlacementMode } from './painted/pieces'
+import { table } from './painted/table'
 import { Dialogs } from './ui/Dialogs'
 import { Hud, type DialogName } from './ui/Hud'
 import { Journey, type JourneyStage } from './ui/Journey'
@@ -371,7 +372,7 @@ export default function App() {
   const hudError = error ?? (connectionState === 'reconnecting' ? 'Reconnecting to the room…' : connectionState === 'connecting' ? 'Connecting to the room…' : undefined)
 
   return <main className="game-shell">
-    <Village game={displayedGame} placementMode={placementMode} pendingAction={pendingAction} presentation={presentation} cinematic={stage !== 'match'} word={onTitle ? 'KATAN' : undefined} onAction={act} onConfirm={confirmPendingAction} interactive={yourMove} sending={submitting} viewerPlayerId={viewerPlayerId ?? previewState?.viewerPlayerId} />
+    <Painted game={displayedGame} placementMode={placementMode} pendingAction={pendingAction} presentation={presentation} cinematic={stage !== 'match'} onAction={act} onConfirm={confirmPendingAction} interactive={yourMove} viewerPlayerId={viewerPlayerId ?? previewState?.viewerPlayerId} />
     {stage === 'match' && (game ?? previewState?.game) && (viewerPlayerId ?? previewState?.viewerPlayerId) ? <><Hud
       game={(game ?? previewState!.game)}
       humanId={(viewerPlayerId ?? previewState!.viewerPlayerId)}

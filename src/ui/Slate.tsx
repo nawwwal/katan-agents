@@ -1,10 +1,11 @@
 import { useRef } from 'react'
 import type { PlayerColor, Resource, Resources } from '../game/types'
 import { RESOURCES } from '../game/types'
-import type { PropTint } from '../village/rig'
 import { RESOURCE_LABEL } from './gameVisuals'
 import { useControlSound } from './uiSound'
 import { useOverlay } from './useOverlay'
+
+export type PropTint = PlayerColor | 'plain' | 'bright' | 'berry' | 'dim'
 
 const DARK = new Set<string | undefined>(['berry', 'coral', 'blue'])
 

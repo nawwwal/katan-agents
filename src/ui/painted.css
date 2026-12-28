@@ -1,0 +1,28 @@
+.painted-stage { position: absolute; inset: 0; overflow: hidden; background: linear-gradient(#f06a5c, #f79a52 10%, #4a44b8 14%, #3a3fae); touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.painted-stage canvas { display: block; width: 100%; height: 100%; }
+
+.prop { background: 0 0 / 100% 100% no-repeat; }
+.prop[data-prop="tag"], .prop[data-prop="finger"], .prop[data-prop="sheet"] { background-image: url("/paint/tag.webp"); }
+.prop[data-prop="slate"] { background-image: url("/paint/slate.webp"); }
+.prop[data-prop="banner"] { background-image: url("/paint/pennant-ivory.webp"); }
+.prop[data-prop="banner"][data-tint="coral"] { background-image: url("/paint/pennant-coral.webp"); }
+.prop[data-prop="banner"][data-tint="blue"] { background-image: url("/paint/pennant-blue.webp"); }
+.prop[data-prop="banner"][data-tint="amber"] { background-image: url("/paint/pennant-amber.webp"); }
+.painted, .title .still { display: none; }
+
+.frame { position: absolute; left: 0; top: 0; transform-origin: 0 0; color: #2b2148; }
+.frame .flags { left: 128px; top: calc(var(--crop) - 8px); gap: 8px; }
+.flag { display: grid; justify-items: center; align-content: start; width: 94px; height: 112px; padding-top: 14px; line-height: 1.08; transform-origin: 50% 0; }
+.flag b { font-size: 34px; font-weight: 850; line-height: .98; font-variant-numeric: lining-nums; }
+.flag span { font-size: 16px; font-weight: 750; }
+.flag small { font-size: 14px; font-weight: 600; }
+.flag[data-turn] { height: 124px; padding-top: 20px; }
+.frame .homes { top: calc(var(--crop) + 150px); right: 20px; }
+.frame .turn { left: 1206px; top: calc(var(--crop) + 10px); width: 318px; min-height: 142px; padding: 18px 26px; }
+.frame .goods li { position: absolute; bottom: auto; padding: 1px 10px 3px; color: #fff3dc; background: #2a1f5c; clip-path: polygon(3% 8%, 98% 0, 100% 92%, 0 100%); font-size: 21px; }
+.frame .acts { left: 58px; width: 1240px; top: 912px; padding: 0; justify-content: space-evenly; }
+.frame .hang { min-width: 158px; min-height: 100px; padding: 42px 24px 12px; font-size: 25px; color: #2b2148; letter-spacing: .03em; transition: transform .14s var(--settle); }
+.frame .homes .hang { background: url("/paint/tag.webp") 0 0 / 100% 100% no-repeat; min-width: 118px; min-height: 80px; padding: 34px 20px 10px; font-size: 21px; }
+.frame .hang:hover:not(:disabled) { transform: rotate(-1.6deg) translateY(3px); }
+.frame .hang:active:not(:disabled) { transform: translateY(6px) scale(.97); }
+@media (prefers-reduced-motion: reduce) { .frame .hang { transition: none; } }

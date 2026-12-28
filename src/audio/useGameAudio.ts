@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { GamePresentation } from '../game/useGame'
-import { TOSS } from '../village/play'
+
+const TOSS = 0.95
 import { hushScape, setScapeMood, setScapeSound, startScape } from './scape'
 import { diceSequence, placementSound, soundBank, type PlayOptions, type SoundId } from './soundbank'
 
