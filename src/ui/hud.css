@@ -188,6 +188,18 @@
 .standings [data-seat="amber"] { background: #ffbe3d; }
 .standings [data-seat="ivory"] { background: #f6f1e2; }
 .standings span { font-size: 15px; color: var(--chalk-2); }
+.won { --deck: 22px; }
+.won .standing { justify-content: end; padding: 0 15vw 6px; }
+.won .lip { min-height: 66px; padding-block: 10px 6px; }
+.won .slab { padding: 15px 22px 14px; width: 330px; }
+.won .slab h2 { font-size: 21px; margin-bottom: 6px; }
+.won .slab.tally { width: auto; font-size: 18px; }
+.won .standings { gap: 1px; margin: 0; }
+.won .standings li { font-size: 16.5px; gap: 12px; }
+.won .standings span { font-size: 13.5px; }
+.bunting { position: absolute; top: 26px; left: -10px; right: -10px; display: flex; justify-content: center; padding-top: 14px; }
+.bunting .rope { position: absolute; top: 0; left: 0; right: 0; height: 5px; }
+.bunting .pennant { font-size: 26px; padding: 15px 34px 14px; }
 .introduction .slab { width: 620px; }
 .reconnecting .slab { width: 480px; }
 
