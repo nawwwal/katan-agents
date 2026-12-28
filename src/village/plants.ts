@@ -60,18 +60,26 @@ const buildLeaves = () => {
       const far = Math.sqrt(random()) * 98
       leaf(Math.cos(angle) * far, Math.sin(angle) * far, 16 + random() * 12, 6 + random() * 4, angle + (random() - 0.5) * 2.4, 0.4 + index / 300 + random() * 0.14)
     }
-    for (let bloom = 0; bloom < 9; bloom += 1) {
+    for (let bloom = 0; bloom < 13; bloom += 1) {
       const angle = bloom * 2.39996
-      const far = Math.sqrt((bloom + 0.4) / 9) * 84
+      const far = Math.sqrt((bloom + 0.4) / 13) * 86
       const x = Math.cos(angle) * far
       const y = Math.sin(angle) * far
-      const size2 = 15 + random() * 8
+      const size2 = 9 + random() * 10
       for (let petal = 0; petal < 5; petal += 1) {
         const turn = (petal / 5) * Math.PI * 2 + bloom
-        context.fillStyle = `rgb(255, ${Math.round((0.62 + random() * 0.38) * 255)}, 255)`
+        const pale = 0.70 + random() * 0.30
+        const throat = context.createRadialGradient(x, y, size2 * 0.2, x, y, size2 * 1.15)
+        throat.addColorStop(0, 'rgb(255, 40, 255)')
+        throat.addColorStop(0.55, `rgb(255, ${Math.round(pale * 200)}, 255)`)
+        throat.addColorStop(1, `rgb(255, ${Math.round(pale * 255)}, 255)`)
+        context.fillStyle = throat
+        context.strokeStyle = 'rgb(255, 84, 255)'
+        context.lineWidth = 0.9
         context.beginPath()
-        context.ellipse(x + Math.cos(turn) * size2 * 0.55, y + Math.sin(turn) * size2 * 0.55, size2 * 0.62, size2 * 0.54, turn, 0, Math.PI * 2)
+        context.ellipse(x + Math.cos(turn) * size2 * 0.55, y + Math.sin(turn) * size2 * 0.55, size2 * 0.62, size2 * 0.48, turn, 0, Math.PI * 2)
         context.fill()
+        context.stroke()
       }
       context.fillStyle = 'rgb(255, 30, 60)'
       context.beginPath()
@@ -280,7 +288,7 @@ const hedgerow = (name: string, lean: boolean) => {
     shape.positions.push(x, 0.60, z)
     shape.normals.push(0, 1, 0)
     shape.uvs.push(x, z)
-    shape.info.push(2, 0.2, 0)
+    shape.info.push(3, 1, 0)
   }
   shape.indices.push(lid, lid + 2, lid + 1, lid, lid + 3, lid + 2)
   const mounds = lean ? [[0, 0.86, 0, 0.56]] : [[-0.03, 0.80, -0.72, 0.42], [0.05, 0.88, 0.02, 0.46], [-0.02, 0.79, 0.74, 0.42]]
@@ -334,7 +342,7 @@ void main() {
   vSpray = vec4((kind + inner.x) / 4.0, (1.0 - inner.y) / 4.0, kind, 0.0);
   vInfo = aInfo;
   vLook = aLook;
-  vStone = vec2(position.z * aLook.x + aLook.z, position.y * aLook.x);
+  vStone = vec2(position.z * aLook.x + aLook.z, (normal.y > 0.9 ? 0.30 + position.x * 0.9 : position.y) * aLook.x);
   vBloom = aBloom;
   float c = cos(aSpot.w), s = sin(aSpot.w);
   float size = aLook.x;
@@ -393,6 +401,7 @@ void main() {
     ao = 0.55;
   } else if (vInfo.x > 2.5) {
     c = rubble(vStone, n);
+    if (n.y > 0.9) c *= vec3(0.52, 0.58, 0.44);
     float lichen = texture2D(uNoise, vStone * 0.31 + 0.4).b;
     c = mix(c, c * vec3(0.74, 0.86, 0.48), smoothstep(0.54, 0.70, lichen) * 0.42);
     c *= mix(vec3(0.66, 0.74, 0.56), vec3(1.0), smoothstep(0.0, 0.26, vStone.y + (lichen - 0.5) * 0.3));
@@ -419,11 +428,16 @@ void main() {
     } else {
       vec4 leaf = texture2D(uLeaf, vUv);
       vec3 grown = vec3(1.0);
+      vec3 toward = cameraPosition - vWorld;
+      float edgeways = abs(dot(normalize(cross(dFdx(vWorld), dFdy(vWorld))), normalize(toward)));
+      float close = step(0.5, vLook.w) * (1.0 - smoothstep(14.0, 30.0, length(toward)));
+      if (edgeways < 0.24 * close) discard;
       if (uSprayed > 0.5) {
         vec4 spray = texture2D(uSprays, vSpray.xy);
         grown = clamp(spray.rgb / uSprayMean[int(vSpray.z + 0.5)], 0.0, 2.6);
+        grown = mix(grown, pow(grown, vec3(1.75)), close);
         float drift = texture2D(uNoise, vWorld.xz * 0.055 + 0.3).g * 0.62 + texture2D(uNoise, vWorld.xz * 0.21 + vWorld.y * 0.13).r * 0.38;
-        float petals = blooming ? smoothstep(0.35, 0.65, leaf.b) * leaf.r * max(smoothstep(0.34, 0.46, drift), uRise) : 0.0;
+        float petals = blooming ? smoothstep(0.35, 0.65, leaf.b) * leaf.r * max(smoothstep(0.34, 0.46, drift), uRise) * mix(1.0, smoothstep(0.26, 0.48, edgeways), close) : 0.0;
         leaf = vec4(max(spray.a, petals), mix(0.5, leaf.g, petals), petals, 1.0);
         grown = mix(mix(vec3(dot(grown, vec3(0.3, 0.5, 0.2))), grown, 0.45), vec3(1.0), petals);
       }
