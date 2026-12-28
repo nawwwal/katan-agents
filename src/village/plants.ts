@@ -581,12 +581,12 @@ void main() {
       vec3 grid = vWorld / 0.27 + vec3(0.0, 0.31, 0.0);
       vec3 cell = floor(grid);
       vec3 jog = fract(sin(vec3(dot(cell, vec3(12.9, 78.2, 37.7)), dot(cell, vec3(39.3, 11.1, 83.2)), dot(cell, vec3(73.2, 52.2, 9.2)))) * 43758.5);
-      float blur = length(cameraPosition - vWorld) * 0.0045;
+      float blur = length(cameraPosition - vWorld) * 0.0026;
       float bud = 1.0 - smoothstep(0.42 - blur * 0.5, 0.46 + blur, length(fract(grid) - 0.5 - (jog - 0.5) * 0.34));
       float red = step(vBloom.g, 0.2) * step(0.5, vBloom.r);
-      vec3 flower = mix(vBloom, vec3(0.74, 0.020, 0.018), red * (1.0 - uRise)) * (0.62 + 0.62 * jog.x);
-      vec3 leafy = mix(deep, crisp, 0.18 + 0.42 * clump + 0.2 * clamp(n.y, 0.0, 1.0)) * 0.82;
-      c = mix(c, mix(leafy, flower, bud * (0.55 + 0.45 * drifts)), afar * step(0.5, vLook.w));
+      vec3 flower = mix(vBloom, vec3(0.700, 0.004, 0.050), red * (1.0 - uRise)) * (0.62 + 0.62 * jog.x);
+      vec3 leafy = mix(deep, crisp, 0.18 + 0.42 * clump + 0.2 * clamp(n.y, 0.0, 1.0)) * 0.62;
+      c = mix(c, mix(leafy, flower, bud * (0.80 + 0.20 * drifts)), afar * step(0.5, vLook.w));
       c = mix(c, mix(vBloom, vBloom * vBloom * 1.15, 0.22 * uRise), uRise * (0.74 + 0.22 * drifts) * step(0.5, vLook.w));
       through *= 1.0 - 0.85 * smoothstep(0.06, 0.30, max(c.r, c.b) - c.g);
     }

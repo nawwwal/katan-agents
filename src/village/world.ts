@@ -224,7 +224,7 @@ export const createWorld = (host: HTMLElement) => {
     for (const view of views) {
       const lives = game.buildings[view.vertexId].playerId
       const bloom = BLOSSOM[game.players.find((player) => player.id === lives)?.color ?? 'ivory']
-      stock.hedges = stock.hedges.map((item) => { const { ahead, across } = before(view, item.x, item.z); return ahead > -16 && ahead < 22 && Math.abs(across) < 4.5 ? { ...item, bloom } : item })
+      stock.hedges = stock.hedges.map((item) => { const { ahead, across } = before(view, item.x, item.z); return ahead > -36 && ahead < 22 && Math.abs(across) < 4.5 ? { ...item, bloom } : item })
     }
     plants.sync(stock)
     for (const kind of Object.keys(props) as Prop[]) props[kind].fill(grounded(kind, stock.props.get(kind) ?? [], terrain.heightAt).filter(feast.keeps(13.5)).filter(apart(kind === 'terrace' || kind === 'bus' ? 6.5 : 3.2)).filter(TALL.has(kind) ? clear(0.3, 60) : () => true))
