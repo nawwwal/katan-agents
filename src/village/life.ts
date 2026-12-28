@@ -22,6 +22,8 @@ type Plougher = { x: number; z: number; along: number; pace: number; ring: numbe
 type Block = Chunk & { x: number; z: number; far: number }
 type Focus = { x: number; z: number; d?: number; yaw?: number }
 
+const BULK = [1, 1.18, 1.3, 1.24, 1.12]
+const bulk = (seed: number) => BULK[Math.min(4, Math.floor(((seed * 5.31) % 1) * 5))]
 const CARRIED = new Set(['walk', 'child', 'dog'])
 
 export type Life = ReturnType<typeof createLife>
@@ -215,7 +217,7 @@ export const createLife = (things: Things) => {
     }
     for (const item of street.beasts) {
       if (!within(item.x, item.z, NEAR)) continue
-      if (item.kind === 'dog') dogs.put(standing.dogs++, item.x, item.y, item.z, item.yaw, item.size, 0, 0, item.pose, 0, item.seed)
+      if (item.kind === 'dog') dogs.put(standing.dogs++, item.x, item.y, item.z, item.yaw, item.size * bulk(item.seed), 0, 0, item.pose, 0, item.seed)
       else cats.put(standing.cats++, item.x, item.y, item.z, item.yaw, item.size, 0, 0, item.pose, 0, item.seed, item.tint)
     }
     for (const item of street.lines) if (within(item.x, item.z, FAR)) washes.put(standing.washes++, item.x, item.y, item.z, item.yaw, 1, 0, 0, 0, 0, item.seed, item.tint, item.cloth)
@@ -304,7 +306,7 @@ export const createLife = (things: Things) => {
         bikes.put(wheels++, x, here.y, z, here.yaw, 0.95, metres, 0, 0, 0, walker.seed, walker.paint)
       } else if (kind === 'dog' || kind === 'child') {
         on(walker.track, metres + 1.3, off - 0.35 * Math.sign(off), beside)
-        dogs.put(pups++, beside.x, beside.y, beside.z, beside.yaw, 1, metres * (Math.PI * 2) / 0.52, go, 0, 0, walker.seed)
+        dogs.put(pups++, beside.x, beside.y, beside.z, beside.yaw, bulk(walker.seed), metres * (Math.PI * 2) / 0.52, go, 0, 0, walker.seed)
       }
     }
     people.show(folk)

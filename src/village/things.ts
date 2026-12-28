@@ -6,7 +6,7 @@ import { RUBBLE, stoneScan } from './homes'
 
 type Rgb = [number, number, number]
 
-export const SLOT = { fixed: 0, tint: 1, skin: 2, hair: 3, top: 4, bottom: 5, glass: 6, cloth: 7, lamp: 8, paint: 9, cab: 10, rock: 11, wall: 12, oak: 13, tar: 14 } as const
+export const SLOT = { fixed: 0, tint: 1, skin: 2, hair: 3, top: 4, bottom: 5, glass: 6, cloth: 7, lamp: 8, paint: 9, cab: 10, rock: 11, wall: 12, oak: 13, tar: 14, fur: 15 } as const
 type Slot = keyof typeof SLOT
 
 export type Piece = { geometry: THREE.BufferGeometry; slot?: Slot; tone?: Rgb; limb?: number; joint?: Rgb; wear?: number; style?: number; bend?: (y: number) => number; shade?: (x: number, y: number, z: number) => Rgb; fold?: number[] }
@@ -372,32 +372,32 @@ export const sheep = () => bind([
 ])
 
 export const dog = () => {
-  const coat: Rgb = [0.78, 0.75, 0.68]
-  const patch: Rgb = [0.36, 0.17, 0.07]
-  const body = (geometry: THREE.BufferGeometry, tone: Rgb = coat): Piece => ({ geometry, tone, limb: 20 })
-  const head = (geometry: THREE.BufferGeometry, tone: Rgb): Piece => ({ geometry, tone, limb: 23, joint: [0, 0.46, 0.19] })
-  const trunk = loft([[-0.27, 0.05, 0.055], [-0.21, 0.100, 0.105], [-0.06, 0.088, 0.092], [0.10, 0.108, 0.125], [0.20, 0.095, 0.115], [0.26, 0.045, 0.06]], 10)
+  const coat: Rgb = [0, 0, 0]
+  const patch: Rgb = [1, 0, 0]
+  const body = (geometry: THREE.BufferGeometry, tone: Rgb = coat): Piece => ({ geometry, slot: tone === RED ? 'fixed' : 'fur', tone, limb: 20 })
+  const head = (geometry: THREE.BufferGeometry, tone: Rgb): Piece => ({ geometry, slot: tone === BLACK ? 'fixed' : 'fur', tone, limb: 23, joint: [0, 0.46, 0.19] })
+  const trunk = loft([[-0.27, 0.05, 0.055], [-0.21, 0.100, 0.105], [-0.06, 0.088, 0.092], [0.10, 0.108, 0.125], [0.20, 0.095, 0.115], [0.26, 0.045, 0.06]], 16)
   trunk.rotateX(Math.PI / 2)
   trunk.translate(0, 0.37, 0)
   return bind([
     body(trunk),
     body(egg(0.093, 0.06, 0.11, 0, 0.428, -0.13, 8), patch),
-    body(tube([0, 0.40, 0.17], [0, 0.53, 0.275], 0.075, 0.055)),
-    body(tube([0, 0.455, 0.215], [0, 0.488, 0.242], 0.072, 0.070, 9, false), RED),
-    head(egg(0.078, 0.075, 0.085, 0, 0.56, 0.31, 10), patch),
+    body(tube([0, 0.40, 0.17], [0, 0.53, 0.275], 0.078, 0.058, 12)),
+    body(tube([0, 0.455, 0.215], [0, 0.488, 0.242], 0.081, 0.078, 14, false), RED),
+    head(egg(0.078, 0.075, 0.085, 0, 0.56, 0.31, 14), patch),
     head(egg(0.028, 0.072, 0.030, 0, 0.572, 0.378, 6), coat),
-    head(tube([0, 0.535, 0.36], [0, 0.52, 0.45], 0.044, 0.028), coat),
+    head(tube([0, 0.535, 0.36], [0, 0.52, 0.45], 0.046, 0.029, 10), coat),
     head(egg(0.019, 0.015, 0.014, 0, 0.532, 0.462, 6), BLACK),
     ...[-1, 1].flatMap((side): Piece[] => [
-      head(tube([side * 0.05, 0.615, 0.29], [side * 0.098, 0.585, 0.335], 0.030, 0.012, 5), patch),
+      head(tube([side * 0.05, 0.615, 0.29], [side * 0.098, 0.585, 0.335], 0.030, 0.012, 8), patch),
       head(box(0.012, 0.014, 0.008, side * 0.040, 0.578, 0.385), BLACK),
     ]),
-    { geometry: tube([0, 0.41, -0.25], [0, 0.56, -0.33], 0.028, 0.012, 5), tone: coat, limb: 19, joint: [0, 0.41, -0.25] },
+    { geometry: tube([0, 0.41, -0.25], [0, 0.56, -0.33], 0.030, 0.012, 8), slot: 'fur', tone: coat, limb: 19, joint: [0, 0.41, -0.25] },
     ...[[-0.065, 0.17, 17], [0.065, 0.17, 18], [-0.065, -0.17, 18], [0.065, -0.17, 17]].flatMap(([x, z, limb]): Piece[] => [
-      { geometry: tube([x, 0.37, z], [x, 0.17, z + (z < 0 ? -0.035 : 0.008)], 0.043, 0.024, 6), tone: coat, limb, joint: [x, 0.34, z] },
-      { geometry: tube([x, 0.18, z + (z < 0 ? -0.035 : 0.008)], [x, 0.025, z], 0.024, 0.02, 6), tone: coat, limb, joint: [x, 0.34, z] },
-      { geometry: egg(0.028, 0.022, 0.042, x, 0.022, z + 0.015, 6), tone: coat, limb, joint: [x, 0.34, z] },
-      ...(z < 0 ? [{ geometry: nub(0.045, 0.085, 0.07, x * 1.05, 0.31, z, 1), tone: coat, limb, joint: [x, 0.34, z] as Vec }] : []),
+      { geometry: tube([x, 0.37, z], [x, 0.17, z + (z < 0 ? -0.035 : 0.008)], 0.046, 0.025, 10), slot: 'fur', tone: coat, limb, joint: [x, 0.34, z] },
+      { geometry: tube([x, 0.18, z + (z < 0 ? -0.035 : 0.008)], [x, 0.025, z], 0.025, 0.021, 10), slot: 'fur', tone: coat, limb, joint: [x, 0.34, z] },
+      { geometry: egg(0.028, 0.022, 0.042, x, 0.022, z + 0.015, 10), slot: 'fur', tone: coat, limb, joint: [x, 0.34, z] },
+      ...(z < 0 ? [{ geometry: egg(0.045, 0.085, 0.07, x * 1.05, 0.31, z, 10), slot: 'fur' as const, tone: coat, limb, joint: [x, 0.34, z] as Vec }] : []),
     ]),
   ])
 }
@@ -1570,6 +1570,28 @@ void main() {
     c *= mix(vec3(1.0), vec3(0.74, 0.86, 0.48), smoothstep(0.52, 0.68, moss) * 0.42);
     c *= mix(vec3(0.66, 0.74, 0.56), vec3(1.0), smoothstep(0.0, 0.26, vTone.y));
     soft = 0.1;
+  } else if (slot == 15) {
+    float breed = floor(fract(vSeed * 5.31) * 5.0);
+    vec3 at = vRest;
+    vec3 blot = texture2D(uNoise, vec2(at.z * 0.62 + at.x * 0.35, at.y * 0.7) + vSeed).rgb;
+    float socks = smoothstep(0.15, 0.11, at.y + (blot.g - 0.5) * 0.08);
+    float bib = smoothstep(0.20, 0.25, at.z + (blot.r - 0.5) * 0.08) * smoothstep(0.53, 0.49, at.y);
+    float muzzle = smoothstep(0.37, 0.40, at.z);
+    float pale = max(socks, max(bib, muzzle));
+    vec3 white = vec3(0.78, 0.75, 0.68);
+    if (breed < 0.5) c = mix(white, vec3(0.36, 0.17, 0.07), vTone.x);
+    else if (breed < 1.5) c = mix(vec3(0.030, 0.027, 0.026), white, pale);
+    else if (breed < 2.5) c = mix(vec3(0.52, 0.355, 0.185), vec3(0.66, 0.52, 0.33), max(pale, 0.6 * smoothstep(0.32, 0.26, at.y)));
+    else if (breed < 3.5) c = vec3(0.150, 0.072, 0.036) * (1.0 + 0.3 * pale);
+    else c = mix(vec3(0.34, 0.33, 0.32), white, max(pale, step(0.60, blot.b)) * 0.8);
+    float close = 1.0 - smoothstep(9.0, 22.0, length(cameraPosition - vWorld));
+    float hair = texture2D(uNoise, vec2(at.z * 5.0 + at.y * 3.0, at.y * 17.0 + at.x * 15.0 - at.z * 4.0)).g;
+    float tuft = texture2D(uNoise, vec2(at.z * 1.1 - at.x, at.y * 2.4)).r;
+    n = mix(n, dent(n, hair * 0.0009 + tuft * 0.004), close);
+    c *= 1.0 + ((hair - 0.5) * 0.34 + (tuft - 0.5) * 0.22) * close;
+    c *= mix(0.72, 1.0, smoothstep(0.24, 0.40, at.y + step(at.y, 0.24)));
+    soft = 0.35;
+    through = 0.12;
   } else if (slot == 13 || slot == 14) {
     float across = vTone.x + vTone.z * 0.8;
     vec3 grain = texture2D(uNoise, vec2(across * 2.6, vTone.y * 0.10) + fract(vSeed * 5.0)).rgb;
