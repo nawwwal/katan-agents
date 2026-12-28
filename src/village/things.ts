@@ -313,13 +313,13 @@ export const person = () => {
     { geometry: loft(around(TRUNK, 0.010, 0, 2), 10, false), tone: [0.82, 0.62, 0.02], wear: WEAR.work },
     { geometry: loft([[1.08, 0.145, 0.107], [1.12, 0.148, 0.111]], 10, false), tone: SILVER, wear: WEAR.work },
     { geometry: loft([[1.12, 0.148, 0.111, 0, 0.002], ...around(TRUNK, 0.010, 2, 7)], 10, false), tone: [0.82, 0.62, 0.02], wear: WEAR.work },
-    { geometry: loft([[0.915, 0.180, 0.118], [0.95, 0.178, 0.116], ...around(TRUNK, 0.012, 1, 9)], 10, false), slot: 'top', wear: WEAR.jacket, fold: [1.0, 1.12] },
-    { geometry: loft([[0.915, 0.183, 0.121], [0.955, 0.180, 0.118]], 10, false), tone: [0.035, 0.038, 0.042], wear: WEAR.jacket },
+    { geometry: loft([[0.915, 0.180, 0.118], [0.95, 0.181, 0.121], [1.03, 0.160, 0.116], ...around(TRUNK, 0.012, 1, 9)], 10, false), slot: 'top', wear: WEAR.jacket, fold: [1.0, 1.12] },
+    { geometry: loft([[0.915, 0.183, 0.121], [0.955, 0.184, 0.124]], 10, false), tone: [0.035, 0.038, 0.042], wear: WEAR.jacket },
     { geometry: tube([0, 0.93, 0.123], [0, 1.25, 0.134], 0.006, 0.006, 4, false), tone: [0.55, 0.56, 0.58], style: WORN.zip },
     { geometry: tube([0, 1.25, 0.134], [0, 1.45, 0.094], 0.006, 0.006, 4, false), tone: [0.55, 0.56, 0.58], style: WORN.zip },
     { geometry: loft([[1.445, 0.082, 0.070, 0, -0.006], [1.51, 0.062, 0.064, 0, -0.008]], 10, false), slot: 'top', style: WORN.zip },
     { geometry: loft([[1.34, 0.06, 0.035, 0, -0.112], [1.42, 0.115, 0.065, 0, -0.102], [1.49, 0.098, 0.062, 0, -0.092], [1.53, 0.045, 0.03, 0, -0.08]], 9), slot: 'top', style: WORN.hood },
-    { geometry: loft([[0.985, 0.176, 0.116], [1.03, 0.160, 0.112], ...around(TRUNK, 0.022, 1, 7)], 12, false, 0.05, Math.PI * 2 - 0.05), tone: [0.085, 0.10, 0.08], style: WORN.gilet, fold: [1.08, 1.17, 1.26, 1.35] },
+    { geometry: loft([[0.985, 0.176, 0.118], [1.03, 0.168, 0.122], ...around(TRUNK, 0.022, 1, 7)], 12, false, 0.05, Math.PI * 2 - 0.05), tone: [0.085, 0.10, 0.08], style: WORN.gilet, fold: [1.08, 1.17, 1.26, 1.35] },
     { geometry: loft([[1.06, 0.09, 0.045, 0, -0.165], [1.12, 0.128, 0.075, 0, -0.178], [1.34, 0.122, 0.070, 0, -0.170], [1.41, 0.07, 0.04, 0, -0.145]], 10), tone: [0.11, 0.13, 0.07], style: WORN.backpack },
     { geometry: box(0.07, 0.26, 0.28, -0.305, 0.66, 0.02), tone: [0.62, 0.55, 0.40], style: WORN.tote },
     { geometry: tube([-0.285, 0.78, 0.0], [-0.168, 1.43, 0.0], 0.008, 0.008, 4, false), tone: [0.45, 0.40, 0.29], style: WORN.tote },
@@ -1244,6 +1244,7 @@ varying vec3 vTint;
 varying vec3 vCloth;
 varying float vHigh;
 varying float vGrey;
+varying vec3 vRest;
 vec3 turnX(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(p.x, p.y * c - p.z * s, p.y * s + p.z * c); }
 vec3 turnZ(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(p.x * c - p.y * s, p.x * s + p.y * c, p.z); }
 vec3 turnY(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(p.x * c + p.z * s, p.y, -p.x * s + p.z * c); }
@@ -1256,6 +1257,7 @@ vec2 pace(float cycle, float reach) {
 void main() {
   vec3 p = position;
   vec3 n = normal;
+  vRest = position;
   float beat = aMove.y;
   float stride = aMove.z;
   float code = floor(aMove.w);
@@ -1485,6 +1487,13 @@ varying vec3 vTint;
 varying vec3 vCloth;
 varying float vHigh;
 varying float vGrey;
+varying vec3 vRest;
+vec3 dent(vec3 n, float h) {
+  vec3 px = dFdx(vWorld), py = dFdy(vWorld);
+  vec3 a = cross(py, n), b = cross(n, px);
+  float det = dot(px, a);
+  return normalize(abs(det) * n - sign(det) * (dFdx(h) * a + dFdy(h) * b));
+}
 void main() {
   vec3 n = normalize(vNormalW) * (gl_FrontFacing ? 1.0 : -1.0);
   vec3 c = vTone;
@@ -1505,6 +1514,16 @@ void main() {
     float grey = dot(dye, vec3(0.30, 0.55, 0.15));
     float loud = step(2.6 * dye.g, dye.r) + step(2.6 * dye.r, dye.b);
     c = mix(vec3(grey), dye, loud > 0.5 ? 0.62 : 0.88) * vTone * 2.0;
+    float close = 1.0 - smoothstep(9.0, 22.0, length(cameraPosition - vWorld));
+    if (close > 0.0) {
+      vec2 at = vec2(vRest.x * 0.9 + vRest.z * 0.6, vRest.y);
+      float slack = 0.55 + 0.45 * smoothstep(0.10, 0.0, min(min(abs(vRest.y - 1.12), abs(vRest.y - 0.50)), min(abs(vRest.y - 0.90), abs(vRest.y - 0.14))));
+      float pull = texture2D(uNoise, vec2(at.x * 0.42 + at.y * 0.20, at.y * 0.52 - at.x * 0.34) + vSeed * 3.1).r;
+      float crease = texture2D(uNoise, vec2(at.x * 0.55 - at.y * 0.35, at.y * 1.05 + at.x * 0.2) + vSeed * 5.7).g;
+      n = mix(n, dent(n, (pull * 0.055 + crease * 0.016) * slack), close);
+      float knit = texture2D(uNoise, at * vec2(19.0, 26.0)).b;
+      c *= 1.0 + ((pull - 0.5) * 0.30 + (knit - 0.5) * 0.14) * close;
+    }
   }
   else if (slot == 6) {
     vec3 v = normalize(vWorld - cameraPosition);
