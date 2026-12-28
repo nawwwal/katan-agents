@@ -11,7 +11,7 @@ import * as models from './things'
 type Rgb = [number, number, number]
 
 const NEAR = 85
-const FAR = 135
+const FAR = 112
 const BLOCK = 36
 
 type Track = { points: Float32Array; steps: number; length: number }
@@ -340,5 +340,11 @@ export const createLife = (things: Things) => {
 export const gateSigns = (land: Land, heightAt: HeightAt, gates: Array<{ x: number; z: number; yaw: number; number?: number; seed: number }>): Sign[] => gates.filter((gate) => gate.number).map((gate) => ({
   x: gate.x, y: heightAt(gate.x, gate.z), z: gate.z, yaw: gate.yaw, width: 1.25, height: 1.25, cell: 4 + gate.number!, swell: 0, shift: [0, 1.15, 0.1], seed: gate.seed,
 }))
+
+export const fieldFlags = (land: Land, heightAt: HeightAt): Sign[] => land.plots.filter((plot) => plot.tile.number).flatMap((plot) => {
+  const at = { x: plot.x, y: heightAt(plot.x, plot.z - 16), z: plot.z - 16, yaw: 0, swell: -1, seed: 0 }
+  const tall = plot.terrain === 'lumber' ? 19 : 8
+  return [{ ...at, width: 1, height: tall, cell: 17, shift: [0, tall / 2, 0] }, { ...at, width: 3.6, height: 3.6, cell: 4 + plot.tile.number!, shift: [0, tall, 0] }] as Sign[]
+})
 
 export { METRES }

@@ -53,6 +53,7 @@ export const createPlay = (air: Air, things: Things, giant: Giant, camera: THREE
   let gloom = 0
   let pace = 0
   let storm = 0
+  let party = 0
   const grown = new Map<string, number>()
   const probe = new THREE.Vector3()
 
@@ -60,7 +61,7 @@ export const createPlay = (air: Air, things: Things, giant: Giant, camera: THREE
     probe.set(x, y, z).project(camera)
     return { x: (probe.x * 0.5 + 0.5) * width, y: (0.5 - probe.y * 0.5) * height, front: probe.z < 1 }
   }
-  const stand = (tile: { x: number; z: number; number?: number }) => new THREE.Vector2(tile.x * METRES + (tile.number ? -26 : 0), tile.z * METRES + (tile.number ? 3 : 4))
+  const stand = (tile: { x: number; z: number; number?: number }) => new THREE.Vector2(tile.x * METRES, tile.z * METRES + 4)
   const centre = (hexId: string) => {
     const plot = land?.plots.find((item) => item.tile.id === hexId)
     return plot ? new THREE.Vector3(plot.x, heightAt(plot.x, plot.z), plot.z) : undefined
@@ -93,6 +94,24 @@ export const createPlay = (air: Air, things: Things, giant: Giant, camera: THREE
     return at ? { id, action, x: at.x, y: at.y, z: at.z, hex: true } : undefined
   }
 
+  const porch = (game: GameDisplayState, playerId: string) => {
+    const home = Object.entries(game.buildings).filter(([, building]) => building.playerId === playerId).map(([vertexId]) => vertexPoint(land!.board, vertexId))
+    const nearest = home.sort((left, right) => Math.hypot(left.x - robberAt.x, left.z - robberAt.y) - Math.hypot(right.x - robberAt.x, right.z - robberAt.y))[0]
+    return nearest ? new THREE.Vector3(nearest.x, heightAt(nearest.x, nearest.z) + 6, nearest.z) : undefined
+  }
+
+  const hand = (next: VillageProps) => {
+    const deltas = Object.entries(next.presentation?.resourceDeltas ?? {})
+    const gave = deltas.flatMap(([id, change]) => Object.entries(change).filter(([, count]) => (count ?? 0) < 0).map(([resource, count]) => ({ id, resource: resource as Resource, count: -(count ?? 0) })))
+    for (const gift of gave) {
+      const taker = deltas.find(([id, change]) => id !== gift.id && (change[gift.resource] ?? 0) > 0)?.[0]
+      const from = porch(next.game, gift.id)
+      const to = taker ? porch(next.game, taker) : undefined
+      if (!from || !to) continue
+      for (let count = 0; count < Math.min(4, gift.count); count += 1) flying.push({ resource: gift.resource, from, to, at: clock + 0.1 + flying.length * 0.12, long: 1.7 })
+    }
+  }
+
   const listen = (next: VillageProps, delta: Array<string | undefined>) => {
     const news = next.presentation
     if (!land || !news || news.revision === heard) return 0
@@ -116,6 +135,7 @@ export const createPlay = (air: Air, things: Things, giant: Giant, camera: THREE
       }
       return wait
     }
+    if (!calm) hand(next)
     const edgeId = delta[0]
     if (edgeId && !calm) {
       const owner = next.game.roadOwners[edgeId]
@@ -213,6 +233,22 @@ export const createPlay = (air: Air, things: Things, giant: Giant, camera: THREE
       rings.push({ x: goal.x, y: goal.y + 0.35, z: goal.z, yaw: goal.yaw ?? 0, wide, long: goal.yaw === undefined ? wide : 44, strength: strength * Math.min(1, now), tint: BLOSSOM[tint] })
     }
     if (!goals.length) grown.clear()
+    const winner = props.game.phase === 'game-over' ? props.game.winnerId : undefined
+    if (winner) {
+      party = Math.min(1, party + dt * (reduced ? 9 : 0.45))
+      const color = props.game.players.find((player) => player.id === winner)?.color ?? 'coral'
+      const yards = Object.entries(props.game.buildings).filter(([, building]) => building.playerId === winner).map(([vertexId]) => vertexPoint(land!.board, vertexId))
+      yards.forEach((yard, index) => {
+        for (let pole = 0; pole < 6; pole += 1) {
+          const turn = (pole / 6) * Math.PI * 2 + index
+          const x = yard.x + Math.cos(turn) * 13
+          const z = yard.z + Math.sin(turn) * 13
+          const up = smooth(0, 0.35, party * 1.6 - index * 0.07 - pole * 0.02)
+          if (up > 0) flags.push({ x, y: heightAt(x, z) - 0.1, z, yaw: 0, size: Math.max(0.8, camera.position.distanceTo(probe.set(x, 20, z)) * 0.0068) * up, tint: BLOSSOM[color], seed: (pole * 0.17 + index * 0.31) % 1 })
+        }
+        if (index < POOLS) air.uPool.value[index].set(yard.x, yard.z, 74, smooth(0, 0.8, party))
+      })
+    } else party = 0
     stakes.fill(flags)
     marks.fill(rings)
 
@@ -224,7 +260,7 @@ export const createPlay = (air: Air, things: Things, giant: Giant, camera: THREE
       storm += ((age < 0 ? 0.6 : strength) - storm) * (1 - Math.exp(-dt * 5))
       if (age > sunny.long) { sunny = undefined; for (const pool of air.uPool.value) pool.w = 0 }
     } else storm += ((props.game.phase === 'move-robber' ? 0.7 : 0) - storm) * (1 - Math.exp(-dt * 3))
-    air.uCloud.value = 0.56 + 0.40 * storm
+    air.uCloud.value = (0.56 + 0.40 * storm) * (1 - 0.8 * party)
 
     const lists: Record<Resource, Stand[]> = { grain: [], wool: [], lumber: [], brick: [], ore: [] }
     flying = flying.filter((item) => clock < item.at + item.long)
@@ -269,7 +305,7 @@ export const createPlay = (air: Air, things: Things, giant: Giant, camera: THREE
     pose(moving ? pace : reduced ? 0.6 : 0.6 + Math.sin(clock * 0.5) * 0.06, lean)
     const lift = robbing && !reduced ? 0.06 * Math.sin(clock * 3) : 0
     const spot = carried ?? undefined
-    giant.uGiant.value.set(spot ? spot.x : robberAt.x, spot ? spot.z : robberAt.y, 74 * (1 + lift + (spot ? 0.12 : 0)), 1)
+    giant.uGiant.value.set(spot ? spot.x : robberAt.x, spot ? spot.z : robberAt.y, 70 * (1 + lift + (spot ? 0.12 : 0)), 1)
     const dark = candidate ? centre(candidate) : centre(robberHex)
     if (dark) {
       const same = Math.hypot(air.uGloom.value.x - dark.x, air.uGloom.value.y - dark.z) < 2

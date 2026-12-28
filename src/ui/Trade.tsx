@@ -98,7 +98,7 @@ export function TradeResponse({ game, humanId, onAction }: Omit<TradeProps, 'onC
   const yes = reply(true)
   const no = reply(false)
   const fair = game.legalActions.some((action) => action.type === 'counter-trade') && resourceTotal(give) > 0 && resourceTotal(get) > 0 && RESOURCES.every((resource) => give[resource] <= held[resource] && !(give[resource] && get[resource]))
-  const line = countering ? fair ? `${describeResources(give)} for ${describeResources(get)}.` : 'Change either cloth.' : yes ? `${name} gives you ${describeResources(trade.give)} for ${describeResources(trade.receive)}.` : `You don’t have ${describeResources(trade.receive)} to give.`
+  const line = countering ? fair ? `${describeResources(give)} for ${describeResources(get)}.` : 'Change either cloth.' : yes ? `${name} gives you ${describeResources(trade.give)} for ${describeResources(trade.receive)}.` : RESOURCES.every((resource) => held[resource] >= (trade.receive[resource] ?? 0)) ? `${name} can’t cover ${describeResources(trade.give)} any more.` : `You don’t have ${describeResources(trade.receive)} to give.`
   const color = game.players.find((candidate) => candidate.id === humanId)?.color
   return <Place title={countering ? `Offer ${name} something else` : `${name} wants to trade`} className="trading" acts={countering ? <>
     <Tag tint="berry" disabled={!fair} onClick={() => from && onAction({ type: 'counter-trade', trade: { fromPlayerId: humanId, toPlayerId: from.id, give, receive: get } })}>Send to {name}</Tag>

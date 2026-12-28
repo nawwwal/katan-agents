@@ -295,21 +295,21 @@ const hedgerow = (name: string, lean: boolean) => {
     shape.positions.push(side * (lean ? 0.44 : 0.38), y, x)
     shape.normals.push(side, 0.12, 0)
     shape.uvs.push(x, y)
-    shape.info.push(3, lean ? (y > 0 ? 0.86 : 0.5) : 0.34, 0)
+    shape.info.push(3, lean ? (y > 0 ? 0.86 : 0.5) : 0.52, 0)
   }
   shape.indices.push(from, from + 1, from + 2, from, from + 2, from + 3, from + 4, from + 5, from + 6, from + 4, from + 6, from + 7)
   if (!lean) pebbles(shape, random, half)
   const mounds = lean ? [[0, 0.86, 0, 0.56]] : [[-0.05, 0.92, -0.72, 0.40], [0.08, 1.02, 0.02, 0.46], [-0.02, 0.90, 0.74, 0.40]]
-  for (const [mx, my, mz, r] of mounds) core(shape, new THREE.Vector3(mx, my, mz), r * 0.94, r * 0.92, lean ? 1.3 : r * 1.3, 0.24, 0.2, 1)
-  const cards = lean ? 8 : 58
+  for (const [mx, my, mz, r] of mounds) core(shape, new THREE.Vector3(mx, my, mz), r * (lean ? 0.94 : 0.80), r * (lean ? 0.92 : 0.78), lean ? 1.3 : r * 1.25, lean ? 0.30 : 0.22, 0.2, 1)
+  const cards = lean ? 8 : 132
   for (let index = 0; index < cards; index += 1) {
     const across = lean ? -1 + (index / (cards - 1)) * 2 : -1.22 + random() * 2.44
     const angle = ((index * 0.618) % 1) * Math.PI * 1.5 - Math.PI * 0.25
     const wave = Math.sin(across * 2.9 + 0.6) * 0.09 + (random() - 0.5) * 0.10
     const out = new THREE.Vector3(Math.cos(angle), Math.sin(angle), (random() - 0.5) * 0.6).normalize()
     const at = new THREE.Vector3(Math.cos(angle) * (0.50 + wave), 0.90 + Math.sin(angle) * (0.46 + wave), across)
-    const flower = lean || index % 5 < 2
-    card(shape, at, jitter(out, random, lean ? 0.2 : 0.9), lean ? 0.95 : 0.44 + random() * 0.26, random() * 6.28, [0, flower ? 1 : 0], 0.20 + 0.72 * Math.max(0, out.y * 0.55 + 0.45), 0.4, 0.5, false, out)
+    const flower = lean || index % 9 < 4
+    card(shape, at, jitter(out, random, lean ? 0.2 : 0.9), lean ? 0.95 : (flower ? 0.40 : 0.32) + random() * 0.18, random() * 6.28, [0, flower ? 1 : 0], 0.20 + 0.72 * Math.max(0, out.y * 0.55 + 0.45), 0.4, 0.5, false, out)
   }
   return finishSoft(shape)
 }
@@ -418,7 +418,7 @@ void main() {
       float h = clamp(n.y * 0.5 + 0.5, 0.0, 1.0);
       float dapple = texture2D(uNoise, vWorld.xz * 0.34 + vWorld.y * 0.29).g;
       c = mix(deep, crisp, clamp(vInfo.y * 0.25 + h * 0.42 + (tint - 0.5) * 0.45 + (clump - 0.5) * 0.4 + (dapple - 0.5) * 0.9, 0.0, 1.0));
-      if (blooming) c = mix(c, vBloom * 0.95, smoothstep(0.50, 0.58, texture2D(uNoise, vWorld.xz * 0.9 + vWorld.y * 0.7).g) * 0.9);
+      if (blooming) c = mix(c, vBloom * 0.95, smoothstep(0.50, 0.58, texture2D(uNoise, vWorld.xz * 0.9 + vWorld.y * 0.7).g) * 0.9 * smoothstep(0.24, 0.29, vInfo.y));
       ao = (0.42 + 0.52 * h) * (0.78 + 0.44 * dapple);
       n = normalize(n + vec3(dapple - 0.5, 0.0, clump - 0.5) * 0.9);
       through = 0.4;
@@ -436,7 +436,7 @@ void main() {
       alpha = clamp((leaf.r - 0.42) / width + 0.5, 0.0, 1.0);
       if (alpha < 0.08) discard;
       c = mix(deep, crisp, clamp((leaf.g - 0.5) * 0.7 + vInfo.y * 0.72 + (tint - 0.5) * 0.45 + (clump - 0.5) * 0.3, 0.0, 1.0)) * grown;
-      if (blooming) c = mix(c, vBloom * mix(0.34, 1.12, leaf.g * vInfo.y + 0.25 * leaf.g) + 0.03, smoothstep(0.35, 0.65, leaf.b));
+      if (blooming) c = mix(c, vBloom * mix(0.30, 1.15, leaf.g * vInfo.y + 0.25 * leaf.g) * mix(0.70, 1.22, texture2D(uNoise, vWorld.xz * 1.3 + vWorld.y).g) + 0.03, smoothstep(0.35, 0.65, leaf.b));
       else c = mix(c, crisp * 0.9, smoothstep(0.35, 0.65, leaf.b));
       ao = mix(0.46, 1.0, vInfo.y);
       through = 0.75;
@@ -448,8 +448,8 @@ void main() {
 }`
 
 export const BLOSSOM: Record<PlayerColor, [number, number, number]> = {
-  coral: [0.92, 0.10, 0.055],
-  blue: [0.085, 0.24, 0.86],
+  coral: [0.88, 0.085, 0.050],
+  blue: [0.130, 0.250, 0.800],
   amber: [0.98, 0.56, 0.03],
   ivory: [0.96, 0.94, 0.88],
 }

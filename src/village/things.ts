@@ -31,7 +31,7 @@ const soft = (w: number, h: number, d: number, r: number, x = 0, y = 0, z = 0) =
   g.translate(0, 0, -(d - r) / 2)
   return place(g, x, y, z)
 }
-const torus = (r: number, t: number, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => place(new THREE.TorusGeometry(r, t, 6, 20), x, y, z, rx, ry, rz)
+const torus = (r: number, t: number, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sides = 6, segments = 20) => place(new THREE.TorusGeometry(r, t, sides, segments), x, y, z, rx, ry, rz)
 
 export const bind = (pieces: Piece[]) => {
   const parts = pieces.map(({ geometry, slot = 'fixed', tone = [0.5, 0.5, 0.5], limb = 0, joint = [0, 0, 0], wear = 0 }) => {
@@ -116,6 +116,12 @@ const egg = (rx: number, ry: number, rz: number, x = 0, y = 0, z = 0, sides = 8)
   [y - ry, rx * 0.35, rz * 0.35, x, z], [y - ry * 0.68, rx * 0.78, rz * 0.78, x, z], [y, rx, rz, x, z], [y + ry * 0.68, rx * 0.78, rz * 0.78, x, z], [y + ry, rx * 0.35, rz * 0.35, x, z],
 ], sides)
 
+const nub = (rx: number, ry: number, rz: number, x: number, y: number, z: number, detail: 0 | 1 = 0) => {
+  const g = detail ? new THREE.IcosahedronGeometry(1, 0) : new THREE.OctahedronGeometry(1, 0)
+  g.scale(rx, ry, rz)
+  return place(g, x, y, z)
+}
+
 const slab = (profile: Array<[number, number]>, width: number, bevel: number) => {
   const shape = new THREE.Shape(profile.map(([z, y]) => new THREE.Vector2(z, y)))
   const g = new THREE.ExtrudeGeometry(shape, { depth: width - bevel * 2, bevelEnabled: bevel > 0, bevelSize: bevel, bevelThickness: bevel, bevelOffset: -bevel, bevelSegments: 2, curveSegments: 4 })
@@ -160,45 +166,45 @@ export const person = () => {
     const upper = { joint: shoulder, limb: left ? 3 : 4 }
     const fore = { joint: shoulder, limb: left ? 15 : 16 }
     return [
-      { geometry: tube([side * 0.085, 0.95, 0], [side * 0.103, 0.49, 0.004], 0.087, 0.056, 8), slot: 'bottom', ...thigh },
-      { geometry: tube([side * 0.103, 0.53, 0.004], [side * 0.108, 0.085, -0.006], 0.058, 0.041, 7), slot: 'bottom', ...shin },
-      { geometry: loft([[0.0, 0.052, 0.128, side * 0.114, 0.038], [0.04, 0.056, 0.130, side * 0.114, 0.038], [0.075, 0.046, 0.085, side * 0.11, 0.012], [0.11, 0.040, 0.046, side * 0.108, -0.006]], 8), tone: [0.10, 0.07, 0.05], ...foot },
-      { geometry: tube([side * 0.178, 1.425, -0.004], [side * 0.236, 1.12, -0.008], 0.053, 0.038), slot: 'top', ...upper },
-      { geometry: tube([side * 0.236, 1.14, -0.008], [side * 0.254, 0.88, 0.022], 0.038, 0.027), slot: 'skin', ...fore },
-      { geometry: tube([side * 0.236, 1.14, -0.008], [side * 0.246, 1.01, 0.008], 0.043, 0.037), slot: 'top', ...fore },
-      { geometry: egg(0.022, 0.058, 0.035, side * 0.257, 0.825, 0.03, 6), slot: 'skin', ...fore },
-      { geometry: tube([side * 0.178, 1.43, -0.004], [side * 0.237, 1.12, -0.008], 0.066, 0.05), slot: 'top', wear: WEAR.coat, ...upper },
-      { geometry: tube([side * 0.237, 1.14, -0.008], [side * 0.253, 0.89, 0.02], 0.052, 0.040), slot: 'top', wear: WEAR.coat, ...fore },
+      { geometry: loft([[0.50, 0.060, 0.063, side * 0.102, 0.004], [0.70, 0.072, 0.078, side * 0.096, 0.002], [0.87, 0.078, 0.084, side * 0.086], [0.93, 0.058, 0.062, side * 0.080]], 8, false), slot: 'bottom', ...thigh },
+      { geometry: nub(0.060, 0.060, 0.062, side * 0.102, 0.50, 0.004, 1), slot: 'bottom', ...thigh },
+      { geometry: loft([[0.07, 0.046, 0.048, side * 0.108, -0.006], [0.30, 0.060, 0.064, side * 0.107, -0.010], [0.50, 0.060, 0.063, side * 0.102, 0.004]], 8, false), slot: 'bottom', ...shin },
+      { geometry: loft([[0.0, 0.052, 0.128, side * 0.114, 0.038], [0.04, 0.056, 0.130, side * 0.114, 0.038], [0.075, 0.046, 0.085, side * 0.11, 0.012], [0.11, 0.040, 0.046, side * 0.108, -0.006]], 6), tone: [0.10, 0.07, 0.05], ...foot },
+      { geometry: loft([[1.125, 0.040, 0.042, side * 0.234, -0.008], [1.27, 0.047, 0.050, side * 0.214, -0.006], [1.37, 0.056, 0.060, side * 0.188, -0.004], [1.43, 0.030, 0.040, side * 0.165, -0.004]], 7), slot: 'top', ...upper },
+      { geometry: loft([[0.87, 0.028, 0.030, side * 0.254, 0.022], [1.00, 0.037, 0.038, side * 0.246, 0.008], [1.125, 0.040, 0.042, side * 0.234, -0.008]], 7, false), slot: 'skin', ...fore },
+      { geometry: loft([[1.01, 0.042, 0.043, side * 0.245, 0.007], [1.125, 0.044, 0.046, side * 0.234, -0.008]], 7, false), slot: 'top', ...fore },
+      { geometry: nub(0.026, 0.064, 0.04, side * 0.257, 0.822, 0.03, 1), slot: 'skin', ...fore },
+      { geometry: loft([[1.125, 0.050, 0.052, side * 0.234, -0.008], [1.27, 0.056, 0.060, side * 0.214, -0.006], [1.38, 0.066, 0.070, side * 0.186, -0.004], [1.445, 0.030, 0.045, side * 0.16, -0.004]], 7), slot: 'top', wear: WEAR.coat, ...upper },
+      { geometry: loft([[0.89, 0.044, 0.046, side * 0.253, 0.02], [1.125, 0.050, 0.052, side * 0.234, -0.008]], 7, false), slot: 'top', wear: WEAR.coat, ...fore },
       { geometry: tube([side * 0.062, 1.20, 0.108], [side * 0.098, 1.43, 0.062], 0.016, 0.016, 4, false), slot: 'bottom', wear: WEAR.bib },
       { geometry: tube([side * 0.098, 1.43, 0.064], [side * 0.075, 1.22, -0.112], 0.016, 0.016, 4, false), slot: 'bottom', wear: WEAR.bib },
-      head(egg(0.011, 0.024, 0.016, side * 0.092, 1.628, -0.004, 5), 'skin'),
+      head(nub(0.012, 0.026, 0.018, side * 0.092, 1.628, -0.004), 'skin'),
       head(box(0.017, 0.009, 0.006, side * 0.031, 1.639, 0.095), 'fixed', [0.02, 0.014, 0.012]),
-      head(box(0.030, 0.007, 0.006, side * 0.033, 1.660, 0.096), 'hair'),
+      head(box(0.028, 0.006, 0.006, side * 0.033, 1.663, 0.095), 'hair'),
     ]
   })
   return bind([
     ...sides,
-    { geometry: loft([[0.82, 0.075, 0.06], [0.88, 0.150, 0.102], [0.945, 0.160, 0.110], [1.01, 0.142, 0.100]], 10), slot: 'bottom' },
-    { geometry: loft([[0.985, 0.148, 0.106], [1.07, 0.133, 0.096], [1.20, 0.152, 0.110], [1.31, 0.176, 0.116], [1.40, 0.190, 0.100], [1.445, 0.150, 0.082], [1.475, 0.070, 0.058], [1.49, 0.046, 0.046]], 12), slot: 'top' },
+    { geometry: loft([[0.855, 0.090, 0.050], [0.90, 0.168, 0.090], [0.95, 0.166, 0.104], [1.03, 0.138, 0.096]], 10), slot: 'bottom' },
+    { geometry: loft([[0.975, 0.168, 0.114], [1.07, 0.146, 0.106], [1.20, 0.160, 0.116], [1.31, 0.190, 0.118], [1.40, 0.208, 0.100], [1.445, 0.162, 0.084], [1.485, 0.075, 0.062], [1.50, 0.048, 0.048]], 10), slot: 'top' },
     { geometry: tube([0, 1.44, -0.004], [0, 1.56, 0.004], 0.049, 0.045, 7, false), slot: 'skin' },
-    head(loft([1.515, 1.535, 1.57, 1.615, 1.66, 1.705, 1.735, 1.753].map((y): Ring => { const [rx, rz, cz] = headAt(y); return [y, rx, rz, 0, cz] }), 12), 'skin'),
-    head(loft([[1.588, 0.019, 0.018, 0, 0.094], [1.604, 0.012, 0.016, 0, 0.098], [1.645, 0.006, 0.008, 0, 0.093]], 5), 'skin'),
+    head(loft([1.515, 1.535, 1.57, 1.615, 1.66, 1.705, 1.735, 1.753].map((y): Ring => { const [rx, rz, cz] = headAt(y); return [y, rx, rz, 0, cz] }), 10), 'skin'),
+    head(loft([[1.592, 0.016, 0.013, 0, 0.093], [1.605, 0.011, 0.012, 0, 0.096], [1.642, 0.005, 0.006, 0, 0.093]], 4), 'skin'),
     head(box(0.032, 0.006, 0.006, 0, 1.567, 0.092), 'fixed', [0.20, 0.07, 0.055]),
     head(crop(), 'hair'),
-    head(loft([[1.34, 0.045, 0.022, 0, -0.105], [1.46, 0.100, 0.046, 0, -0.092], [1.58, 0.112, 0.064, 0, -0.064], [1.67, 0.104, 0.070, 0, -0.045], [1.73, 0.070, 0.055, 0, -0.03]], 10), 'hair', undefined, WEAR.hair),
-    head(loft([[1.69, 0.103, 0.113, 0, -0.006], [1.73, 0.096, 0.104, 0, -0.008], [1.772, 0.055, 0.060, 0, -0.01], [1.782, 0.01, 0.01, 0, -0.01]], 10), 'fixed', [0.05, 0.09, 0.17], WEAR.cap),
+    head(loft([[1.34, 0.045, 0.022, 0, -0.105], [1.46, 0.100, 0.046, 0, -0.092], [1.58, 0.112, 0.064, 0, -0.064], [1.67, 0.104, 0.070, 0, -0.045], [1.73, 0.070, 0.055, 0, -0.03]], 8), 'hair', undefined, WEAR.hair),
+    head(loft([[1.69, 0.103, 0.113, 0, -0.006], [1.73, 0.096, 0.104, 0, -0.008], [1.772, 0.055, 0.060, 0, -0.01], [1.782, 0.01, 0.01, 0, -0.01]], 8), 'fixed', [0.05, 0.09, 0.17], WEAR.cap),
     head(box(0.11, 0.012, 0.09, 0, 1.70, 0.125, 0.16), 'fixed', [0.05, 0.09, 0.17], WEAR.cap),
-    head(loft([[1.688, 0.135, 0.150, 0, -0.004], [1.70, 0.118, 0.130, 0, -0.006], [1.755, 0.100, 0.108, 0, -0.008], [1.795, 0.055, 0.060, 0, -0.01], [1.805, 0.01, 0.01, 0, -0.01]], 10), 'fixed', [0.82, 0.83, 0.80], WEAR.work),
-    { geometry: loft([[0.98, 0.163, 0.122], [1.07, 0.150, 0.114], [1.11, 0.152, 0.116]], 12, false), tone: [0.82, 0.62, 0.02], wear: WEAR.work },
-    { geometry: loft([[1.11, 0.153, 0.117], [1.15, 0.159, 0.121]], 12, false), tone: SILVER, wear: WEAR.work },
-    { geometry: loft([[1.15, 0.160, 0.122], [1.20, 0.167, 0.125], [1.31, 0.190, 0.130], [1.40, 0.200, 0.112], [1.455, 0.135, 0.088]], 12, false), tone: [0.82, 0.62, 0.02], wear: WEAR.work },
-    { geometry: loft([[0.62, 0.205, 0.150], [0.80, 0.196, 0.142], [1.07, 0.152, 0.112], [1.22, 0.170, 0.126], [1.34, 0.198, 0.130], [1.42, 0.200, 0.108], [1.465, 0.120, 0.085], [1.50, 0.062, 0.062]], 12, false), slot: 'top', wear: WEAR.coat },
-    { geometry: loft([[1.36, 0.06, 0.035, 0, -0.10], [1.43, 0.115, 0.065, 0, -0.092], [1.50, 0.095, 0.06, 0, -0.085], [1.535, 0.045, 0.03, 0, -0.075]], 9), slot: 'top', wear: WEAR.coat },
-    { geometry: box(0.012, 0.74, 0.008, 0, 1.0, 0.132, 0.02), tone: SILVER, wear: WEAR.coat },
-    { geometry: loft([[0.98, 0.158, 0.117], [1.045, 0.147, 0.108]], 12, false), slot: 'bottom', wear: WEAR.bib },
-    { geometry: loft([[1.04, 0.148, 0.110], [1.21, 0.160, 0.119]], 6, false, -0.62, 0.62), slot: 'bottom', wear: WEAR.bib },
-    { geometry: loft([[0.56, 0.170, 0.135], [0.86, 0.168, 0.130], [1.01, 0.152, 0.113], [1.07, 0.142, 0.103]], 7, false, -1.05, 1.05), tone: [0.035, 0.15, 0.11], wear: WEAR.apron },
-    { geometry: loft([[1.07, 0.142, 0.103], [1.26, 0.166, 0.122]], 5, false, -0.55, 0.55), tone: [0.035, 0.15, 0.11], wear: WEAR.apron },
+    head(loft([[1.688, 0.135, 0.150, 0, -0.004], [1.70, 0.118, 0.130, 0, -0.006], [1.755, 0.100, 0.108, 0, -0.008], [1.795, 0.055, 0.060, 0, -0.01], [1.805, 0.01, 0.01, 0, -0.01]], 8), 'fixed', [0.82, 0.83, 0.80], WEAR.work),
+    { geometry: loft([[0.98, 0.174, 0.122], [1.07, 0.154, 0.114], [1.11, 0.156, 0.117]], 10, false), tone: [0.82, 0.62, 0.02], wear: WEAR.work },
+    { geometry: loft([[1.11, 0.157, 0.118], [1.15, 0.161, 0.122]], 10, false), tone: SILVER, wear: WEAR.work },
+    { geometry: loft([[1.15, 0.162, 0.123], [1.20, 0.170, 0.126], [1.31, 0.200, 0.131], [1.40, 0.218, 0.112], [1.455, 0.140, 0.090]], 10, false), tone: [0.82, 0.62, 0.02], wear: WEAR.work },
+    { geometry: loft([[0.62, 0.205, 0.150], [0.80, 0.198, 0.142], [1.07, 0.160, 0.116], [1.22, 0.178, 0.128], [1.34, 0.208, 0.130], [1.42, 0.216, 0.110], [1.465, 0.125, 0.087], [1.51, 0.062, 0.062]], 10, false), slot: 'top', wear: WEAR.coat },
+    { geometry: loft([[1.36, 0.06, 0.035, 0, -0.10], [1.43, 0.115, 0.065, 0, -0.092], [1.50, 0.095, 0.06, 0, -0.085], [1.535, 0.045, 0.03, 0, -0.075]], 7), slot: 'top', wear: WEAR.coat },
+    { geometry: loft([[0.975, 0.172, 0.118], [1.045, 0.156, 0.113]], 10, false), slot: 'bottom', wear: WEAR.bib },
+    { geometry: loft([[1.02, 0.156, 0.115], [1.07, 0.151, 0.111], [1.21, 0.166, 0.122]], 6, false, -0.62, 0.62), slot: 'bottom', wear: WEAR.bib },
+    { geometry: loft([[0.56, 0.180, 0.140], [0.86, 0.182, 0.136], [0.975, 0.180, 0.128], [1.07, 0.158, 0.116]], 7, false, -1.05, 1.05), tone: [0.035, 0.15, 0.11], wear: WEAR.apron },
+    { geometry: loft([[1.07, 0.158, 0.116], [1.20, 0.172, 0.127], [1.28, 0.188, 0.130]], 5, false, -0.55, 0.55), tone: [0.035, 0.15, 0.11], wear: WEAR.apron },
   ])
 }
 
@@ -237,6 +243,7 @@ export const dog = () => {
       { geometry: tube([x, 0.37, z], [x, 0.17, z + (z < 0 ? -0.035 : 0.008)], 0.043, 0.024, 6), tone: coat, limb, joint: [x, 0.34, z] },
       { geometry: tube([x, 0.18, z + (z < 0 ? -0.035 : 0.008)], [x, 0.025, z], 0.024, 0.02, 6), tone: coat, limb, joint: [x, 0.34, z] },
       { geometry: egg(0.028, 0.022, 0.042, x, 0.022, z + 0.015, 6), tone: coat, limb, joint: [x, 0.34, z] },
+      ...(z < 0 ? [{ geometry: nub(0.045, 0.085, 0.07, x * 1.05, 0.31, z, 1), tone: coat, limb, joint: [x, 0.34, z] as Vec }] : []),
     ]),
   ])
 }
@@ -361,10 +368,10 @@ export const bicycle = () => {
   const steel = (a: Vec, b: Vec, r = 0.012): Piece => ({ geometry: tube(a, b, r, r, 4, false), tone: STEEL })
   return bind([
     ...[-0.53, 0.53].flatMap((z): Piece[] => [
-      { geometry: torus(0.32, 0.027, 0, 0.347, z, 0, Math.PI / 2), tone: TYRE, limb: 24, joint: [0, 0.347, z] },
-      { geometry: torus(0.29, 0.008, 0, 0.347, z, 0, Math.PI / 2), tone: SILVER, limb: 24, joint: [0, 0.347, z] },
+      { geometry: torus(0.32, 0.027, 0, 0.347, z, 0, Math.PI / 2, 0, 4, 16), tone: TYRE, limb: 24, joint: [0, 0.347, z] },
+      { geometry: torus(0.29, 0.008, 0, 0.347, z, 0, Math.PI / 2, 0, 3, 16), tone: SILVER, limb: 24, joint: [0, 0.347, z] },
       ...[0, 1, 2, 3].map((index): Piece => ({ geometry: box(0.006, 0.58, 0.008, 0, 0.347, z, (index * Math.PI) / 4), tone: SILVER, limb: 24, joint: [0, 0.347, z] })),
-      { geometry: place(new THREE.TorusGeometry(0.37, 0.018, 4, 10, Math.PI * 0.8), 0, 0.347, z, 0, Math.PI / 2, Math.PI * (z < 0 ? 0.12 : 0.08)), slot: 'tint' },
+      { geometry: place(new THREE.TorusGeometry(0.37, 0.018, 3, 8, Math.PI * 0.8), 0, 0.347, z, 0, Math.PI / 2, Math.PI * (z < 0 ? 0.12 : 0.08)), slot: 'tint' },
     ]),
     frame([0, 0.33, -0.02], [0, 0.87, -0.19], 0.022),
     frame([0, 0.33, -0.02], [0, 0.74, 0.36], 0.024),
@@ -376,13 +383,13 @@ export const bicycle = () => {
     steel([0, 0.90, 0.33], [0, 1.03, 0.36], 0.016),
     steel([-0.25, 1.05, 0.34], [0.25, 1.05, 0.34]),
     ...[-0.24, 0.24].map((x): Piece => ({ geometry: tube([x, 1.05, 0.34], [x * 1.02, 1.04, 0.25], 0.02, 0.02, 5), tone: [0.22, 0.11, 0.05] })),
-    { geometry: egg(0.065, 0.032, 0.13, 0, 0.915, -0.21, 8), tone: [0.22, 0.11, 0.05] },
+    { geometry: nub(0.065, 0.032, 0.14, 0, 0.915, -0.21, 1), tone: [0.22, 0.11, 0.05] },
     { geometry: loft([[0.80, 0.12, 0.10, 0, 0.60], [1.00, 0.17, 0.14, 0, 0.60]], 8, false), tone: [0.46, 0.28, 0.11] },
     { geometry: loft([[0.80, 0.12, 0.10, 0, 0.60], [0.81, 0.01, 0.01, 0, 0.60]], 8, false), tone: [0.30, 0.17, 0.07] },
-    { geometry: torus(0.155, 0.014, 0, 1.0, 0.60, Math.PI / 2), tone: [0.38, 0.22, 0.08] },
-    { geometry: egg(0.09, 0.055, 0.09, -0.04, 0.99, 0.59, 8), tone: [0.62, 0.34, 0.10] },
-    { geometry: egg(0.07, 0.07, 0.07, 0.07, 0.99, 0.63, 7), tone: LEAF },
-    { geometry: torus(0.085, 0.009, 0.045, 0.34, -0.02, 0, Math.PI / 2), tone: STEEL },
+    { geometry: torus(0.155, 0.014, 0, 1.0, 0.60, Math.PI / 2, 0, 0, 3, 8), tone: [0.38, 0.22, 0.08] },
+    { geometry: nub(0.09, 0.06, 0.09, -0.04, 0.99, 0.59, 1), tone: [0.62, 0.34, 0.10] },
+    { geometry: nub(0.07, 0.075, 0.07, 0.07, 0.99, 0.63, 1), tone: LEAF },
+    { geometry: torus(0.085, 0.009, 0.045, 0.34, -0.02, 0, Math.PI / 2, 0, 3, 10), tone: STEEL },
     ...[-1, 1].map((side): Piece => ({ geometry: box(0.09, 0.03, 0.07, side * 0.11, 0.34, -0.02), tone: DARK, limb: side < 0 ? 26 : 27 })),
   ])
 }
@@ -516,29 +523,29 @@ const planks = (w: number, h: number, d: number, x: number, y: number, z: number
 }
 
 const produce = (x: number, y: number, z: number, w: number, d: number, tone: Rgb, r = 0.055): Piece[] => [-1, 0, 1].flatMap((i) => [-1, 1].map((j): Piece => ({
-  geometry: egg(r, r * 0.9, r, x + i * (w / 2 - r) + j * 0.012, y + Math.abs(i) * -0.012 + (i === 0 ? 0.02 : 0), z + j * (d / 2 - r), 5), tone,
+  geometry: nub(r, r * 0.9, r, x + i * (w / 2 - r) + j * 0.012, y + Math.abs(i) * -0.012 + (i === 0 ? 0.02 : 0), z + j * (d / 2 - r), 1), tone,
 })))
 
 const blooms = (x: number, y: number, z: number, r: number, count: number, slot: Slot, tone: Rgb): Piece[] => Array.from({ length: count }, (_, index): Piece => {
   const angle = index * 2.39996
   const far = Math.sqrt((index + 0.5) / count) * r
-  return { geometry: egg(0.055, 0.035, 0.055, x + Math.cos(angle) * far, y + (r - far) * 0.5 + (index % 3) * 0.025, z + Math.sin(angle) * far, 5), slot, tone }
+  return { geometry: nub(0.065, 0.045, 0.065, x + Math.cos(angle) * far, y + (r - far) * 0.5 + (index % 3) * 0.025, z + Math.sin(angle) * far), slot, tone }
 })
 
 const barrel = (x: number, z: number, r: number, h: number): Piece[] => [
-  { geometry: loft([[0, r * 0.78, r * 0.78, x, z], [h * 0.5, r, r, x, z], [h, r * 0.9, r * 0.9, x, z]], 10, false), tone: OAK },
-  { geometry: loft([[h * 0.18, r * 0.9, r * 0.9, x, z], [h * 0.26, r * 0.94, r * 0.94, x, z]], 10, false), tone: DARK },
-  { geometry: loft([[h * 0.76, r * 0.97, r * 0.97, x, z], [h * 0.84, r * 0.955, r * 0.955, x, z]], 10, false), tone: DARK },
-  { geometry: loft([[h - 0.02, r * 0.86, r * 0.86, x, z], [h - 0.01, 0.01, 0.01, x, z]], 10, false), tone: [0.07, 0.045, 0.03] },
+  { geometry: loft([[0, r * 0.78, r * 0.78, x, z], [h * 0.5, r, r, x, z], [h, r * 0.9, r * 0.9, x, z]], 8, false), tone: OAK },
+  { geometry: loft([[h * 0.18, r * 0.9, r * 0.9, x, z], [h * 0.26, r * 0.94, r * 0.94, x, z]], 8, false), tone: DARK },
+  { geometry: loft([[h * 0.76, r * 0.97, r * 0.97, x, z], [h * 0.84, r * 0.955, r * 0.955, x, z]], 8, false), tone: DARK },
+  { geometry: loft([[h - 0.02, r * 0.86, r * 0.86, x, z], [h - 0.01, 0.01, 0.01, x, z]], 8, false), tone: [0.07, 0.045, 0.03] },
 ]
 
 export const pots = () => bind([
   ...barrel(0, 0, 0.27, 0.40),
-  { geometry: egg(0.25, 0.17, 0.25, 0, 0.47, 0, 9), tone: LEAF },
+  { geometry: egg(0.25, 0.17, 0.25, 0, 0.47, 0, 7), tone: LEAF },
   ...blooms(0, 0.59, 0, 0.23, 14, 'tint', WHITE),
   ...barrel(0.52, 0.08, 0.17, 0.30),
-  { geometry: egg(0.17, 0.26, 0.17, 0.52, 0.52, 0.08, 8), tone: LEAF },
-  ...blooms(0.52, 0.76, 0.08, 0.12, 5, 'fixed', [0.80, 0.78, 0.70]),
+  { geometry: egg(0.19, 0.19, 0.19, 0.52, 0.47, 0.08, 7), tone: LEAF },
+  ...blooms(0.52, 0.64, 0.08, 0.15, 7, 'fixed', [0.80, 0.78, 0.70]),
 ])
 
 export const bins = () => bind(([[-0.36, [0.035, 0.11, 0.06]], [0.36, [0.045, 0.05, 0.058]]] as Array<[number, Rgb]>).flatMap(([x, tone]): Piece[] => [
@@ -650,7 +657,7 @@ export const pram = () => bind([
     { geometry: tube([x, 0.16, 0.30], [x, 0.60, -0.2], 0.015, 0.015, 4, false), tone: STEEL },
     { geometry: tube([x, 0.16, -0.30], [x, 0.60, 0.2], 0.015, 0.015, 4, false), tone: STEEL },
     ...[-0.30, 0.30].flatMap((z): Piece[] => [
-      { geometry: torus(0.13, 0.024, x * 1.2, 0.155, z, 0, Math.PI / 2), tone: TYRE, limb: 24, joint: [x * 1.2, 0.155, z] },
+      { geometry: torus(0.13, 0.024, x * 1.2, 0.155, z, 0, Math.PI / 2, 0, 3, 10), tone: TYRE, limb: 24, joint: [x * 1.2, 0.155, z] },
       { geometry: box(0.02, 0.24, 0.025, x * 1.2, 0.155, z), tone: SILVER, limb: 24, joint: [x * 1.2, 0.155, z] },
       { geometry: box(0.02, 0.025, 0.24, x * 1.2, 0.155, z), tone: SILVER, limb: 24, joint: [x * 1.2, 0.155, z] },
     ]),
@@ -663,7 +670,7 @@ export const barrow = () => bind([
   { geometry: egg(0.27, 0.10, 0.34, 0, 0.67, 0.1, 9), tone: [0.11, 0.065, 0.04] },
   { geometry: egg(0.16, 0.12, 0.14, 0.05, 0.73, 0.16, 6), tone: LEAF },
   ...blooms(0.05, 0.83, 0.16, 0.14, 6, 'fixed', [0.70, 0.08, 0.06]),
-  { geometry: torus(0.14, 0.05, 0, 0.19, 0.52, 0, Math.PI / 2), tone: TYRE, limb: 24, joint: [0, 0.19, 0.52] },
+  { geometry: torus(0.14, 0.05, 0, 0.19, 0.52, 0, Math.PI / 2, 0, 5, 12), tone: TYRE, limb: 24, joint: [0, 0.19, 0.52] },
   { geometry: box(0.04, 0.22, 0.04, 0, 0.19, 0.52), tone: STEEL, limb: 24, joint: [0, 0.19, 0.52] },
   ...[-0.22, 0.22].flatMap((x): Piece[] => [
     { geometry: tube([x * 0.4, 0.19, 0.52], [x * 1.05, 0.90, -0.55], 0.018, 0.018, 5, false), tone: STEEL },
@@ -842,7 +849,7 @@ void main() {
         a = -(atan(to.y, -to.x) + open);
         k = 3.14159 - acos(clamp((0.16 + 0.2116 - far * far) / 0.368, -1.0, 1.0));
       }
-      if (aLimb > 12.5) hinge(p, n, vec3(0.0, 0.085, 0.0), -(a + k) * (sitting ? 1.0 : 0.75));
+      if (aLimb > 12.5) hinge(p, n, vec3(0.0, 0.085, 0.0), -(a + k) * (1.0 - 0.25 * step.y));
       if (aLimb > 10.5) hinge(p, n, vec3(0.0, 0.50, 0.0), k);
       hinge(p, n, aJoint, a);
     } else {
@@ -891,7 +898,7 @@ void main() {
     bool rear = paw && aJoint.z < 0.0;
     if (paw) {
       vec2 step = aLimb < 17.5 ? one : two;
-      hinge(p, n, aJoint, sitting ? (rear ? -1.25 : 0.0) : -asin(step.x / 0.34));
+      hinge(p, n, aJoint, sitting ? (rear ? -1.08 : 0.0) : -asin(step.x / 0.34));
       p.y += step.y * 0.03 * stride;
     } else if (aLimb < 19.5) {
       p = turnY(p - aJoint, sin(uTime * 7.0 + seed * 20.0) * 0.55 * quiet) + aJoint;

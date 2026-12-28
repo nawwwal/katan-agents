@@ -321,15 +321,15 @@ const wallRun = (b: Builder, run: Run) => {
 const slab = (b: Builder, x0: number, x1: number, y0: number, y1: number, z: number, part: Part, ao = 1) =>
   b.quad([x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z], part, [x0, y0, x1, y1], [ao, ao, ao, ao])
 
-const surround = (b: Builder, l: number, r: number, base: number, head: number, wide: number, zf: number, zb: number) => {
+const surround = (b: Builder, l: number, r: number, base: number, head: number, wide: number, zf: number, zb: number, part: Part = 'painted') => {
   const outer: Vec[] = [[l - 0.008, base - 0.008, zf], [r + 0.008, base - 0.008, zf], [r + 0.008, head + 0.008, zf], [l - 0.008, head + 0.008, zf]]
   const inner: Vec[] = [[l + wide, base + wide, zf], [r - wide, base + wide, zf], [r - wide, head - wide, zf], [l + wide, head - wide, zf]]
   for (let i = 0; i < 4; i += 1) {
     const w = (i + 1) % 4
     const pts: Vec[] = [outer[i], outer[w], inner[w], inner[i]]
-    b.face(pts, 'painted', pts.map((p): Pair => [p[0], p[1]]))
+    b.face(pts, part, pts.map((p): Pair => [p[0], p[1]]))
     const lip: Vec[] = [inner[i], inner[w], [inner[w][0], inner[w][1], zb], [inner[i][0], inner[i][1], zb]]
-    b.face(lip, 'painted', lip.map((p): Pair => [p[0], p[1]]), [0.75, 0.75, 0.75, 0.75])
+    b.face(lip, part, lip.map((p): Pair => [p[0], p[1]]), [0.75, 0.75, 0.75, 0.75])
   }
 }
 
@@ -375,7 +375,7 @@ const joinery = (b: Builder, hole: Opening, seed: number) => {
     slab(b, l, r, hole.base, hole.top, DEEP + 0.025, 'cloth', 0.85)
     surround(b, l, r, hole.base, hole.top, 0.075, DEEP + 0.085, DEEP + 0.025)
     glaze(b, hole.at, hole.at - 0.17, hole.at + 0.17, 1.42, 1.86, DEEP + 0.04, id)
-    for (const [y0, y1] of [[0.28, 0.82], [0.96, 1.28]]) surround(b, l + 0.17, r - 0.17, y0, y1, 0.045, DEEP + 0.045, DEEP + 0.025)
+    for (const [y0, y1] of [[0.28, 0.82], [0.96, 1.28]]) surround(b, l + 0.17, r - 0.17, y0, y1, 0.045, DEEP + 0.045, DEEP + 0.025, 'cloth')
     b.box(r - 0.19, 1.05, DEEP + 0.07, 0.05, 0.16, 0.06, 'iron')
     b.box(hole.at, (FOOT + 0.09) / 2, 0.21, hole.width + 0.34, 0.09 - FOOT, 0.7, 'flint')
     b.box(hole.at, hole.top + 0.1, 0.012, hole.width + 0.3, 0.17, 0.06, 'plain', 0, true)
@@ -395,6 +395,8 @@ const joinery = (b: Builder, hole: Opening, seed: number) => {
       const w = (i + 1) % 5
       const pts: Vec[] = [outer[i], outer[w], inner[w], inner[i]]
       b.face(pts, 'painted', pts.map((p): Pair => [p[0], p[1]]))
+      const lip: Vec[] = [inner[i], inner[w], [inner[w][0], inner[w][1], DEEP], [inner[i][0], inner[i][1], DEEP]]
+      b.face(lip, 'painted', lip.map((p): Pair => [p[0], p[1]]), [0.75, 0.75, 0.75, 0.75])
     }
     glaze(b, hole.at, l + wide, r - wide, hole.base + wide, head - wide * 0.4, DEEP + 0.02, id, peak - wide * 1.4)
   } else {
@@ -407,7 +409,7 @@ const joinery = (b: Builder, hole: Opening, seed: number) => {
   }
   const transom = gable ? Math.min(hole.top, hole.base + 2.3) : hole.base + (hole.top - hole.base) * (french ? 0.8 : 0.66)
   if (hole.top - hole.base > 0.7) bar(b, l + wide, r - wide, transom - 0.025, transom + 0.025, zf - 0.016)
-  if (french) b.box(hole.at, hole.base - 0.047, 0.02, hole.width + 0.12, 0.082, 0.3, 'plain')
+  if (french) b.box(hole.at, hole.base - 0.03, 0.02, hole.width + 0.12, 0.085, 0.3, 'plain')
   else sill(b, l, r, hole.base)
   if (!gable) b.box(hole.at, hole.top + 0.095, 0.004, hole.width + 0.2, 0.16, 0.052, 'plain', 0, true)
 }
@@ -587,7 +589,7 @@ const seam = (b: Builder, spec: Block, far: boolean) => {
     const x = side * (halfL - 0.25)
     const wall = side * (spec.width / 2 + 0.085)
     b.beam([x, y - 0.03, z], [x, y - 0.42, wall], 0.075, 0.075, 'iron')
-    b.tube(x, wall, -0.2, y - 0.4, 0.045, 0.045, 6, 'iron', false)
+    b.tube(x, wall, FOOT, y - 0.4, 0.045, 0.045, 6, 'iron', false)
   }
 }
 
@@ -697,11 +699,11 @@ const porch = (b: Builder, at: number, face: number, roof: Part, far: boolean) =
     const edge: Vec[] = [[side * half, eave - t, out], [side * half, eave - t, -0.05], [side * half, eave, -0.05], [side * half, eave, out]]
     if (side < 0) edge.reverse()
     b.face(edge, roof, edge.map((p): Pair => [p[2], p[1]]), [0.6, 0.6, 0.8, 0.8])
-    b.box(side * (half - 0.14), (eave - t - 0.3) / 2, out - 0.16, 0.11, eave - t + 0.3, 0.11, 'painted')
+    b.box(side * (half - 0.14), (eave - t + FOOT) / 2, out - 0.16, 0.11, eave - t - FOOT, 0.11, 'painted')
     if (!far) b.beam([side * (half - 0.14), 1.75, out - 0.16], [side * (half - 0.45), eave - t - 0.02, out - 0.16], 0.07, 0.07, 'painted')
   }
   const tie = eave - t * 0.6
-  b.face([[-half + 0.14, tie, out - 0.16], [half - 0.14, tie, out - 0.16], [0, ridge - t, out - 0.16]], 'painted', [[0, 0], [1.7, 0], [0.85, 0.6]])
+  b.face([[-half + 0.14, tie, out - 0.16], [half - 0.14, tie, out - 0.16], [0, ridge - t, out - 0.16]], 'wall', [[0, tie], [1.7, tie], [0.85, ridge - t]])
   if (!far) b.box(0, tie, out - 0.135, half * 2 - 0.2, 0.09, 0.07, 'painted', 0, true)
   b.pop()
 }
@@ -720,7 +722,7 @@ const conservatory = (b: Builder, wall: number, zc: number, deep: number, wide: 
     b.push(run.x, 0, run.z, run.yaw)
     b.quad([0, FOOT, 0], [run.width, FOOT, 0], [run.width, PLINTH, 0], [0, PLINTH, 0], 'flint', [0, FOOT, run.width, PLINTH])
     b.pane = [run.width / 2, high - PLINTH, 0.37, 0]
-    const glass: Vec[] = [[0, PLINTH, -0.05], [run.width, PLINTH, -0.05], [run.width, run.head(run.width), -0.05], [0, run.head(0), -0.05]]
+    const glass: Vec[] = [[0, PLINTH, -0.05], [run.width, PLINTH, -0.05], [run.width, run.head(run.width) + 0.07, -0.05], [0, run.head(0) + 0.07, -0.05]]
     b.face(glass, 'glass', glass.map((p): Pair => [p[0] - run.width / 2, p[1] - PLINTH]))
     b.pane = [0, 0, 0, 0]
     b.box(run.width / 2, PLINTH, -0.02, run.width - 0.12, 0.1, 0.12, 'painted', 0, true)
@@ -768,10 +770,10 @@ const fittings = (b: Builder, doorAt: number, doorWidth: number, face: number, r
   }
   b.pop()
   b.push(right, 0, face - 0.75, Math.PI / 2)
-  b.box(0, 0.92, 0.075, 0.42, 0.56, 0.15, 'plain', 0, true)
-  b.box(0, 1.05, 0.155, 0.14, 0.1, 0.012, 'iron')
-  b.box(0, 0.32, 0.085, 0.05, 0.66, 0.05, 'iron')
-  b.box(-0.9, 0.68, 0.03, 0.24, 0.14, 0.05, 'iron')
+  b.box(0, 0.86, 0.06, 0.32, 0.44, 0.12, 'plain', 0, true)
+  b.box(0, 0.96, 0.126, 0.11, 0.08, 0.012, 'iron')
+  b.box(0, 0.07, 0.075, 0.035, 1.14, 0.035, 'iron')
+  b.box(-0.48, 0.68, 0.03, 0.2, 0.12, 0.05, 'iron')
   b.pop()
 }
 

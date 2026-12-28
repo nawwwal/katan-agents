@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import type { PlayerColor } from '../game/types'
 import { paint, type Air } from './light'
 import { barn, church, hall, longCottage, smallCottage, VARIANTS } from './masonry'
+import book from './scans.json'
 
 export type HomeKind = 'long' | 'small' | 'barn' | 'hall' | 'church'
 
@@ -28,8 +29,8 @@ export const FOOTPRINT: Record<HomeKind, { length: number; width: number }> = {
 }
 
 export const WASH: Record<PlayerColor, [number, number, number]> = {
-  coral: [0.78, 0.235, 0.165],
-  blue: [0.130, 0.350, 0.720],
+  coral: [0.82, 0.250, 0.165],
+  blue: [0.185, 0.385, 0.690],
   amber: [0.860, 0.510, 0.105],
   ivory: [0.88, 0.875, 0.84],
 }
@@ -84,6 +85,10 @@ void main() {
   vRaise = grown;
   gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
 }`
+
+const mean = (name: 'thatch' | 'plaster' | 'flint') => book.surfaces[name].meanAlbedoLinear
+const luma = ([r, g, b]: number[]) => (r * 0.2126 + g * 0.7152 + b * 0.0722).toFixed(4)
+const metres = (name: 'thatch' | 'plaster' | 'flint') => book.surfaces[name].sizeMetres.toFixed(3)
 
 const HOME_FRAGMENT = `
 uniform sampler2D uThatch;
@@ -144,30 +149,30 @@ void main() {
   if (part == 0 || part == 10) {
     vec3 lime = part == 10 ? vec3(0.84, 0.835, 0.80) : vWash;
     lime *= 0.975 + 0.05 * broad.r;
-    float grain = lum(texture2D(uPlaster, q).rgb) / 0.2462;
+    float grain = lum(texture2D(uPlaster, q / ${metres('plaster')}).rgb) / ${luma(mean('plaster'))};
     lime *= mix(1.0, clamp(grain, 0.6, 1.4), 0.55 * detail);
     lime *= 1.0 + (fine.g - 0.5) * 0.07 * (1.0 - detail * 0.5) * close;
-    float streak = texture2D(uNoise, vec2(q.x * 0.9, q.y * 0.06)).g;
-    lime *= 1.0 - 0.09 * smoothstep(0.55, 0.8, streak) * close;
+    float streak = texture2D(uNoise, vec2(q.x * 0.37, q.y * 0.045)).g;
+    lime *= 1.0 - 0.05 * smoothstep(0.58, 0.85, streak) * close;
     float high = smoothstep(1.6, 4.6, vCoord.y);
     lime = mix(lime, lime * 1.04 + 0.018, high * 0.55);
     float damp = 1.0 - smoothstep(0.55, 1.25, vCoord.y + (fine.r - 0.5) * 0.9);
     c = mix(lime, lime * vec3(0.74, 0.75, 0.68), damp * 0.55);
 #ifndef PHONE
-    relief = (texture2D(uPlasterN, q).rg * 2.0 - 1.0) * 0.55 * detail;
+    relief = (texture2D(uPlasterN, q / ${metres('plaster')}).rg * 2.0 - 1.0) * 0.55 * detail;
 #endif
     bump = (fine - 0.5) * 0.07 + (grit - 0.5) * 0.05 * close;
   } else if (part == 1 || part == 12) {
-    vec2 uv = part == 12 ? vec2(q.x, q.y * 1.3) / 1.9 : q / 2.5;
-    float reed = lum(texture2D(uThatch, uv).rgb) / 0.2732;
+    vec2 uv = part == 12 ? vec2(q.x, q.y * 1.3) / 1.9 : q / ${metres('thatch')};
+    float reed = lum(mix(texture2D(uThatch, uv).rgb, texture2D(uThatch, uv * vec2(0.77, 0.61) + vec2(0.31, 0.47)).rgb, 0.45)) / ${luma(mean('thatch'))};
     float strand = texture2D(uNoise, vec2(q.x * 1.3, q.y * 0.07)).g;
     float straw = texture2D(uNoise, vec2(q.x * 5.1, q.y * 0.22)).g;
     c = mix(vec3(0.455, 0.305, 0.140), vec3(0.350, 0.245, 0.135), smoothstep(0.3, 0.7, broad.r * 0.6 + fract(vSeed * 7.7) * 0.4));
     if (part == 12) c *= vec3(0.86, 0.83, 0.80);
     c *= 0.92 + 0.16 * strand;
     c *= mix(1.0, 0.88 + 0.24 * straw, close * (1.0 - detail * 0.6));
-    c *= mix(1.0, clamp(reed, 0.35, 1.8), 0.9 * detail);
-    c *= 1.0 - 0.05 * close * smoothstep(0.6, 1.0, fract(vCoord.y * 1.6 + fine.r * 0.7));
+    c *= mix(1.0, clamp(1.0 + (reed - 1.0) * 1.15, 0.35, 1.8), 0.9 * detail);
+    c *= 1.0 - 0.025 * close * smoothstep(0.6, 1.0, fract(vCoord.y * 1.6 + fine.r * 0.7));
     c = mix(c, vWash * 0.62, 0.10 + 0.26 * uRise);
 #ifndef PHONE
     relief = (texture2D(uThatchN, uv).rg * 2.0 - 1.0) * 0.8 * detail;
@@ -175,12 +180,12 @@ void main() {
     bump = vec3((strand - 0.5) * 0.3 + (straw - 0.5) * 0.25 * close, 0.0, (strand - 0.5) * 0.3) * (1.0 - detail * 0.5);
     soft = 0.3;
   } else if (part == 6) {
-    vec3 stone = texture2D(uFlint, q / 2.0).rgb / vec3(0.2863, 0.2336, 0.1765);
-    c = vec3(0.565, 0.545, 0.495) * (0.94 + 0.12 * broad.r);
+    vec3 stone = texture2D(uFlint, q / ${metres('flint')}).rgb / vec3(${mean('flint').join(', ')});
+    c = vec3(0.475, 0.455, 0.405) * (0.94 + 0.12 * broad.r);
     c *= mix(vec3(1.0 + (grit.r - 0.5) * 0.25 * close), clamp(mix(vec3(lum(stone)), stone, 0.55), 0.25, 1.9), detail);
     c *= mix(vec3(1.0), vec3(0.80, 0.82, 0.72), (1.0 - smoothstep(0.02, 0.3, vLocal.y)) * 0.6);
 #ifndef PHONE
-    relief = (texture2D(uFlintN, q / 2.0).rg * 2.0 - 1.0) * 1.1 * detail;
+    relief = (texture2D(uFlintN, q / ${metres('flint')}).rg * 2.0 - 1.0) * 1.1 * detail;
 #endif
     bump = (fine - 0.5) * 0.1;
   } else if (part == 2) {
@@ -194,7 +199,7 @@ void main() {
     vec3 v = normalize(vWorld - cameraPosition);
     vec3 r = reflect(v, n);
     float ndv = max(dot(-v, n), 0.0);
-    float f = 0.10 + 0.82 * pow(1.0 - ndv, 4.0);
+    float f = 0.17 + 0.76 * pow(1.0 - ndv, 4.0);
     float id = fract(vPane.z + vSeed * 7.13);
     vec3 d = vec3(dot(v, T), dot(v, B), max(ndv, 0.2));
     vec3 inner = vec3(0.028, 0.032, 0.040);
@@ -216,13 +221,14 @@ void main() {
       room += vec3(0.55, 0.30, 0.10) * exp(-dot(lamp, lamp) * 5.0) * 0.5 * on;
       float shade = step(abs(lamp.x), 0.12 - lamp.y * 0.3) * step(abs(lamp.y), 0.11);
       room = mix(room, mix(vec3(0.25, 0.20, 0.14), vec3(0.95, 0.62, 0.27), on), shade);
+      room = mix(room, vec3(0.03, 0.025, 0.02), step(abs(lamp.x), 0.018) * step(lamp.y, -0.11) * step(0.0, back.y));
       float cw = vPane.x * (0.20 + 0.28 * fract(id * 9.1));
       float drape = smoothstep(vPane.x - cw - 0.015, vPane.x - cw + 0.015, abs(near.x) + 0.04 * sin(near.y * 2.1 + id * 30.0)) * step(fract(id * 2.9), 0.8);
-      vec3 cloth = mix(vec3(0.42, 0.39, 0.32), vec3(0.30, 0.33, 0.34), step(0.6, fract(id * 6.1))) * (0.72 + 0.28 * sin(near.x * 46.0));
+      vec3 cloth = mix(vec3(0.34, 0.31, 0.25), vec3(0.23, 0.26, 0.27), step(0.6, fract(id * 6.1))) * (0.72 + 0.28 * sin(near.x * 46.0));
       inner = mix(vec3(0.075, 0.065, 0.055), mix(room, cloth, drape), 0.25 + 0.75 * close);
     }
     float cloud = texture2D(uNoise, r.xz * 0.35 / (abs(r.y) + 0.35) + vSeed).r;
-    vec3 sky = mix(uFogCol, uSkyCol * 0.95, smoothstep(0.02, 0.6, r.y));
+    vec3 sky = mix(uFogCol, uSkyCol * vec3(0.8, 0.95, 1.1), smoothstep(0.02, 0.6, r.y));
     sky = mix(sky, vec3(0.85, 0.87, 0.90), smoothstep(0.52, 0.72, cloud) * 0.6);
     vec3 land = mix(vec3(0.085, 0.115, 0.055), vec3(0.30, 0.34, 0.30), smoothstep(-0.25, 0.0, r.y));
     vec3 seen = mix(land, sky, smoothstep(-0.02, 0.05, r.y));

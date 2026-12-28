@@ -131,6 +131,22 @@ export const plantOut = (land: Land, heightAt: HeightAt, ink: Ink, game: Pick<Ga
     }
   }
 
+  const wild = seeded(`${land.seed}/coast/dress`)
+  const reach = Math.max(...land.plots.map((plot) => Math.hypot(plot.x, plot.z))) + METRES * 1.7
+  for (let gx = -reach; gx < reach; gx += 6.4) for (let gz = -reach; gz < reach; gz += 6.4) {
+    const x = gx + (wild() - 0.5) * 6
+    const z = gz + (wild() - 0.5) * 6
+    const pick = wild()
+    const size = wild()
+    if (Math.hypot(x, z) > reach || land.plots.some((plot) => land.inside(plot, x, z) > -5)) continue
+    const height = heightAt(x, z)
+    if (height < 13 || Math.abs(heightAt(x + 3, z) - height) + Math.abs(heightAt(x, z + 3) - height) > 2.6) continue
+    const thick = fbm2(x * 0.03 + 71, z * 0.03 + 13, 2)
+    if (thick < 0.47 || !free(x, z, 2.2, 0)) continue
+    if (thick > 0.53 && pick < 0.42) stock.trees.push(plant(x, z, 0.42 + size * 0.5, pick))
+    else stock.shrubs.push(plant(x, z, 0.5 + size * 0.8, pick, 1, pick > 0.80 ? MAY : NONE))
+  }
+
   for (const vertexId of Object.keys(land.board.vertices)) {
     const roll = seeded(`${land.seed}/corner/${vertexId}/dress`)
     const { x, z } = vertexPoint(land.board, vertexId)

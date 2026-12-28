@@ -233,12 +233,19 @@ export const layStreet = (land: Land, heightAt: HeightAt, game: Pick<GameDisplay
     const reach = roll() < 0.5 ? -1.75 : 1.75
     const x = hinge.x + Math.cos(along) * reach
     const z = hinge.z - Math.sin(along) * reach
+    if (clearance(homes, x, z) <= 1) return
     street.beasts.push({ kind: 'cat', x, y: ground(hinge.x, hinge.z) + 1.44, z, yaw: hinge.yaw + (side * Math.PI) / 2 + (roll() - 0.5) * 0.8, size: 1, pose: 0, seed: roll(), tint: pick(roll, CATS) })
   }
 
   const attempt = (scene: Scene, roll: Roll, lane: Lane, forward: boolean, along: number, side: 1 | -1) => {
     for (const shift of [0, 1.6, -1.6, 3.2]) for (const hand of [side, -side as 1 | -1]) if (act(scene, roll, lane, forward, along + shift, hand)) return true
     return false
+  }
+
+  for (const vertexId of Object.keys(game.buildings)) {
+    const door = doorLane(land, game.roadOwners, vertexId)
+    const eye = lanePoint(board, door.edgeId, door.forward ? 22 / 72 : 1 - 22 / 72)
+    taken.push({ x: eye.x, z: eye.z, r: 3.6 })
   }
 
   for (const vertexId of Object.keys(game.buildings)) {
@@ -249,7 +256,7 @@ export const layStreet = (land: Land, heightAt: HeightAt, game: Pick<GameDisplay
     const scenes = shuffled(roll, DOORSTEP[size])
     const first: 1 | -1 = roll() < 0.5 ? 1 : -1
     const second = -first as 1 | -1
-    const slots: Array<[number, 1 | -1]> = size === 'town' ? [[16, first], [12, second], [8, first], [4.5, second], [20, second], [27, first]] : size === 'street' ? [[15.5, first], [9, second], [3.5, first], [24, second]] : [[15.5, first], [9, second], [3, first]]
+    const slots: Array<[number, 1 | -1]> = size === 'town' ? [[15, first], [11.5, second], [8, first], [4.5, second], [31, second]] : size === 'street' ? [[15, first], [9, second], [3.5, first], [31, second]] : [[15, first], [9, second], [3, first]]
     let next = 0
     for (const [along, side] of slots) {
       for (let tries = 0; tries < scenes.length; tries += 1) {

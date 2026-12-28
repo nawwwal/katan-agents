@@ -157,12 +157,12 @@ void main() {
   float worn = smoothstep(0.10, 0.36, ink.r + roughCut);
   c = mix(c, mix(turf, vec3(0.56, 0.52, 0.38), 0.5), worn * 0.8 * (1.0 - cliff));
   float crown = smoothstep(0.86, 0.96, ink.r + (fine.g - 0.5) * 0.16 + (grit.g - 0.5) * 0.14) * close;
-  vec3 way = mix(vec3(0.660, 0.630, 0.560), vec3(0.590, 0.555, 0.480), smoothstep(0.35, 0.7, far.r));
+  vec3 way = mix(vec3(0.770, 0.720, 0.625), vec3(0.690, 0.635, 0.535), smoothstep(0.35, 0.7, far.r));
   float near = 1.0 - smoothstep(5.0, 34.0, dist);
   float pebble = near > 0.0 ? texture2D(uNoise, q * 4.3).g : 0.5;
   float flint = near > 0.0 ? texture2D(uNoise, q * 0.93 + 0.37).b : 0.5;
   way *= mix(1.0, 0.86 + 0.28 * fine.g, close);
-  way *= mix(1.0, 0.72 + 0.56 * pebble, near * (1.0 - 0.7 * uReal)) * stuff(1, q * 0.55, 0.3);
+  way *= mix(1.0, 0.72 + 0.56 * pebble, near * (1.0 - 0.7 * uReal)) * mix(vec3(1.0), stuff(1, q * 0.55, 0.3), 0.42);
   way = mix(way, vec3(0.80, 0.78, 0.73), smoothstep(0.62, 0.72, pebble * 0.5 + flint * 0.5) * near * (0.8 - 0.4 * uReal));
   way = mix(way, way * vec3(0.74, 0.70, 0.62), smoothstep(0.60, 0.78, ink.r) * (1.0 - smoothstep(0.80, 0.92, ink.r)) * close * 0.35);
   way = mix(way, turf, crown * 0.85);
@@ -172,7 +172,8 @@ void main() {
   float creep = (mid.g - 0.5) * 0.16 + (fine.g - 0.5) * 0.30 * close + (grit.g - 0.5) * 0.16 * close;
   float cut = smoothstep(0.46, 0.60, ink.g + creep);
   float lip = smoothstep(0.08, 0.40, ink.g + creep * 0.5) * (1.0 - cut);
-  c = mix(c, mix(c * 0.62, vec3(0.34, 0.29, 0.19), 0.35), lip * 0.9);
+  float overgrown = 1.0 - 0.80 * smoothstep(0.15, 0.7, gloom(vWorld));
+  c = mix(c, mix(c * 0.62, vec3(0.34, 0.29, 0.19), 0.35), lip * 0.9 * overgrown);
   vec3 bed = mix(vec3(0.720, 0.715, 0.690), vec3(0.860, 0.858, 0.840), smoothstep(0.28, 0.66, mid.r * 0.6 + far.b * 0.4));
   float tuft = smoothstep(0.66, 0.76, fine.b * 0.6 + mid.b * 0.4) * close;
   bed *= mix(vec3(1.0), stuff(4, q * 1.4, 0.1), 0.42);
@@ -182,8 +183,8 @@ void main() {
   float litBank = (1.0 - cut) * smoothstep(0.30, 0.62, bank) ;
   bed = mix(bed, vec3(0.290, 0.350, 0.430), shadeCut * 0.80);
   bed = mix(bed, bed * vec3(0.86, 0.88, 0.82), smoothstep(0.42, 0.70, mid.g * 0.5 + far.r * 0.5) * 0.55);
-  c = mix(c, c * 0.60, litBank * 0.75);
-  c = mix(c, mix(bed, turf, tuft * 0.8), cut);
+  c = mix(c, c * 0.60, litBank * 0.75 * overgrown);
+  c = mix(c, mix(bed, turf, tuft * 0.8), cut * overgrown);
 
   float old = giantLine(q + (mid.rg - 0.5) * 0.5);
   c = mix(c, chalk * 1.02, old);

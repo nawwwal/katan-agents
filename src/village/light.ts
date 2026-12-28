@@ -61,12 +61,12 @@ export type Air = ReturnType<typeof createAir>
 export const createAir = () => ({
   uTime: { value: 0 },
   uSun: { value: new THREE.Vector3(-0.66, 0.68, 0.32).normalize() },
-  uSunCol: { value: new THREE.Color(1.62, 1.54, 1.38) },
+  uSunCol: { value: new THREE.Color(1.78, 1.65, 1.42) },
   uSkyCol: { value: new THREE.Color(0.40, 0.50, 0.66) },
   uBounceCol: { value: new THREE.Color(0.44, 0.44, 0.36) },
-  uFogCol: { value: new THREE.Color(0.60, 0.76, 0.92) },
+  uFogCol: { value: new THREE.Color(0.52, 0.72, 0.93) },
   uGlowCol: { value: new THREE.Color(0.74, 0.82, 0.92) },
-  uFog: { value: new THREE.Vector4(0.00120, 0.0030, 0.00022, 0) },
+  uFog: { value: new THREE.Vector4(0.00088, 0.0030, 0.00014, 0) },
   uNoise: { value: buildNoise() },
   uWind: { value: new THREE.Vector3(0.86, 0.5, 1) },
   uCloud: { value: 0.66 },
@@ -144,14 +144,14 @@ float castShadow(vec3 world, vec3 n) {
   vec2 edge = smoothstep(vec2(0.0), vec2(0.06), c.xy) * smoothstep(vec2(0.0), vec2(0.06), 1.0 - c.xy);
   float inside = edge.x * edge.y * step(c.z, 1.0);
   if (inside <= 0.0) return 1.0;
-  float a = ign(gl_FragCoord.xy) * 6.2831853;
-  mat2 spin = mat2(cos(a), sin(a), -sin(a), cos(a));
+  vec2 cell = c.xy / uShadowTexel;
+  vec2 base = floor(cell - 0.5) + 0.5;
+  vec2 f = cell - base;
   float lit = 0.0;
-  float r = uShadowTexel * 1.7;
-  lit += step(c.z - 0.0009, unpackRGBAToDepth(texture2D(uShadowMap, c.xy + spin * vec2(0.35, 0.0) * r)));
-  lit += step(c.z - 0.0009, unpackRGBAToDepth(texture2D(uShadowMap, c.xy + spin * vec2(-0.55, 0.45) * r)));
-  lit += step(c.z - 0.0009, unpackRGBAToDepth(texture2D(uShadowMap, c.xy + spin * vec2(0.1, -0.9) * r)));
-  lit += step(c.z - 0.0009, unpackRGBAToDepth(texture2D(uShadowMap, c.xy + spin * vec2(0.8, 0.75) * r)));
+  for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) {
+    vec2 w = vec2(x < 0 ? 1.0 - f.x : x > 0 ? f.x : 1.0, y < 0 ? 1.0 - f.y : y > 0 ? f.y : 1.0);
+    lit += w.x * w.y * step(c.z - 0.0009, unpackRGBAToDepth(texture2D(uShadowMap, (base + vec2(x, y)) * uShadowTexel)));
+  }
   return mix(1.0, lit * 0.25, inside * uShadowFade);
 }
 
