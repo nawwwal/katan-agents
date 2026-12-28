@@ -1,6 +1,5 @@
 import * as THREE from 'three'
-import type { GameDisplayState, PlayerColor } from '../game/types'
-import { edgePoints, lanePoint, seeded, vertexPoint, type Land } from './land'
+import type { PlayerColor } from '../game/types'
 import { paint, type Air } from './light'
 import { barn, church, hall, longCottage, smallCottage } from './masonry'
 
@@ -44,72 +43,6 @@ export const TRIM: Record<PlayerColor, [number, number, number]> = {
 
 export type HeightAt = (x: number, z: number) => number
 
-const facing = (dx: number, dz: number) => Math.atan2(dx, dz)
-
-export const settle = (land: Land, heightAt: HeightAt, game: Pick<GameDisplayState, 'buildings' | 'players'>): Home[] => {
-  const homes: Home[] = []
-  for (const [vertexId, building] of Object.entries(game.buildings)) {
-    const color = game.players.find((player) => player.id === building.playerId)?.color ?? 'ivory'
-    const pivot = vertexPoint(land.board, vertexId)
-    const random = seeded(`homes-${vertexId}`)
-    const city = building.type === 'city'
-    const put = (kind: HomeKind, x: number, z: number, yaw: number) => {
-      const print = FOOTPRINT[kind]
-      const corners = [-1, 1].flatMap((sx) => [-1, 1].map((sz) => {
-        const lx = (sx * print.length) / 2
-        const lz = (sz * print.width) / 2
-        return heightAt(x + lx * Math.cos(yaw) + lz * Math.sin(yaw), z - lx * Math.sin(yaw) + lz * Math.cos(yaw))
-      }))
-      const low = Math.min(...corners)
-      const high = Math.max(...corners)
-      if (low < 11 || high - low > 3.6) return false
-      if (homes.some((home) => Math.hypot(home.x - x, home.z - z) < (FOOTPRINT[home.kind].length + print.length) * 0.44)) return false
-      homes.push({ kind, vertexId, playerId: building.playerId, color, x, z, y: Math.max(low + 0.25, high - 1.3), yaw, scale: 0.96 + random() * 0.12, seed: random(), pivot })
-      return true
-    }
-    const lanes = land.board.vertices[vertexId].edges.map((edgeId) => {
-      const { a, x, z, length } = edgePoints(land.board, edgeId)
-      const forward = Math.hypot(a.x - pivot.x, a.z - pivot.z) < 1
-      const dx = ((x - pivot.x) * 2) / length
-      const dz = ((z - pivot.z) * 2) / length
-      return { edgeId, forward, angle: Math.atan2(dz, dx) }
-    })
-    const limit = city ? 8 : 5
-    let count = 0
-    const order = lanes.flatMap((lane) => [-1, 1].map((side) => ({ lane, side }))).sort(() => random() - 0.5)
-    const line = (along: number, setback: number, kinds: HomeKind[]) => {
-      for (const { lane, side } of order) {
-        if (count >= limit) return
-        const reach = along + (random() - 0.5) * 2.6
-        const t = reach / 72
-        const spot = lanePoint(land.board, lane.edgeId, lane.forward ? t : 1 - t)
-        const nx = -Math.sin(lane.angle) * side
-        const nz = Math.cos(lane.angle) * side
-        const kind = kinds[Math.floor(random() * kinds.length)]
-        const back = setback + FOOTPRINT[kind].width / 2 + random() * 1.1
-        const x = spot.x + nx * back
-        const z = spot.z + nz * back
-        if (put(kind, x, z, facing(-nx, -nz) + (random() - 0.5) * 0.22)) count += 1
-      }
-    }
-    if (city) {
-      const angles = lanes.map((lane) => lane.angle).sort((left, right) => left - right)
-      const gaps = angles.map((angle, index) => {
-        const next = index + 1 < angles.length ? angles[index + 1] : angles[0] + Math.PI * 2
-        return angle + (next - angle) / 2
-      }).sort((left, right) => Math.sin(left) - Math.sin(right))
-      for (const angle of gaps) if (put('hall', pivot.x + Math.cos(angle) * 14.5, pivot.z + Math.sin(angle) * 14.5, facing(-Math.cos(angle), -Math.sin(angle)))) break
-      for (const angle of [...gaps].reverse()) if (put('church', pivot.x + Math.cos(angle) * 8, pivot.z + Math.sin(angle) * 8, facing(-Math.cos(angle), -Math.sin(angle)))) break
-      line(16, 4.6, ['long', 'small'])
-      line(29, 4.8, ['small', 'long', 'barn'])
-    } else {
-      line(12.5, 4.0, ['long', 'long', 'small'])
-      line(24, 4.4, ['barn', 'small', 'long'])
-    }
-  }
-  return homes
-}
-
 const HOME_VERTEX = `
 attribute float aPart;
 attribute vec2 aCoord;
@@ -129,8 +62,8 @@ varying vec3 vTrim;
 varying float vRaise;
 void main() {
   float c = cos(aSpot.w), s = sin(aSpot.w);
-  float size = aHome.z * (1.0 + uRise * 1.0);
-  vec2 base = aHome.xy + (aSpot.xz - aHome.xy) * (1.0 + uRise * 0.42);
+  float size = aHome.z * (1.0 + uRise * 0.72);
+  vec2 base = aHome.xy + (aSpot.xz - aHome.xy) * (1.0 + uRise * 0.34);
   float grown = aBorn < 0.0 ? 1.0 : clamp((uTime - aBorn) / 2.6, 0.0, 1.0);
   grown = 1.0 - pow(1.0 - grown, 3.0);
   vec3 p = position;
@@ -197,7 +130,10 @@ void main() {
     vec3 v = normalize(vWorld - cameraPosition);
     vec3 r = reflect(v, n);
     float f = 0.16 + 0.84 * pow(1.0 - max(dot(-v, n), 0.0), 4.0);
-    c = mix(vec3(0.045, 0.062, 0.075), vec3(0.16, 0.13, 0.10), smoothstep(1.4, 0.2, vCoord.y) * 0.5);
+    float room = texture2D(uNoise, vec2(vCoord.x * 0.13 + vSeed * 3.0, vSeed)).r;
+    c = mix(vec3(0.050, 0.060, 0.068), vec3(0.24, 0.185, 0.125), smoothstep(0.35, 0.75, room) * 0.7);
+    float drape = smoothstep(0.60, 0.66, texture2D(uNoise, vec2(vCoord.x * 0.21 + vSeed * 7.0, 0.4 + vSeed)).g);
+    c = mix(c, vec3(0.50, 0.49, 0.46) * (0.8 + 0.2 * sin(vCoord.x * 34.0)), drape * 0.8);
     glow = mix(uFogCol, uSkyCol * 0.75, smoothstep(0.0, 0.5, abs(r.y))) * f * (0.75 + 0.3 * broad.r);
     ao = 1.0;
   } else if (part == 4) {
@@ -208,6 +144,9 @@ void main() {
     c = vec3(0.600, 0.585, 0.545) * (0.92 + 0.16 * broad.r);
   } else if (part == 7) {
     c = vec3(0.045, 0.050, 0.055);
+  } else if (part == 8) {
+    vec3 door = vSeed < 0.33 ? vec3(0.165, 0.240, 0.215) : vSeed < 0.66 ? vec3(0.085, 0.150, 0.215) : vec3(0.330, 0.345, 0.270);
+    c = door * (0.92 + 0.12 * fine.g);
   } else if (part == 9) {
     float seam = abs(fract(vCoord.x * 1.9) - 0.5);
     float rib = smoothstep(0.42, 0.47, seam);

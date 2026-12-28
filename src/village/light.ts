@@ -64,12 +64,12 @@ export const createAir = () => ({
   uSunCol: { value: new THREE.Color(1.62, 1.54, 1.38) },
   uSkyCol: { value: new THREE.Color(0.33, 0.43, 0.60) },
   uBounceCol: { value: new THREE.Color(0.34, 0.36, 0.28) },
-  uFogCol: { value: new THREE.Color(0.50, 0.70, 0.90) },
+  uFogCol: { value: new THREE.Color(0.60, 0.76, 0.92) },
   uGlowCol: { value: new THREE.Color(0.74, 0.82, 0.92) },
-  uFog: { value: new THREE.Vector4(0.00030, 0.010, 0.000035, 0) },
+  uFog: { value: new THREE.Vector4(0.00046, 0.007, 0.00005, 0) },
   uNoise: { value: buildNoise() },
   uWind: { value: new THREE.Vector3(0.86, 0.5, 1) },
-  uCloud: { value: 0.5 },
+  uCloud: { value: 0.66 },
   uRise: { value: 0 },
   uClay: { value: 0 },
   uExposure: { value: 1 },
@@ -79,8 +79,9 @@ export const createAir = () => ({
   uShadowTexel: { value: 1 / 2048 },
   uShadowFade: { value: 1 },
   uFocus: { value: new THREE.Vector3() },
-  uGlobe: { value: 1 / 14000 },
+  uGlobe: { value: 1 / 30000 },
   uDip: { value: 0 },
+  uClouds: { value: null as THREE.Texture | null },
 })
 
 export const AIR_VERTEX = `
@@ -163,9 +164,9 @@ float poolLight(vec3 world) {
 }
 
 float cloudShade(vec3 world) {
-  vec2 q = (world.xz - uSun.xz / uSun.y * (420.0 - world.y)) * 0.00105 - uWind.xy * uTime * 0.0042;
+  vec2 q = (world.xz - uSun.xz / uSun.y * (420.0 - world.y)) * 0.00088 - uWind.xy * uTime * 0.0042;
   float c = texture2D(uNoise, q).r * 0.72 + texture2D(uNoise, q * 2.7 + 0.31).b * 0.28;
-  float shade = smoothstep(0.44, 0.63, c);
+  float shade = smoothstep(0.45, 0.62, c);
   return 1.0 - shade * uCloud;
 }
 

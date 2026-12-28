@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { EARTH } from './earth'
 import { INK_SPAN } from './ink'
 import { fbm2, smooth, type Land } from './land'
 import { paint, type Air } from './light'
@@ -73,20 +74,14 @@ void main() {
   vec3 n = normalize(vNormalW);
   float steep = 1.0 - n.y;
 
-  vec3 turf = mix(vec3(0.130, 0.250, 0.044), vec3(0.205, 0.315, 0.056), smoothstep(0.25, 0.75, far.r));
-  turf = mix(turf, vec3(0.265, 0.335, 0.085), smoothstep(0.5, 0.9, far.b) * 0.5);
-  turf *= mix(1.0, 0.86 + 0.28 * fine.g, close * 0.8);
-
-  float rows = (q.x * 0.94 + q.y * 0.34);
-  float drill = sin(rows * 1.65);
-  float tram = smoothstep(0.955, 0.99, sin(rows * 0.275));
+  vec3 turf = turfColour(q, far);
+  turf *= mix(1.0, 0.88 + 0.24 * fine.g, close * 0.7);
+  float drill = sin((q.x * 0.94 + q.y * 0.34) * 1.65);
   float wave = texture2D(uNoise, q * 0.009 - uWind.xy * uTime * 0.07).r;
-  vec3 corn = mix(vec3(0.680, 0.440, 0.100), vec3(0.790, 0.560, 0.150), smoothstep(0.30, 0.74, wave));
-  corn *= 1.0 + drill * 0.045 * (1.0 - smoothstep(120.0, 700.0, dist));
-  corn = mix(corn, vec3(0.560, 0.370, 0.100), tram * 0.45);
-  corn = mix(corn, corn * (0.82 + 0.36 * fine.g), close * 0.6);
+  vec3 corn = cornColour(q, wave);
+  corn *= 1.0 + drill * 0.05 * (1.0 - smoothstep(160.0, 900.0, dist));
 
-  vec3 floorWood = mix(vec3(0.070, 0.150, 0.035), vec3(0.105, 0.195, 0.045), smoothstep(0.4, 0.7, far.r));
+  vec3 floorWood = woodColour(far);
   floorWood *= mix(1.0, 0.8 + 0.4 * fine.g, close);
 
   vec3 pit = mix(vec3(0.440, 0.120, 0.070), vec3(0.540, 0.175, 0.100), smoothstep(0.3, 0.75, far.r));
@@ -97,8 +92,7 @@ void main() {
   vec3 crag = mix(vec3(0.235, 0.235, 0.250), vec3(0.370, 0.360, 0.355), smoothstep(0.28, 0.72, beds));
   crag = mix(crag, turf * 0.92, smoothstep(0.80, 0.92, n.y + (mid.r - 0.5) * 0.08) * smoothstep(74.0, 44.0, vWorld.y) * 0.9);
   
-  vec3 shingle = mix(vec3(0.330, 0.330, 0.130), vec3(0.430, 0.395, 0.190), smoothstep(0.3, 0.7, far.r));
-  shingle = mix(shingle, vec3(0.330, 0.170, 0.330), smoothstep(0.54, 0.68, mid.b * 0.5 + far.b * 0.5) * 0.6);
+  vec3 shingle = heathColour(far, mid);
 
   vec3 c = mix(turf, floorWood, wood);
   c = mix(c, pit, clay);
@@ -129,10 +123,13 @@ void main() {
   c = mix(c, way, track);
   c = mix(c, turf * 1.12, smoothstep(0.12, 0.34, ink.b) * 0.8 * (1.0 - track));
 
-  float cut = smoothstep(0.42, 0.54, ink.g + roughCut * 0.5);
-  float lip = smoothstep(0.10, 0.42, ink.g) * (1.0 - cut);
-  c = mix(c, c * 0.72, lip * 0.8);
-  c = mix(c, vec3(0.90, 0.90, 0.885), cut);
+  float creep = (mid.g - 0.5) * 0.16 + (fine.g - 0.5) * 0.30 * close + (grit.g - 0.5) * 0.16 * close;
+  float cut = smoothstep(0.46, 0.60, ink.g + creep);
+  float lip = smoothstep(0.08, 0.40, ink.g + creep * 0.5) * (1.0 - cut);
+  c = mix(c, mix(c * 0.62, vec3(0.34, 0.29, 0.19), 0.35), lip * 0.9);
+  vec3 bed = mix(vec3(0.720, 0.715, 0.690), vec3(0.860, 0.858, 0.840), smoothstep(0.28, 0.66, mid.r * 0.6 + far.b * 0.4));
+  float tuft = smoothstep(0.66, 0.76, fine.b * 0.6 + mid.b * 0.4) * close;
+  c = mix(c, mix(bed, turf, tuft * 0.8), cut);
 
   float old = giantLine(q + (mid.rg - 0.5) * 0.5);
   c = mix(c, chalk * 1.02, old);
@@ -141,6 +138,10 @@ void main() {
   ao *= 1.0 - smoothstep(0.08, 0.5, ink.b) * 0.12;
   vec3 bump = vec3((mid.r - 0.5) * 0.05 + (fine.r - 0.5) * 0.3 * close, 0.0, (mid.b - 0.5) * 0.05 + (fine.b - 0.5) * 0.3 * close);
   bump += vec3(far.r - 0.5, 0.0, far.b - 0.5) * 0.7 * max(rock * 0.9, cliff);
+  vec2 texel = vec2(1.6 / 2048.0, 0.0);
+  float slopeX = texture2D(uInk, q / 800.0 + 0.5 + texel.xy).g - texture2D(uInk, q / 800.0 + 0.5 - texel.xy).g;
+  float slopeZ = texture2D(uInk, q / 800.0 + 0.5 + texel.yx).g - texture2D(uInk, q / 800.0 + 0.5 - texel.yx).g;
+  bump += vec3(slopeX, 0.0, slopeZ) * 0.55;
   n = normalize(n + bump);
   gl_FragColor = finish(light(c, n, ao, 0.18, 0.0));
 }`
@@ -155,8 +156,13 @@ export const createGround = (land: Land, air: Air, ink: THREE.Texture, giant: Gi
   const indices: number[] = []
   const slots = new Int32Array(count * count).fill(-1)
   const heights = new Float32Array(count * count)
+  const field = new Uint16Array(count * count * 4)
+  const pack = THREE.DataUtils.toHalfFloat
   const at = (i: number) => -half + i * step
-  for (let j = 0; j < count; j += 1) for (let i = 0; i < count; i += 1) heights[j * count + i] = land.height(at(i), at(j))
+  for (let j = 0; j < count; j += 1) for (let i = 0; i < count; i += 1) {
+    heights[j * count + i] = land.height(at(i), at(j))
+    field[(j * count + i) * 4] = pack(heights[j * count + i])
+  }
 
   for (let j = 0; j < count; j += 1) for (let i = 0; i < count; i += 1) {
     const x = at(i)
@@ -179,6 +185,12 @@ export const createGround = (land: Land, air: Air, ink: THREE.Texture, giant: Gi
     const settledGround = smooth(4.5, 9.5, depth + wobble * (plot.terrain === 'grain' ? 0.18 : 0.8))
     const k = settledGround
     const terrain = plot.terrain
+    const flat = smooth(0.80, 0.93, ny / length)
+    const cell = (j * count + i) * 4
+    const hush = smooth(-10, -4, depth) * flat
+    field[cell + 1] = pack(terrain === 'grain' ? smooth(5, 7, depth) : 0)
+    field[cell + 2] = pack(terrain === 'lumber' ? k : 0)
+    field[cell + 3] = pack(hush * (terrain === 'wool' || terrain === 'desert' ? 1 : terrain === 'ore' ? flat : 1 - k))
     kinds.push(terrain === 'grain' ? k : 0, terrain === 'lumber' ? k : 0, terrain === 'brick' ? k : 0, terrain === 'ore' ? k : 0)
     more.push(terrain === 'desert' ? k : 0, 1 - smooth(5, 12, depth + wobble * 0.4), smooth(-4, -9, depth))
   }
@@ -197,11 +209,16 @@ export const createGround = (land: Land, air: Air, ink: THREE.Texture, giant: Gi
   geometry.setAttribute('aKind', new THREE.Float32BufferAttribute(kinds, 4))
   geometry.setAttribute('aMore', new THREE.Float32BufferAttribute(more, 3))
   geometry.setIndex(indices)
-  const { surface, depth } = paint({ air, vertex: GROUND_VERTEX, fragment: GROUND_FRAGMENT, uniforms: { uInk: { value: ink }, ...giant } })
+  const { surface, depth } = paint({ air, vertex: GROUND_VERTEX, fragment: `${EARTH}\n${GROUND_FRAGMENT}`, uniforms: { uInk: { value: ink }, ...giant } })
   const mesh = new THREE.Mesh(geometry, surface)
   mesh.customDepthMaterial = depth
   mesh.castShadow = true
   mesh.matrixAutoUpdate = false
+  const texture = new THREE.DataTexture(field, count, count, THREE.RGBAFormat, THREE.HalfFloatType)
+  texture.magFilter = texture.minFilter = THREE.LinearFilter
+  texture.needsUpdate = true
+  mesh.userData.field = texture
+  mesh.userData.half = half
   mesh.userData.heightAt = (x: number, z: number) => {
     const fx = Math.min(count - 1.001, Math.max(0, (x + half) / step))
     const fz = Math.min(count - 1.001, Math.max(0, (z + half) / step))

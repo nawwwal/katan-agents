@@ -1,0 +1,169 @@
+import * as THREE from 'three'
+import { EARTH } from './earth'
+import { INK_SPAN } from './ink'
+import { seeded } from './land'
+import { paint, type Air } from './light'
+
+const MEADOW_VERTEX = `
+attribute vec4 aSeat;
+attribute vec3 aBlade;
+uniform sampler2D uField;
+uniform sampler2D uInk;
+uniform vec4 uPatch;
+uniform vec3 uSpread;
+varying vec3 vTone;
+varying float vUp;
+varying float vHead;
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+void main() {
+  float cell = uSpread.x;
+  vec2 grid = aSeat.xy + floor(uPatch.xy / cell);
+  float r0 = hash(grid);
+  float r1 = hash(grid + 17.3);
+  float r2 = hash(grid + 51.9);
+  vec2 q = (grid + vec2(r0, r1)) * cell;
+  vec4 field = texture2D(uField, (q + uPatch.w) / (uPatch.w * 2.0));
+  vec3 ink = texture2D(uInk, q / ${INK_SPAN.toFixed(1)} + 0.5).rgb;
+  vec3 far = texture2D(uNoise, q * 0.0041).rgb;
+  vec3 mid = texture2D(uNoise, q * 0.027).rgb;
+  float grain = step(0.5, field.g);
+  float wood = step(0.5, field.b);
+  float turf = field.a;
+  float ring = 1.0 - smoothstep(0.72, 1.0, length(q - uPatch.xy) / (uSpread.y * cell));
+  float bare = max(smoothstep(0.12, 0.30, ink.r), smoothstep(0.10, 0.26, ink.g));
+  float verge = smoothstep(0.02, 0.12, ink.r) * (1.0 - bare);
+  float tall = mix(0.10 + 0.26 * r2 * smoothstep(0.3, 0.7, mid.g) + verge * 0.24, 0.82 + 0.22 * r2, grain);
+  tall = mix(tall, 0.22 + 0.4 * r2, wood * step(0.55, mid.r));
+  tall *= uSpread.z;
+  float keep = ring * (1.0 - bare) * step(9.0, field.r) * max(grain, max(turf, wood * 0.7));
+  keep *= mix(1.0 - smoothstep(0.25, 0.5, ink.b) * 0.55, 1.0, grain);
+  float grown = tall * keep;
+  float turn = r0 * 6.2831853;
+  float c = cos(turn), s = sin(turn);
+  vec3 p = position;
+  float up = p.y;
+  float girth = mix(1.0, 0.72, grain) * mix(1.0, uSpread.z * 1.6, step(1.1, uSpread.z));
+  float headed = aBlade.x;
+  float flower = step(0.945, r1) * (1.0 - grain) * (1.0 - wood);
+  float scale = headed > 0.5 ? max(flower * 0.05, grain * 0.055) : 1.0;
+  vec3 local;
+  if (headed > 0.5) {
+    local = vec3(aSeat.z * 0.12 + p.x * scale * girth, 0.0, p.z * scale * girth);
+    local.y = grown * 1.02 + p.y * scale * (grain > 0.5 ? 3.4 : 1.0);
+    if (flower < 0.5 && grain < 0.5) local.y = -2.0;
+  } else {
+    local = vec3(p.x * girth, up * grown, p.z * girth);
+    local.xz += aBlade.yz * up * up * grown * 0.55;
+  }
+  local.xz = vec2(local.x * c + local.z * s, -local.x * s + local.z * c);
+  vec3 world = vec3(q.x, field.r - 0.03, q.y) + local;
+  vec3 g = gust(vec3(q.x, 0.0, q.y));
+  float bendy = clamp(local.y, 0.0, 1.6);
+  world.xz += g.xz * bendy * bendy * 0.34;
+  world.y -= dot(g.xz, g.xz) * bendy * 0.08;
+  if (grown < 0.02) world.y -= 6.0;
+  vWorld = world;
+  vNormalW = normalize(vec3(texture2D(uField, (q + vec2(-2.6, 0.0) + uPatch.w) / (uPatch.w * 2.0)).r - texture2D(uField, (q + vec2(2.6, 0.0) + uPatch.w) / (uPatch.w * 2.0)).r, 5.2, texture2D(uField, (q + vec2(0.0, -2.6) + uPatch.w) / (uPatch.w * 2.0)).r - texture2D(uField, (q + vec2(0.0, 2.6) + uPatch.w) / (uPatch.w * 2.0)).r));
+  float wave = texture2D(uNoise, q * 0.009 - uWind.xy * uTime * 0.07).r;
+  vec3 tone = mix(turfColour(q, far), woodColour(far) * 1.25, wood);
+  tone = mix(tone, cornColour(q, wave), grain);
+  float tip = headed > 0.5 ? 1.0 : up;
+  tone *= mix(0.66, 1.0 + 0.34 * r2, tip);
+  if (headed > 0.5 && grain > 0.5) tone *= vec3(1.12, 1.06, 0.92);
+  if (headed > 0.5 && flower > 0.5) tone = r2 < 0.62 ? vec3(0.86, 0.86, 0.80) : r2 < 0.86 ? vec3(0.86, 0.66, 0.06) : vec3(0.52, 0.30, 0.66);
+  vTone = tone;
+  vUp = tip;
+  vHead = headed;
+  gl_Position = projectionMatrix * viewMatrix * vec4(world, 1.0);
+}`
+
+const MEADOW_FRAGMENT = `
+varying vec3 vTone;
+varying float vUp;
+varying float vHead;
+void main() {
+  vec3 lit = light(vTone, normalize(vNormalW), mix(0.62, 1.0, vUp), 0.3, 0.55 * vUp);
+  gl_FragColor = finish(lit);
+}`
+
+const clump = (blades: number, name: string) => {
+  const random = seeded(name)
+  const positions: number[] = []
+  const info: number[] = []
+  const indices: number[] = []
+  for (let blade = 0; blade < blades; blade += 1) {
+    const angle = (blade / blades) * Math.PI * 2 + random()
+    const x = Math.cos(angle) * (0.05 + random() * 0.14)
+    const z = Math.sin(angle) * (0.05 + random() * 0.14)
+    const side = angle + Math.PI / 2 + (random() - 0.5)
+    const lean = [Math.cos(angle) * (0.4 + random() * 0.7), Math.sin(angle) * (0.4 + random() * 0.7)]
+    const tall = 0.7 + random() * 0.3
+    const start = positions.length / 3
+    for (const [y, w] of [[0, 0.026], [0.55, 0.021]]) for (const edge of [-1, 1]) {
+      positions.push(x + Math.cos(side) * w * edge, y * tall, z + Math.sin(side) * w * edge)
+      info.push(0, lean[0], lean[1])
+    }
+    positions.push(x, tall, z)
+    info.push(0, lean[0], lean[1])
+    indices.push(start, start + 1, start + 2, start + 1, start + 3, start + 2, start + 2, start + 3, start + 4)
+  }
+  const start = positions.length / 3
+  for (const [x, y, z] of [[0, 1, 0], [0, -1, 0], [1, 0, 0], [0, 0, 1], [-1, 0, 0], [0, 0, -1]]) { positions.push(x, y * 0.6, z); info.push(1, 0, 0) }
+  for (let index = 0; index < 4; index += 1) {
+    const a = start + 2 + index
+    const b = start + 2 + ((index + 1) % 4)
+    indices.push(start, b, a, start + 1, a, b)
+  }
+  return { positions, info, indices }
+}
+
+export type Meadow = ReturnType<typeof createMeadow>
+
+export const createMeadow = (air: Air, ink: THREE.Texture, density: number) => {
+  const group = new THREE.Group()
+  const field = { value: null as THREE.Texture | null }
+  const layers = [
+    { cell: 0.34, count: Math.round(176 * density), scale: 1, until: 58, blades: 6 },
+    { cell: 1.7, count: Math.round(128 * density), scale: 1.25, until: 230, blades: 5 },
+  ].map((spec, slot) => {
+    const { positions, info, indices } = clump(spec.blades, `clump-${slot}`)
+    const geometry = new THREE.InstancedBufferGeometry()
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
+    geometry.setAttribute('normal', new THREE.Float32BufferAttribute(positions.map((_, index) => (index % 3 === 1 ? 1 : 0)), 3))
+    geometry.setAttribute('aBlade', new THREE.Float32BufferAttribute(info, 3))
+    geometry.setIndex(indices)
+    const seats: number[] = []
+    const half = spec.count / 2
+    const random = seeded(`seat-${slot}`)
+    for (let j = 0; j < spec.count; j += 1) for (let i = 0; i < spec.count; i += 1) {
+      const x = i - half
+      const z = j - half
+      if (Math.hypot(x, z) > half) continue
+      seats.push(x, z, random() - 0.5, random())
+    }
+    geometry.setAttribute('aSeat', new THREE.InstancedBufferAttribute(new Float32Array(seats), 4))
+    geometry.instanceCount = seats.length / 4
+    const patch = { value: new THREE.Vector4(0, 0, 0, 1) }
+    const { surface, depth } = paint({ air, vertex: `${EARTH}\n${MEADOW_VERTEX}`, fragment: MEADOW_FRAGMENT, side: THREE.DoubleSide, uniforms: { uField: field, uInk: { value: ink }, uPatch: patch, uSpread: { value: new THREE.Vector3(spec.cell, half, spec.scale) } } })
+    depth.dispose()
+    const mesh = new THREE.Mesh(geometry, surface)
+    mesh.frustumCulled = false
+    mesh.visible = false
+    group.add(mesh)
+    return { spec, mesh, patch, half: half * spec.cell }
+  })
+  return {
+    group,
+    lay: (texture: THREE.Texture, half: number) => { field.value = texture; for (const layer of layers) layer.patch.value.w = half },
+    follow: (eye: THREE.Vector3, yaw: number, d: number) => {
+      for (const layer of layers) {
+        layer.mesh.visible = d < layer.spec.until && field.value !== null
+        if (!layer.mesh.visible) continue
+        const ahead = layer.half * 0.62
+        layer.patch.value.x = eye.x - Math.sin(yaw) * ahead
+        layer.patch.value.y = eye.z - Math.cos(yaw) * ahead
+      }
+    },
+    dispose: () => { for (const layer of layers) { layer.mesh.geometry.dispose(); (layer.mesh.material as THREE.Material).dispose() } },
+  }
+}

@@ -109,8 +109,9 @@ const wallRun = (b: Builder, spec: Cottage, width: number, top: (u: number) => n
   const columns = [...cuts].sort((left, right) => left - right).filter((value, index, all) => index === 0 || value - all[index - 1] > 0.02)
   const rows = [-plinth, 0, 0.45, 0.95, 1.45, 1.95]
   const belly = (u: number, y: number): Vec => {
-    const bulge = (noise2(u * 0.5 + spec.seed, y * 0.6 + spec.seed) - 0.5) * 0.05
-    const flare = 0.05 * (1 - smooth(-0.1, 0.8, y))
+    const hold = smooth(0, 0.7, u) * smooth(0, 0.7, width - u)
+    const bulge = (noise2(u * 0.5 + spec.seed, y * 0.6 + spec.seed) - 0.5) * 0.05 * hold
+    const flare = 0.05 * (1 - smooth(-0.1, 0.8, y)) * hold
     return [u, y, bulge + flare]
   }
   const shadeAt = (y: number, ceiling: number) => (0.58 + 0.42 * smooth(0, 0.9, y)) * (0.52 + 0.48 * smooth(0, 0.8, ceiling - y))
@@ -150,15 +151,17 @@ const wallRun = (b: Builder, spec: Cottage, width: number, top: (u: number) => n
     b.quad([r, opening.base, inset], [r, opening.base, out], [r, opening.top, out], [r, opening.top, inset], part, [0, 0, 0.3, 1], [0.45, 0.8, 0.8, 0.45])
     b.quad([l, opening.top, inset], [r, opening.top, inset], [r, opening.top, out], [l, opening.top, out], part, [0, 0, 1, 0.3], [0.35, 0.35, 0.6, 0.6])
     if (opening.kind === 'window') {
-      b.box(opening.at, opening.base - 0.03, -0.02, opening.width + 0.22, 0.08, 0.36, 'timber')
+      b.box(opening.at, opening.base - 0.03, -0.02, opening.width + 0.16, 0.07, 0.3, 'plain')
       b.quad([l, opening.base, inset], [r, opening.base, inset], [r, opening.top, inset], [l, opening.top, inset], 'glass', [l, opening.base, r, opening.top])
       const height = opening.top - opening.base
       for (const bar of opening.width > 1.6 ? [0, 0.33, 0.67, 1] : [0, 1]) b.box(l + opening.width * bar, opening.base + height / 2, inset + 0.03, bar === 0 || bar === 1 ? 0.1 : 0.06, height, 0.07, 'painted')
       for (const bar of [0.02, 0.98]) b.box(opening.at, opening.base + height * bar, inset + 0.035, opening.width, 0.09, 0.06, 'painted')
     } else {
-      b.box(opening.at, opening.base + (opening.top - opening.base) / 2, inset + 0.05, opening.width, opening.top - opening.base, 0.08, 'painted')
+      b.box(opening.at, opening.base + (opening.top - opening.base) / 2, inset + 0.05, opening.width, opening.top - opening.base, 0.08, 'cloth')
+      b.box(opening.at, opening.base + 1.62, inset + 0.1, opening.width * 0.5, 0.5, 0.03, 'glass')
       b.box(opening.at, -0.02, 0.32, opening.width + 0.5, 0.18, 0.7, 'flint')
-      b.box(opening.at, opening.top + 0.05, 0.04, opening.width + 0.36, 0.16, 0.2, 'timber')
+      b.box(opening.at, opening.top + 0.07, 0.03, opening.width + 0.34, 0.15, 0.14, 'plain')
+      for (const side of [-1, 1]) b.box(opening.at + side * (opening.width / 2 + 0.085), opening.top / 2, 0.03, 0.17, opening.top, 0.12, 'plain')
       b.box(opening.at + opening.width * 0.34, 1.02, inset + 0.12, 0.05, 0.16, 0.05, 'iron')
     }
   }
@@ -414,7 +417,7 @@ export const church = () => {
     b.quad([-2.05, 18.35, -2.05], [2.05, 18.35, -2.05], [2.05, 18.35, 2.05], [-2.05, 18.35, 2.05], 'plain')
     b.pop()
   }
-  b.box(0, 1.15, 1.86, 1.3, 2.3, 0.12, 'painted')
+  b.box(0, 1.15, 1.86, 1.3, 2.3, 0.12, 'cloth')
   b.box(0, 26, 0, 0.09, 1.3, 0.09, 'iron')
   return b.build()
 }

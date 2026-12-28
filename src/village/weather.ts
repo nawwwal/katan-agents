@@ -4,35 +4,27 @@ import { paint, type Air } from './light'
 
 const SKY_FRAGMENT = `
 varying vec3 vRay;
-float puff(vec2 p) {
-  float a = texture2D(uNoise, p).r;
-  float b = texture2D(uNoise, p * 2.9 + 0.17).b;
-  float c = texture2D(uNoise, p * 7.7 + 0.53).g;
-  return a * 0.62 + b * 0.27 + c * 0.11;
-}
+uniform sampler2D uClouds;
+uniform float uCloudy;
 void main() {
   vec3 rd = normalize(vRay);
   float h = rd.y + uDip;
+  float turn = atan(rd.x, -rd.z);
   vec3 low = airGlow(rd);
-  vec3 c = mix(vec3(0.355, 0.640, 0.960), vec3(0.120, 0.340, 0.800), smoothstep(0.06, 0.75, h));
-  c = mix(low, c, smoothstep(0.0, 0.12, h));
+  vec3 c = mix(vec3(0.400, 0.665, 0.960), vec3(0.120, 0.330, 0.780), smoothstep(0.04, 0.72, h));
+  c = mix(low, c, smoothstep(-0.01, 0.17, h));
   float s = max(dot(rd, uSun), 0.0);
-  c += vec3(0.30, 0.26, 0.20) * pow(s, 18.0) + vec3(6.0, 5.6, 4.8) * smoothstep(0.99955, 0.99985, s);
-  if (h > 0.0) {
-    vec2 drift = uWind.xy * uTime * 0.0006;
-    float turn = atan(rd.x, -rd.z);
-    vec2 p = vec2(turn * 0.42 + drift.x, h * 0.86);
-    float heap = puff(p) + (texture2D(uNoise, vec2(turn * 0.16 + drift.x * 0.6, 0.31)).r - 0.5) * 0.9 - abs(h - 0.12) * 1.15;
-    float body = smoothstep(0.47, 0.545, heap) * smoothstep(0.012, 0.05, h);
-    float heap2 = puff(p + vec2(-0.012, 0.028)) + (texture2D(uNoise, vec2(turn * 0.16 + drift.x * 0.6, 0.31)).r - 0.5) * 0.9 - abs(h + 0.03 - 0.12) * 1.15;
-    float shade = clamp((heap - heap2) * 6.0 + 0.55, 0.0, 1.0);
-    vec3 cloud = mix(vec3(0.60, 0.72, 0.90), vec3(1.02, 1.02, 1.02), smoothstep(0.15, 0.85, shade));
-    c = mix(c, mix(cloud, low, 0.22 * (1.0 - smoothstep(0.02, 0.2, h))), body);
-    vec2 q = rd.xz / (h + 0.22) * 0.11 + drift * 1.4;
-    float veil = smoothstep(0.52, 0.72, puff(q)) * smoothstep(0.18, 0.42, h);
-    float veilLit = clamp((puff(q) - puff(q + normalize(uSun.xz) * 0.02)) * 5.0 + 0.6, 0.0, 1.0);
-    c = mix(c, mix(vec3(0.66, 0.77, 0.93), vec3(1.0), veilLit), veil * 0.9);
-  }
+  c += vec3(0.22, 0.21, 0.18) * pow(s, 14.0) + vec3(6.0, 5.6, 4.8) * smoothstep(0.99955, 0.99985, s);
+  float up = asin(clamp(h, 0.0, 1.0));
+  vec4 cloud = texture2D(uClouds, vec2(turn / 6.2831853 + 0.5 + uTime * 0.00022, sqrt(up / 1.5707963)));
+  float thin = 1.0 - smoothstep(0.02, 0.16, h);
+  c = mix(c, mix(cloud.rgb, low, thin * 0.62), cloud.a * uCloudy * smoothstep(0.004, 0.05, h));
+  float reach = texture2D(uNoise, vec2(turn * 0.21, 0.13)).r;
+  float ridge = (reach - 0.56) * 0.075 + (texture2D(uNoise, vec2(turn * 1.9, 0.57)).g - 0.5) * 0.006 * step(0.56, reach);
+  float isle = smoothstep(0.0009, -0.0009, h - ridge) * step(-0.004, h);
+  c = mix(c, mix(vec3(0.340, 0.500, 0.640), low, 0.42 + 0.3 * smoothstep(0.012, 0.0, h)), isle);
+  float ridge2 = (texture2D(uNoise, vec2(turn * 0.34 + 0.4, 0.71)).r - 0.62) * 0.062 + (texture2D(uNoise, vec2(turn * 3.1, 0.27)).g - 0.5) * 0.004;
+  c = mix(c, mix(vec3(0.200, 0.360, 0.400), low, 0.34 + 0.3 * smoothstep(0.009, 0.0, h)), smoothstep(0.0008, -0.0008, h - ridge2) * step(-0.004, h));
   c = mix(c, vec3(0.62, 0.64, 0.66), uClay * 0.9);
   gl_FragColor = vec4(develop(c), 1.0);
 }`
@@ -47,12 +39,13 @@ void main() {
 }`
 
 export const createSky = (air: Air) => {
-  const { surface, depth } = paint({ air, vertex: SKY_VERTEX, fragment: SKY_FRAGMENT, side: THREE.BackSide, depthWrite: false })
+  const cloudy = { value: 0 }
+  const { surface, depth } = paint({ air, vertex: SKY_VERTEX, fragment: SKY_FRAGMENT, uniforms: { uCloudy: cloudy }, side: THREE.BackSide, depthWrite: false })
   depth.dispose()
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(10, 32, 24), surface)
   mesh.frustumCulled = false
   mesh.renderOrder = 10
-  return { mesh, dispose: () => { mesh.geometry.dispose(); surface.dispose() } }
+  return { mesh, cloudy, dispose: () => { mesh.geometry.dispose(); surface.dispose() } }
 }
 
 const SHORE_SPAN = 1120
@@ -86,8 +79,9 @@ void main() {
   vec3 b = texture2D(uNoise, q * 0.0052 - w.yx * uTime * 0.0042).rgb;
   vec3 k = texture2D(uNoise, q * 0.083 + w * uTime * 0.05).rgb;
   float near = 1.0 - smoothstep(60.0, 420.0, vFar);
-  float mid = 1.0 - smoothstep(500.0, 3200.0, vFar);
-  vec2 slope = (a.rb - 0.5) * 0.34 * mid + (b.gb - 0.5) * 0.20 + (k.gb - 0.5) * 0.36 * near;
+  float mid = 1.0 - smoothstep(300.0, 2200.0, vFar);
+  vec3 wide2 = texture2D(uNoise, q * 0.00093 + w * uTime * 0.0011).rgb;
+  vec2 slope = (a.rb - 0.5) * 0.30 * mid + (b.gb - 0.5) * 0.14 * mid + (wide2.gb - 0.5) * 0.10 + (k.gb - 0.5) * 0.36 * near;
   vec3 n = normalize(vec3(slope.x, 1.0, slope.y));
   vec3 v = normalize(cameraPosition - vWorld);
   float facing = max(dot(n, v), 0.0);
@@ -100,7 +94,7 @@ void main() {
   vec3 body = mix(vec3(0.030, 0.165, 0.330), vec3(0.036, 0.300, 0.440), exp(-max(ragged - 34.0, 0.0) * 0.022));
   body = mix(body, vec3(0.130, 0.520, 0.540), exp(-max(ragged, 0.0) * 0.050));
   body *= 0.70 + 0.42 * sunny;
-  body *= 0.95 + 0.10 * b.r;
+  body *= 0.90 + 0.12 * b.r + 0.10 * wide2.r;
   float shadow = castShadow(vWorld, vec3(0.0, 1.0, 0.0));
   body *= 0.72 + 0.28 * shadow;
   vec3 c = mix(body, sky, f * 0.85);
@@ -112,12 +106,12 @@ void main() {
   float lace = smoothstep(0.40, 0.60, k.r * 0.5 + a.g * 0.5 + 0.06);
   float foam = crest * lace * exp(-off * 0.085) * 0.85;
   foam += smoothstep(4.6, 1.2, off + (a.r - 0.5) * 7.0) * (0.55 + 0.45 * lace);
-  float caps = smoothstep(0.66, 0.74, a.r * 0.55 + k.g * 0.45) * smoothstep(0.55, 0.75, b.b) * near * 0.3;
+  float caps = smoothstep(0.66, 0.74, a.r * 0.55 + k.g * 0.45) * smoothstep(0.55, 0.75, b.b) * near * 0.2;
   foam = clamp(foam + caps, 0.0, 1.0);
   c = mix(c, vec3(0.94, 0.97, 0.98) * (0.72 + 0.34 * sunny * shadow), foam);
   c = mix(c, vec3(0.42, 0.45, 0.48) * (0.8 + 0.2 * shadow), uClay);
-  float haze = smoothstep(2200.0, 9000.0, vFar);
-  c = mix(c, uFogCol, haze * 0.8);
+  float haze = smoothstep(900.0, 4200.0, vFar);
+  c = mix(c, airGlow(-v), haze * 0.9);
   gl_FragColor = finish(c);
 }`
 

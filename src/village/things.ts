@@ -237,7 +237,105 @@ export const jetty = () => bind([
   ...Array.from({ length: 7 }, (_, index) => index * 4.6 - 13.8).flatMap((z) => [-1.15, 1.15].map((x): Piece => ({ geometry: rod(0.13, 4.6, x, 0, z), tone: [0.33, 0.25, 0.17] }))),
 ])
 
+const YELLOW: Rgb = [0.80, 0.52, 0.05]
+
+export const bale = () => bind([{ geometry: rod(0.75, 1.25, 0, 0.72, 0, 0, 0, Math.PI / 2, 0.75, 18), tone: [0.72, 0.54, 0.22] }, { geometry: rod(0.5, 1.28, 0, 0.72, 0, 0, 0, Math.PI / 2, 0.5, 14), tone: [0.58, 0.42, 0.16] }])
+
+export const logs = () => bind([[-0.9, 0.4], [-0.3, 0.4], [0.3, 0.4], [0.9, 0.4], [-0.6, 0.92], [0, 0.92], [0.6, 0.92], [-0.3, 1.44], [0.3, 1.44]].flatMap(([z, y]): Piece[] => [
+  { geometry: rod(0.31, 5.4, 0, y, z, 0, 0, Math.PI / 2, 0.29, 10), tone: [0.20, 0.13, 0.08] },
+  { geometry: rod(0.25, 5.44, 0, y, z, 0, 0, Math.PI / 2, 0.24, 10), tone: [0.66, 0.47, 0.27] },
+]))
+
+export const digger = () => bind([
+  { geometry: soft(2.3, 0.7, 3.2, 0.3, 0, 0.42, 0), tone: TYRE },
+  { geometry: soft(2.2, 0.9, 2.5, 0.12, 0, 1.4, -0.3), tone: YELLOW },
+  { geometry: soft(0.95, 1.3, 1.3, 0.1, -0.55, 2.3, 0.3), slot: 'glass' },
+  { geometry: box(1.0, 0.1, 1.4, -0.55, 3.0, 0.3), tone: YELLOW },
+  { geometry: box(0.34, 0.42, 3.4, 0.45, 2.8, 1.9, -0.62), tone: YELLOW },
+  { geometry: box(0.28, 0.34, 2.5, 0.45, 2.55, 3.95, 0.98), tone: YELLOW },
+  { geometry: soft(0.95, 0.75, 0.8, 0.14, 0.45, 1.2, 4.5), tone: STEEL },
+])
+
+export const dumper = () => bind([
+  { geometry: soft(2.3, 1.0, 1.4, 0.14, 0, 1.75, 2.0), tone: YELLOW },
+  { geometry: box(1.9, 0.62, 0.08, 0, 2.05, 2.68), slot: 'glass' },
+  { geometry: place(new THREE.CylinderGeometry(1.75, 1.15, 1.25, 4, 1), 0, 2.1, -0.9, 0, Math.PI / 4, 0).scale(1, 1, 1.3), tone: YELLOW },
+  { geometry: ball(1.15, 0.5, 1.5, 0, 2.75, -1.1, 8), tone: [0.46, 0.15, 0.09] },
+  { geometry: box(1.5, 0.4, 5, 0, 1.05, 0), tone: DARK },
+  ...[-1.05, 1.05].flatMap((x) => [1.7, -0.7, -2.1].map((z): Piece => ({ geometry: rod(0.68, 0.5, x, 0.68, z, 0, 0, Math.PI / 2, 0.68, 16), tone: TYRE }))),
+])
+
+export const turbine = () => bind([
+  { geometry: rod(0.75, 30, 0, 15, 0, 0, 0, 0, 0.42, 14), tone: WHITE },
+  { geometry: soft(1.2, 1.2, 3, 0.4, 0, 30.4, 0.4), tone: WHITE },
+  { geometry: ball(0.6, 0.6, 0.7, 0, 30.4, 2.1), tone: WHITE, limb: 9, joint: [0, 30.4, 2.1] },
+  ...[0, 1, 2].map((blade): Piece => ({ geometry: place(new THREE.BoxGeometry(0.72, 12.5, 0.14), Math.sin((blade * Math.PI * 2) / 3) * 6.4, 30.4 + Math.cos((blade * Math.PI * 2) / 3) * 6.4, 2.2, 0, 0, (-blade * Math.PI * 2) / 3), tone: WHITE, limb: 9, joint: [0, 30.4, 2.1] })),
+])
+
+export const cabin = () => {
+  const roof = new THREE.CylinderGeometry(0.01, 3.1, 1.5, 4, 1)
+  roof.rotateY(Math.PI / 4)
+  roof.scale(1.28, 1, 0.98)
+  roof.translate(0, 3.2, 0)
+  return bind([
+    { geometry: box(5.2, 2.6, 3.9, 0, 1.2, 0), slot: 'tint' },
+    { geometry: roof, tone: [0.13, 0.155, 0.18] },
+    { geometry: box(2.2, 1.7, 0.08, 0.7, 1.35, 1.97), slot: 'glass' },
+    { geometry: box(0.95, 2, 0.08, -1.5, 1.05, 1.97), tone: WHITE },
+    { geometry: box(5.6, 0.16, 1.6, 0, 0.05, 2.6), tone: OAK },
+  ])
+}
+
+export const trough = () => bind([{ geometry: box(2.2, 0.5, 0.75, 0, 0.35, 0), tone: STEEL }, { geometry: box(2.0, 0.04, 0.58, 0, 0.6, 0), slot: 'glass' }])
+
+export const gate = () => bind([
+  ...[-1.75, 1.75].map((x): Piece => ({ geometry: box(0.17, 1.5, 0.17, x, 0.7, 0), tone: OAK })),
+  ...[0.3, 0.55, 0.8, 1.08].map((y): Piece => ({ geometry: box(3.3, 0.1, 0.05, 0, y, 0), tone: [0.60, 0.44, 0.27] })),
+  { geometry: box(0.09, 0.95, 0.06, -1.55, 0.68, 0), tone: OAK },
+  { geometry: box(0.09, 0.95, 0.06, 1.55, 0.68, 0), tone: OAK },
+  { geometry: box(3.2, 0.09, 0.05, 0, 0.7, 0.01, 0, 0, 0.23), tone: OAK },
+])
+
+export const signpost = () => bind([
+  { geometry: rod(0.06, 2.8, 0, 1.4, 0), tone: WHITE },
+  { geometry: box(1.2, 0.24, 0.05, 0.62, 2.55, 0), tone: WHITE },
+  { geometry: box(1.05, 0.24, 0.05, -0.5, 2.26, 0.03, 0, 0.5), tone: WHITE },
+])
+
+export const pallet = () => bind([{ geometry: box(1.3, 0.14, 1.1, 0, 0.07, 0), tone: OAK }, { geometry: box(1.16, 0.95, 0.98, 0, 0.62, 0), tone: [0.50, 0.17, 0.10] }])
+
+const lump = (rx: number, ry: number, rz: number, x: number, y: number, z: number, turn: number) => {
+  const g = new THREE.IcosahedronGeometry(1, 1)
+  const position = g.getAttribute('position')
+  for (let index = 0; index < position.count; index += 1) {
+    const s = 0.86 + 0.24 * Math.abs(Math.sin(position.getX(index) * 5.1 + position.getY(index) * 3.7 + position.getZ(index) * 4.3 + turn))
+    position.setXYZ(index, position.getX(index) * s, position.getY(index) * s, position.getZ(index) * s)
+  }
+  g.scale(rx, ry, rz)
+  g.computeVertexNormals()
+  return place(g, x, y, z, 0, turn, 0)
+}
+
+export const stone = () => bind([{ geometry: lump(0.42, 0.52, 0.34, 0, 0.3, 0, 1), tone: [0.42, 0.42, 0.40] }])
+
+export const walling = () => bind([
+  { geometry: box(0.42, 0.62, 2.12, 0, 0.28, 0), tone: [0.52, 0.51, 0.47] },
+  ...[-0.86, -0.43, 0, 0.43, 0.86].map((z, index): Piece => ({ geometry: lump(0.27, 0.17, 0.25, 0, 0.64, z, index * 1.9), tone: index % 2 ? [0.62, 0.61, 0.57] : [0.54, 0.53, 0.49] })),
+  ...[-0.8, -0.2, 0.4, 0.95].flatMap((z, index): Piece[] => [-1, 1].map((side) => ({ geometry: lump(0.1, 0.16, 0.27, side * 0.21, 0.28 + (index % 2) * 0.16, z, index * 2.7 + side), tone: [0.60, 0.59, 0.55] }))),
+])
+
+export const rail = () => bind([
+  { geometry: box(0.13, 1.25, 0.13, 0, 0.55, 0), tone: OAK },
+  { geometry: box(0.05, 0.13, 2.12, 0, 0.95, 0), tone: [0.60, 0.44, 0.27] },
+  { geometry: box(0.05, 0.13, 2.12, 0, 0.55, 0), tone: [0.60, 0.44, 0.27] },
+])
+
+export const beehive = () => bind([{ geometry: box(0.52, 0.72, 0.5, 0, 0.62, 0), tone: WHITE }, { geometry: box(0.62, 0.1, 0.6, 0, 1.02, 0), tone: STEEL }, { geometry: box(0.5, 0.28, 0.46, 0, 0.14, 0), tone: OAK }])
+
+export const stack = () => bind([{ geometry: rod(1.25, 19, 0, 9, 0, 0, 0, 0, 0.8, 16), tone: [0.47, 0.19, 0.11] }, { geometry: rod(0.95, 0.9, 0, 18.4, 0, 0, 0, 0, 0.95, 16), tone: WHITE }])
+
 const THING_VERTEX = `
+uniform float uSwell;
 attribute vec3 aTone;
 attribute float aSlot;
 attribute float aLimb;
@@ -283,6 +381,8 @@ void main() {
     } else if (aLimb < 7.5) {
       float belly = sin(clamp((position.y - 1.2) / 8.0, 0.0, 1.0) * 3.14159) * 0.55;
       q.x += belly * (0.8 + 0.2 * sin(uTime * 0.9 + seed * 6.0));
+    } else if (aLimb > 8.5) {
+      q = turnZ(q, uTime * 1.5 + seed * 6.0); n = turnZ(n, uTime * 1.5 + seed * 6.0);
     } else {
       float t = q.x / 4.6;
       q.y += sin(uTime * 3.1 - t * 7.5 + seed * 6.0) * 0.42 * t - t * t * 0.55;
@@ -296,7 +396,7 @@ void main() {
     p = turnZ(p, sin(uTime * 0.7 + seed * 6.0) * 0.045);
     p.y += sin(uTime * 0.9 + seed * 6.0) * 0.12;
   }
-  float grow = aMove.x;
+  float grow = aMove.x * (1.0 + uRise * uSwell);
   vHigh = p.y;
   p *= grow;
   float yaw = aSpot.w;
@@ -345,9 +445,9 @@ export type Things = ReturnType<typeof createThings>
 
 export const createThings = (air: Air) => {
   const group = new THREE.Group()
-  const { surface, depth } = paint({ air, vertex: THING_VERTEX, fragment: THING_FRAGMENT, side: THREE.DoubleSide })
-  const sets: Array<{ geometry: THREE.InstancedBufferGeometry; source: THREE.BufferGeometry }> = []
-  const crowd = (source: THREE.BufferGeometry, capacity: number, shadow = true) => {
+  const sets: Array<{ geometry: THREE.InstancedBufferGeometry; source: THREE.BufferGeometry; surface: THREE.Material; depth: THREE.Material }> = []
+  const crowd = (source: THREE.BufferGeometry, capacity: number, swell = 0, shadow = true) => {
+    const { surface, depth } = paint({ air, vertex: THING_VERTEX, fragment: THING_FRAGMENT, side: THREE.DoubleSide, uniforms: { uSwell: { value: swell } } })
     const geometry = new THREE.InstancedBufferGeometry()
     for (const name of Object.keys(source.attributes)) geometry.setAttribute(name, source.attributes[name])
     const attribute = (size: number) => new THREE.InstancedBufferAttribute(new Float32Array(capacity * size), size).setUsage(THREE.DynamicDrawUsage)
@@ -366,7 +466,7 @@ export const createThings = (air: Air) => {
     mesh.frustumCulled = false
     mesh.visible = false
     group.add(mesh)
-    sets.push({ geometry, source })
+    sets.push({ geometry, source, surface, depth })
     const fill = (stands: Stand[]) => {
       const count = Math.min(capacity, stands.length)
       for (let index = 0; index < count; index += 1) {
@@ -382,5 +482,5 @@ export const createThings = (air: Air) => {
     }
     return { fill, mesh }
   }
-  return { group, crowd, dispose: () => { for (const set of sets) { set.geometry.dispose(); set.source.dispose() } surface.dispose(); depth.dispose() } }
+  return { group, crowd, dispose: () => { for (const set of sets) { set.geometry.dispose(); set.source.dispose(); set.surface.dispose(); set.depth.dispose() } } }
 }

@@ -6,8 +6,8 @@ const STOPS = [
   { d: 14, pitch: 4, fov: 53, lift: 2.2 },
   { d: 40, pitch: 13, fov: 46, lift: 3 },
   { d: 110, pitch: 24, fov: 41, lift: 2 },
-  { d: 320, pitch: 31, fov: 40, lift: 0 },
-  { d: 1000, pitch: 32, fov: 38, lift: 0 },
+  { d: 320, pitch: 28, fov: 41, lift: 0 },
+  { d: 1000, pitch: 29, fov: 40, lift: 0 },
 ]
 
 const curve = (key: 'pitch' | 'fov' | 'lift') => {
@@ -77,8 +77,8 @@ export const createView = (heightAt: (x: number, z: number) => number, obstacles
     shelf = bottom / Math.max(1, height)
     const fov = (fovAt(1000) * Math.PI) / 180
     const usable = 1 - shelf * 0.9
-    const wide = 350 / (Math.tan(fov / 2) * aspect)
-    const tall = 215 / (Math.tan(fov / 2) * usable)
+    const wide = 366 / (Math.tan(fov / 2) * aspect)
+    const tall = 205 / (Math.tan(fov / 2) * usable)
     const next = Math.min(FARTHEST, Math.max(wide, tall) + 70)
     const wasHome = Math.abs(goal.d - reach) < 2
     reach = next
