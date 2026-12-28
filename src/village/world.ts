@@ -398,7 +398,8 @@ export const createWorld = (host: HTMLElement) => {
     const low = view.now.d < 60
     if (low && !settled) stirred = air.uTime.value
     settled = low
-    const leaving = low && !table.open && !told.pendingAction && bed.clear() < 0.05 && air.uTime.value - stirred > 5
+    const asked = mine && told.game.phase !== 'action'
+    const leaving = low && !asked && !table.open && !told.pendingAction && bed.clear() < 0.05 && air.uTime.value - stirred > 5
     bed.sink(table.open || (!low && mine) || Boolean(told.pendingAction) || bed.clear() > 0.05 ? 0 : low ? (mine && !leaving ? 0 : leaving ? 1.9 : 1) : 0.45)
     if (air.uTime.value >= holdUntil) lay()
     bed.step(dt)

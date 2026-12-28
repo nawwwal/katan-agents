@@ -275,6 +275,11 @@ export const createLife = (things: Things) => {
       on(walker.track, metres, off, here)
       if (focus && Math.hypot(here.x - focus.x, here.z - focus.z) > NEAR) continue
       for (let index = 0; index < drivers.length; index += 1) if (Math.hypot(here.x - vanAt[index].x, here.z - vanAt[index].z) < 6) off = 1.7
+      if ((focus?.d ?? 1e9) < 34) {
+        const gap = Math.hypot(here.x - eye.x, here.z - eye.z)
+        const t = Math.min(1, Math.max(0, (11 - gap) / 7))
+        off += (1.95 * (Math.sign(off) || 1) - off) * t * t * (3 - 2 * t)
+      }
       if (off !== walker.off) on(walker.track, metres, off, here)
       const go = calm ? 0 : 1
       const kind = walker.kind

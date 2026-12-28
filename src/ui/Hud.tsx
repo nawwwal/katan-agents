@@ -42,7 +42,7 @@ const ASK: Partial<Record<GameDisplayState['phase'], string>> = {
   'pre-roll': 'Roll the dice.',
   action: 'Build, trade, or ring the bell to end your turn.',
   discard: 'You hold more than seven. Put half back.',
-  'move-robber': 'Send the giant to another field. It stops paying.',
+  'move-robber': 'Pick a field for the giant. That field stops paying.',
   'choose-victim': 'Choose who to take a card from.',
   'road-building': 'Lay two roads for free.',
   'year-of-plenty': 'Take any two goods.',
@@ -118,7 +118,7 @@ function News({ game, humanId, presentation }: { game: GameDisplayState; humanId
     })
     return <div className="prop news roll" data-fleeting="true" data-prop="slate" role="status">
       <strong>{sum}</strong>
-      <p>{sum === 7 ? (game.phase === 'move-robber' && currentActorId(game) === humanId ? 'The giant is awake. Send it to another field.' : 'The giant is awake.') : outcome}{sum !== 7 && others.length ? <span> {others.join('. ')}.</span> : null}</p>
+      <p>{sum === 7 ? (game.phase === 'move-robber' && currentActorId(game) === humanId ? 'The giant is awake. Pick a field for it.' : 'The giant is awake.') : outcome}{sum !== 7 && others.length ? <span> {others.join('. ')}.</span> : null}</p>
     </div>
   }
   const said = SAID[presentation.actionType]
