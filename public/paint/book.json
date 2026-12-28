@@ -1,0 +1,90 @@
+{
+ "tree-1": {
+  "aspect": 0.5866,
+  "cut": true
+ },
+ "tree-2": {
+  "aspect": 0.7006,
+  "cut": true
+ },
+ "tree-3": {
+  "aspect": 0.7201,
+  "cut": true
+ },
+ "tree-4": {
+  "aspect": 0.6268,
+  "cut": true
+ },
+ "pine-1": {
+  "aspect": 0.362,
+  "cut": true
+ },
+ "pine-2": {
+  "aspect": 0.3427,
+  "cut": true
+ },
+ "pine-3": {
+  "aspect": 0.4206,
+  "cut": true
+ },
+ "pine-4": {
+  "aspect": 0.3605,
+  "cut": true
+ },
+ "pine-5": {
+  "aspect": 0.4967,
+  "cut": true
+ },
+ "forest": {
+  "aspect": 3.122,
+  "cut": true
+ },
+ "hedge-1": {
+  "aspect": 5.5054,
+  "cut": true
+ },
+ "hedge-2": {
+  "aspect": 5.4759,
+  "cut": true
+ },
+ "hedge-3": {
+  "aspect": 5.6889,
+  "cut": true
+ },
+ "bush-1": {
+  "aspect": 1.165,
+  "cut": true
+ },
+ "bush-2": {
+  "aspect": 1.1925,
+  "cut": true
+ },
+ "bush-3": {
+  "aspect": 1.2328,
+  "cut": true
+ },
+ "bush-4": {
+  "aspect": 1.1332,
+  "cut": true
+ },
+ "bush-5": {
+  "aspect": 1.1422,
+  "cut": true
+ },
+ "bush-6": {
+  "aspect": 1.2326,
+  "cut": true
+ },
+ "roses-1": {
+  "aspect": 0.8027,
+  "cut": true
+ },
+ "roses-2": {
+  "aspect": 0.321,
+  "cut": true
+ },
+ "rider": {
+  "aspect": 0.5219,
+  "cut": true
+ }
+}
