@@ -114,8 +114,8 @@
 .place .tailboard:not(.trading) .spread { width: 560px; }
 .spread legend { float: left; width: 100%; padding: 11px 6px 0; font-size: 16px; font-weight: 750; }
 .spread-goods { clear: both; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); min-height: 142px; }
-.good { position: relative; }
-.good-face { display: grid; justify-items: center; align-content: end; width: 100%; height: 100%; padding: 0 0 6px; border: 0; background: none; font-size: 15px; font-weight: 600; line-height: 1.25; }
+.good { position: relative; display: grid; align-items: end; }
+.good-face { display: grid; justify-items: center; align-content: end; width: 100%; height: calc(100% - 14px); padding: 0 0 6px; border: 0; background: none; font-size: 15px; font-weight: 600; line-height: 1.25; }
 .good-face:disabled { opacity: .62; }
 .good-face b { font-weight: 850; font-size: 19px; font-variant-numeric: lining-nums; }
 .good-face small { font-size: 13px; font-weight: 550; opacity: .85; font-variant-numeric: lining-nums; }
