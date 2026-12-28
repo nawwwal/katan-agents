@@ -74,7 +74,7 @@ export function TradeTable({ game, humanId, onClose, onAction }: TradeProps) {
       onAdd={outgoing ? undefined : (resource) => edit(() => setGive(step(resource, 1)))} onTake={outgoing ? undefined : (resource) => edit(() => setGive(step(resource, -1)))} />
     <Slab className="between">
       <p className={`deal ${accepted ? 'done' : ''}`} role="status" key={line} onAnimationEnd={accepted ? onClose : undefined}>{line}</p>
-      {swaps.length && !outgoing && !accepted ? <dl className="rates" aria-label="Harbour rates">
+      {swaps.length && !ready && !outgoing && !accepted ? <dl className="rates" aria-label="Harbour rates">
         <dt>The harbour takes</dt>
         {RESOURCES.map((resource) => rate(resource) ? <dd key={resource}>{rate(resource)} {RESOURCE_LABEL[resource].toLowerCase()} for 1</dd> : null)}
       </dl> : null}
