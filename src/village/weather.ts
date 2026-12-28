@@ -6,17 +6,19 @@ const SKY_FRAGMENT = `
 varying vec3 vRay;
 varying vec2 vAhead;
 uniform sampler2D uClouds;
+uniform vec3 uCloudLit;
+uniform vec3 uCloudShade;
 uniform float uCloudy;
 void main() {
   vec3 rd = normalize(vRay);
   float h = rd.y * sqrt(1.0 - uDip * uDip) + uDip * dot(rd.xz, vAhead);
   float turn = atan(rd.x, -rd.z);
   vec3 air = airGlow(rd);
-  vec3 low = air * vec3(1.15, 1.60, 2.6);
-  vec3 c = mix(uBlue * vec3(0.62, 1.20, 2.7), uZenith * vec3(1.0, 1.45, 2.8), smoothstep(0.03, 0.62, h));
-  c = mix(low, c, smoothstep(-0.01, mix(0.17, 0.10, uRise), h));
+  vec3 low = air * 1.15;
+  vec3 c = mix(uBlue, uZenith, smoothstep(0.06, 0.70, h));
+  c = mix(low, c, smoothstep(-0.01, mix(0.40, 0.17, uRise), h));
   float s = max(dot(rd, uSun), 0.0);
-  c += vec3(0.22, 0.21, 0.18) * pow(s, 14.0) + vec3(0.34, 0.33, 0.29) * pow(s, 70.0) + vec3(0.75, 0.71, 0.62) * pow(s, 420.0) + vec3(2.4, 2.25, 1.95) * pow(s, 2600.0) + vec3(5.0, 4.7, 4.1) * smoothstep(0.99962, 0.99992, s);
+  c += vec3(0.42, 0.20, 0.06) * pow(s, 10.0) + vec3(0.60, 0.32, 0.12) * pow(s, 70.0) + vec3(1.20, 0.75, 0.34) * pow(s, 420.0) + vec3(2.4, 2.25, 1.95) * pow(s, 2600.0) + vec3(5.0, 4.7, 4.1) * smoothstep(0.99962, 0.99992, s);
   float up = asin(clamp(h, 0.0, 1.0));
   vec4 cloud = texture2D(uClouds, vec2(turn / 6.2831853 + 0.5 + uTime * 0.00022, sqrt(up / 1.5707963)));
   c = mix(c, cloud.rgb, cloud.a * uCloudy * smoothstep(0.05, 0.09, h));
@@ -46,7 +48,7 @@ void main() {
     }
     float a = smoothstep(0.0, 0.22, solid) * smoothstep(-0.02, 0.025, p.y);
     float lit = smoothstep(-0.55, 0.75, dot(round1, normalize(vec3(-0.55, 0.85, 0.25)))) * smoothstep(-0.06, 0.12, p.y);
-    vec3 puffs = mix(mix(uFogCol, uBlue, 0.25) * vec3(1.35, 1.40, 1.75), vec3(2.70, 2.66, 2.60), lit);
+    vec3 puffs = mix(uCloudShade * 1.15, uCloudLit * 0.92, lit);
     c = mix(c, mix(puffs, low, mix(0.06, 0.30, k)), a * 0.96);
   }
   for (int i = 0; i < 21; i++) {
@@ -150,12 +152,12 @@ void main() {
   float f = 0.02 + 0.98 * pow(1.0 - facing, 5.0);
   f = min(f, 0.62);
   vec3 r = reflect(-v, n); r.y = abs(r.y);
-  vec3 sky = mix(uFogCol, uBlue, smoothstep(0.02, 0.45, r.y));
+  vec3 sky = mix(airGlow(normalize(vec3(r.x, 0.0, r.z))), uBlue, smoothstep(0.02, 0.45, r.y));
   float sunny = mix(1.0, cloudShade(vWorld), 0.8);
   float ragged = off + (b.r - 0.5) * 22.0 + (a.r - 0.5) * 9.0;
   vec3 body = mix(vec3(0.012, 0.135, 0.350), vec3(0.012, 0.250, 0.420), exp(-max(ragged - 30.0, 0.0) * 0.020));
   body = mix(body, vec3(0.070, 0.500, 0.540), exp(-max(ragged, 0.0) * 0.030));
-  body *= 0.70 + 0.42 * sunny;
+  body *= vec3(0.80, 0.62, 0.62) * (0.70 + 0.42 * sunny);
   body *= 0.92 + 0.16 * wide2.r + (chop.r - 0.5) * 0.13 * mid;
   float shadow = castShadow(vWorld, vec3(0.0, 1.0, 0.0));
   body *= 0.72 + 0.28 * shadow;
@@ -163,8 +165,11 @@ void main() {
   float spark = pow(max(dot(r, uSun), 0.0), 260.0) * near;
   float wide = pow(max(dot(r, uSun), 0.0), 18.0);
   float fleck = texture2D(uNoise, vec2(q.x * 0.10, q.y * 0.23) + w * uTime * 0.03).b;
-  float glint = smoothstep(0.62, 0.70, chop.g * 0.35 + fleck * 0.65) * smoothstep(0.30, -0.85, normalize(q - cameraPosition.xz).x) * mid;
-  c += uSunCol * (spark * 1.2 + wide * 0.05 + glint * 0.16) * sunny * shadow;
+  float glint = smoothstep(0.62, 0.70, chop.g * 0.35 + fleck * 0.65) * smoothstep(0.30, -0.85, normalize(q - cameraPosition.xz).x) * mid * smoothstep(0.42, 0.62, wide2.g * 0.6 + b.r * 0.4);
+  vec2 out2 = normalize(q - cameraPosition.xz);
+  float path = pow(max(dot(out2, normalize(uSun.xz)), 0.0), 3.0);
+  c = mix(c, uGlowCol * 0.62, path * (0.10 + 0.55 * f) * (0.5 + 0.9 * chop.r));
+  c += uSunCol * (spark * 1.2 + wide * 0.10 + glint * (0.07 + 0.50 * path)) * sunny * shadow;
   float beat = off * 0.085 + uTime * 0.16 + (b.r - 0.5) * 4.0;
   float crest = pow(0.5 + 0.5 * sin(beat * 6.28318), 9.0);
   float lace = smoothstep(0.40, 0.60, k.r * 0.5 + a.g * 0.5 + 0.06);

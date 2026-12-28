@@ -136,7 +136,7 @@ function VictoryDialog({ game, humanId }: Pick<DialogProps, 'game' | 'humanId'>)
   const winner = game.players.find((player) => player.id === game.winnerId)
   if (seen) return null
   const line = winner ? winner.id === humanId ? 'You win' : `${winner.name} wins` : 'The game is over'
-  return <Place title="The game is over" closeLabel="Look around" className="won" onClose={() => setSeen(true)}>
+  return <Place title="The game is over" closeLabel="Look around" className="won" bare onClose={() => setSeen(true)}>
     <Slab className="tally"><p><strong>{line}</strong> with {winner ? visibleScore(game, winner.id) : 10} points.</p></Slab>
   </Place>
 }

@@ -50,7 +50,7 @@ const buildNoise = () => {
   texture.magFilter = THREE.LinearFilter
   texture.minFilter = THREE.LinearMipmapLinearFilter
   texture.generateMipmaps = true
-  texture.anisotropy = 4
+  texture.anisotropy = 16
   texture.needsUpdate = true
   return texture
 }
@@ -195,6 +195,8 @@ vec3 airGlow(vec3 rd) {
   return mix(uFogCol, uGlowCol, clamp(pow(s, 6.0) * 0.55 + pow(s2, 3.0) * 0.45, 0.0, 1.0));
 }
 
+float lum1(vec3 x) { return dot(x, vec3(0.2126, 0.7152, 0.0722)); }
+
 vec3 light(vec3 albedo, vec3 n, float ao, float soft, float through) {
   albedo = mix(albedo, vec3(0.50, 0.49, 0.47), uClay);
   vec3 v = normalize(cameraPosition - vWorld);
@@ -204,7 +206,7 @@ vec3 light(vec3 albedo, vec3 n, float ao, float soft, float through) {
   ao *= 1.0 - 0.30 * dark;
   float ndl = dot(n, uSun);
   float wrap = clamp((ndl + soft) / ((1.0 + soft) * (1.0 + soft)), 0.0, 1.0);
-  float direct = wrap * shadow * sunny;
+  float direct = pow(wrap, 0.72) * shadow * sunny;
   float up = n.y * 0.5 + 0.5;
   vec3 ambient = mix(uBounceCol * mix(1.0, 0.62, uRise), uSkyCol, up) * ao;
   float back = pow(clamp(dot(v, -uSun) * 0.5 + 0.5, 0.0, 1.0), 3.0) * through * (0.35 + 0.65 * shadow) * sunny;
@@ -213,6 +215,8 @@ vec3 light(vec3 albedo, vec3 n, float ao, float soft, float through) {
   vec3 c = albedo * (ambient + warm * direct);
   c += albedo * mix(albedo, vec3(0.62, 0.66, 0.16) * max(albedo.g, albedo.r), 0.45) * warm * back * 2.4;
   c += uSkyCol * albedo * rim;
+  float edge = 1.0 - clamp(dot(n, v), 0.0, 1.0);
+  c += warm * mix(albedo, vec3(lum1(albedo)), 0.3) * edge * edge * edge * pow(clamp(dot(v, -uSun) * 0.5 + 0.5, 0.0, 1.0), 2.0) * 0.55 * shadow * sunny;
   return c;
 }
 

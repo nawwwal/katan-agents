@@ -98,7 +98,7 @@ const buildLeaves = () => {
   texture.colorSpace = THREE.NoColorSpace
   texture.generateMipmaps = true
   texture.minFilter = THREE.LinearMipmapLinearFilter
-  texture.anisotropy = 4
+  texture.anisotropy = 16
   return texture
 }
 

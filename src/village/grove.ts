@@ -190,7 +190,7 @@ export const createGrove = (air: Air, scans: Scans, phone: boolean) => {
     texture.flipY = false
     texture.colorSpace = THREE.SRGBColorSpace
     texture.minFilter = THREE.LinearMipmapLinearFilter
-    texture.anisotropy = 4
+    texture.anisotropy = 16
     texture.needsUpdate = true
     leaves.value = texture
     for (const [row, { file }] of Object.entries(NEAR)) {

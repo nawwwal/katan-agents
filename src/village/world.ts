@@ -66,7 +66,7 @@ const tierFor = (): Tier => {
   const touch = matchMedia('(pointer: coarse)').matches
   return touch
     ? { name: 'phone', step: 3.2, shadow: 1024, ratio: 1.5, finish: { samples: 4, contact: false, levels: 4 } }
-    : { name: 'desk', step: 2.05, shadow: 2048, ratio: 2, finish: { samples: 4, contact: true, levels: 6 } }
+    : { name: 'desk', step: 2.05, shadow: 4096, ratio: 2, finish: { samples: 4, contact: true, levels: 6 } }
 }
 
 type Terrain = { land: Land; group: THREE.Group; heightAt: (x: number, z: number) => number; dispose: () => void }
@@ -144,6 +144,7 @@ export const createWorld = (host: HTMLElement) => {
   let roads = new Set<string>()
   let strain = 0
   let easing = 1
+  let calm = 0
   let landKey = ''
   let townKey = ''
   let width = 1
@@ -202,9 +203,9 @@ export const createWorld = (host: HTMLElement) => {
       const size = Math.min(plant.size, room / tall)
       return size === plant.size ? plant : size < 0.3 ? [] : { ...plant, size }
     }
-    stock.trees = stock.trees.filter(feast.keeps(17)).filter(aloft).filter(apart(12)).filter(clear(0.24, 110)).flatMap(lowered(8.5))
-    stock.pines = stock.pines.filter(feast.keeps(17)).filter(aloft).filter(apart(6)).filter(clear(0.24, 110)).flatMap(lowered(14))
-    stock.shrubs = stock.shrubs.filter(feast.keeps(13)).filter(apart(3))
+    stock.trees = stock.trees.filter(feast.keeps(true)).filter(aloft).filter(apart(12)).filter(clear(0.24, 110)).flatMap(lowered(8.5))
+    stock.pines = stock.pines.filter(feast.keeps(true)).filter(aloft).filter(apart(6)).filter(clear(0.24, 110)).flatMap(lowered(14))
+    stock.shrubs = stock.shrubs.filter(feast.keeps(false)).filter(apart(3))
     stock.hedges = stock.hedges.filter((item) => views.every((view) => { const { ahead, across } = before(view, item.x, item.z); return ahead < 2.4 || ahead > 7.4 || across < 1.2 || across > 5 }))
     for (const view of views) {
       if (!view.plot || view.plot.terrain === 'brick') continue
@@ -226,9 +227,10 @@ export const createWorld = (host: HTMLElement) => {
       const bloom = BLOSSOM[game.players.find((player) => player.id === lives)?.color ?? 'ivory']
       stock.hedges = stock.hedges.map((item) => { const { ahead, across } = before(view, item.x, item.z); return ahead > -36 && ahead < 22 && Math.abs(across) < 4.5 + Math.max(0, -ahead) * 0.3 ? { ...item, bloom } : item })
     }
+    stock.hedges = [...feast.hedges(), ...stock.hedges.filter(feast.keeps(false))]
     plants.sync(stock)
-    for (const kind of Object.keys(props) as Prop[]) props[kind].fill(grounded(kind, stock.props.get(kind) ?? [], terrain.heightAt).filter(feast.keeps(13.5)).filter(apart(kind === 'terrace' || kind === 'bus' ? 6.5 : 3.2)).filter(TALL.has(kind) ? clear(0.3, 60) : () => true))
-    signs.fill([...life.sync(terrain.land, terrain.heightAt, ink, game, village, stock.trees), ...(told?.word ? [] : [...gateSigns(terrain.land, terrain.heightAt, stock.gates), ...fieldFlags(terrain.land, terrain.heightAt).filter(clear(0.3, 110))])])
+    for (const kind of Object.keys(props) as Prop[]) props[kind].fill(grounded(kind, stock.props.get(kind) ?? [], terrain.heightAt).filter(feast.keeps(false)).filter(apart(kind === 'terrace' || kind === 'bus' ? 6.5 : 3.2)).filter(TALL.has(kind) ? clear(0.3, 60) : () => true))
+    signs.fill([...life.sync(terrain.land, terrain.heightAt, ink, game, village, stock.trees), ...(told?.word ? [] : [...gateSigns(terrain.land, terrain.heightAt, stock.gates), ...fieldFlags(terrain.land, terrain.heightAt).filter(feast.keeps(false)).filter(clear(0.3, 110))])])
     renderer.shadowMap.needsUpdate = true
     if (import.meta.env.DEV) console.info('populate', Math.round(performance.now() - t0))
   }
@@ -317,6 +319,18 @@ export const createWorld = (host: HTMLElement) => {
   }
 
   let standing = 0
+  const far = new THREE.Vector3()
+  let posed = 0
+  const frameParty = (dt: number) => {
+    const party = feast.site()
+    const at = party && Math.hypot(view.goal.x - party.x, view.goal.z - party.z) < 4 && Math.abs(view.goal.d - party.d) < 4
+    posed += ((at ? 1 : 0) - posed) * (1 - Math.exp(-dt * (reducing.matches ? 40 : 1.8)))
+    if (posed < 0.002) return
+    const { camera } = view
+    far.set(camera.position.x - Math.sin(view.now.yaw) * 9000, camera.position.y, camera.position.z - Math.cos(view.now.yaw) * 9000).project(camera)
+    camera.projectionMatrix.elements[9] += (far.y - 0.87) * posed
+    camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
+  }
   const frameUp = () => {
     if (!told?.cinematic) return view.fit(width, height, bedLayout(width, height).high)
     view.fit(width, height, Math.max(214, standing), width < height ? 60 : standing > 230 ? 120 : 0)
@@ -401,11 +415,12 @@ export const createWorld = (host: HTMLElement) => {
     if (terrain && clouds.bake()) sky.cloudy.value = Math.min(1, sky.cloudy.value + dt * (open ? 0.8 : 6))
     hands.step(dt)
     const party = feast.site()
-    if (told?.cinematic && !reducing.matches) view.steer({ yaw: party ? party.yaw + Math.sin(air.uTime.value * 0.07) * 0.05 : Math.sin(air.uTime.value * 0.07) * 0.10 }, 2)
+    if (told?.cinematic && !reducing.matches) view.steer({ yaw: party ? party.yaw + Math.sin(air.uTime.value * 0.07) * 0.03 : Math.sin(air.uTime.value * 0.07) * 0.10 }, 2)
     feast.step(air.uTime.value, reducing.matches)
     view.calm(reducing.matches)
     air.uWind.value.z = reducing.matches ? 0.12 : 1
     view.step(dt)
+    frameParty(dt)
     play.step(dt, reducing.matches)
     serve(dt)
     life.step(air.uTime.value, view.now.d < 240, view.now, reducing.matches, view.goal)
@@ -433,7 +448,10 @@ export const createWorld = (host: HTMLElement) => {
   const govern = (dt: number) => {
     if (document.hidden || air.uTime.value < 4) return
     strain = strain * 0.985 + dt * 0.015
-    if (strain > 0.027 && easing > 0.5) { easing = Math.max(0.5, easing * 0.86); strain = 0.018; resize() }
+    const least = tier.name === 'phone' ? 0.5 : 0.85
+    calm = strain < 0.0135 ? calm + dt : 0
+    if (strain > 0.027 && easing > least) { easing = Math.max(least, easing * 0.92); strain = 0.018; calm = -8; resize() }
+    else if (calm > 3 && easing < 1) { easing = Math.min(1, easing * 1.09); calm = 0; resize() }
   }
 
   let open = false
@@ -491,7 +509,7 @@ export const createWorld = (host: HTMLElement) => {
     settled = low
     const asked = mine && told.game.phase !== 'action'
     const leaving = low && !asked && !table.open && !told.pendingAction && bed.clear() < 0.05 && !resting && air.uTime.value - stirred > 5 && !document.activeElement?.matches('.hud button:focus-visible')
-    bed.sink(leaving ? 1.9 : feast.site() ? 0.28 : 0)
+    bed.sink(leaving || feast.site() ? 1.9 : 0)
     if (air.uTime.value >= holdUntil) lay()
     bed.step(dt)
     folded += ((leaving ? 1 : 0) - folded) * (1 - Math.exp(-dt * (leaving ? 2.4 : 7)))

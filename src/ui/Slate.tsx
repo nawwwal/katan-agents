@@ -30,14 +30,14 @@ export function Tailboard({ acts, children, className = '' }: { acts?: React.Rea
   </div>
 }
 
-export function Place({ title, onClose, closeLabel = 'Close', acts, className = '', children }: { title: string; onClose?: () => void; closeLabel?: string; acts?: React.ReactNode; className?: string; children: React.ReactNode }) {
+export function Place({ title, onClose, closeLabel = 'Close', acts, className = '', bare = false, children }: { title: string; bare?: boolean; onClose?: () => void; closeLabel?: string; acts?: React.ReactNode; className?: string; children: React.ReactNode }) {
   const root = useRef<HTMLDivElement>(null)
   const surface = useRef<HTMLElement>(null)
   useOverlay(root, surface, { locked: !onClose, onClose: () => onClose?.() })
   const sound = useControlSound()
   return <div ref={root} className="place" role="presentation">
     <section ref={surface} tabIndex={-1} className="scene-dialog" role="dialog" aria-modal="false" aria-label={title} {...sound}>
-      <Tailboard className={className} acts={<>{acts}{onClose ? <Tag onClick={onClose}>{closeLabel}</Tag> : null}</>}>{children}</Tailboard>
+      {bare ? <div className={className}>{children}<div className="tags">{acts}{onClose ? <Tag onClick={onClose}>{closeLabel}</Tag> : null}</div></div> : <Tailboard className={className} acts={<>{acts}{onClose ? <Tag onClick={onClose}>{closeLabel}</Tag> : null}</>}>{children}</Tailboard>}
     </section>
   </div>
 }
