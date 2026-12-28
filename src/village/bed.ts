@@ -593,7 +593,7 @@ const handbell = () => bind([
   spun('brass', [[0.20, 1.24], [0.215, 1.29], [0.165, 1.33], [0.180, 1.37], [0.150, 1.40]], 20, BRASS),
   spun('bone', [[0.125, 1.38], [0.150, 1.43], [0.105, 1.50], [0.115, 1.60], [0.175, 1.82], [0.205, 2.02], [0.185, 2.20], [0.130, 2.33], [0.165, 2.40], [0.190, 2.50], [0.165, 2.60], [0.090, 2.66], [0, 2.675]], 22, TURNED),
 ])
-const binding = () => bind([0, 0.13].map((shift) => cord('twine', [[shift, 0.0, -0.72], [shift, 0.0, 0.18], [shift, 0.28, 0.61], [shift, 0.62, 0.60], [shift, 1.30, 0.17], [shift, 1.69, -0.28], [shift, 1.32, -0.72], [shift, 0.62, -1.17], [shift, 0.28, -1.18]], 0.062, 40, [0.44, 0.29, 0.15], true, 6)))
+const binding = () => bind([0, 0.18].map((shift) => cord('twine', [[shift, 0.02, -0.76], [shift, 0.02, 0.30], [shift, 0.26, 0.74], [shift, 0.62, 0.74], [shift, 1.32, 0.32], [shift, 1.74, -0.22], [shift, 1.36, -0.76], [shift, 0.62, -1.24], [shift, 0.28, -1.24]], 0.082, 40, [0.44, 0.29, 0.15], true, 6)))
 
 export type BedFlag = { id: string; name: string; color: PlayerColor; score: number; cards: number; secrets: number; note?: string; active: boolean }
 export type BedNews = { counts: Record<Resource, number>; spend?: Partial<Record<Resource, number>>; color: PlayerColor; flags: BedFlag[]; ring: boolean; roll: boolean; faces?: [number, number]; reduced: boolean }

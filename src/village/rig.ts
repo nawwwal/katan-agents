@@ -286,7 +286,7 @@ export const createRig = (air: Air, capacity = 150) => {
         const base = up(box.bottom - (resource === 'lumber' ? 15 : 6) - (amount ? 9 : 4))
         const deck = onDeck(Math.max(0, base))
         const unit = Math.min(box.width / 2.1, box.height / 1.75) / px
-        const wish = amount ? 1.35 : 0.72
+        const wish = amount ? 1.7 : 0.72
         state.lift += (wish + (hot ? 0.14 : 0) - (down ? 0.12 : 0) - state.lift) * (1 - Math.exp(-dt * 16))
         const shown = Math.max(1, Math.min(6, amount))
         const spread = shown > 2 ? 0.66 : shown > 1 ? 0.80 : 1
