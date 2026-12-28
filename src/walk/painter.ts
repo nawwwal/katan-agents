@@ -3,11 +3,12 @@ import { LAND, LAND_AT, LEAF, LEAF_AT, MEADOW_AT, SEA, SEA_AT, PRINT, SKY, SKY_A
 import { STROKE, type Foliage } from './foliage'
 import { mixPaints, PAINT_NAMES, TUBES } from './paints'
 import { SOLID_STRIDE } from './solid'
+import { buildCast, type PartName, type Pose } from './cast'
 import { CELLS, FIELDS, readHeight, STEP, type Country } from './survey'
 import { BOARD, frameOf, SUN, sunFrame, type View } from './view'
 
 const NEAR_REACH = 52
-const LAWN = { side: 190, gap: 0.34 }
+const LAWN = { side: 250, gap: 0.24 }
 const BLADE = new Float32Array([-1, -0.55, -0.35, -1, 0.55, -1, 1, -0.3, 0.8, 0.7, 0.05, 1, -0.85, 0.65])
 
 type Lens = ReturnType<typeof sunFrame>
@@ -70,6 +71,29 @@ export const createPainter = (canvas: HTMLCanvasElement) => {
   gl.enableVertexAttribArray(0)
   gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0)
 
+  const still = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1])
+  const troupe = (() => {
+    const parts = {} as Record<PartName, { solids: [WebGLVertexArrayObject, number]; strokes: [WebGLVertexArrayObject, number] }>
+    for (const [name, { solids, strokes: dabs }] of Object.entries(buildCast()) as Array<[PartName, ReturnType<typeof buildCast>[PartName]]>) {
+      const body = gl.createVertexArray()
+      gl.bindVertexArray(body)
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
+      gl.bufferData(gl.ARRAY_BUFFER, solids, gl.STATIC_DRAW)
+      for (const slot of [0, 1, 2]) { gl.enableVertexAttribArray(slot); gl.vertexAttribPointer(slot, 3, gl.FLOAT, false, SOLID_STRIDE * 4, slot * 12) }
+      const wool = gl.createVertexArray()
+      gl.bindVertexArray(wool)
+      gl.bindBuffer(gl.ARRAY_BUFFER, blade)
+      gl.enableVertexAttribArray(0)
+      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0)
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
+      gl.bufferData(gl.ARRAY_BUFFER, dabs, gl.STATIC_DRAW)
+      for (const slot of [1, 2, 3]) { gl.enableVertexAttribArray(slot); gl.vertexAttribPointer(slot, 4, gl.FLOAT, false, STROKE * 4, (slot - 1) * 16); gl.vertexAttribDivisor(slot, 1) }
+      parts[name] = { solids: [body, solids.length / SOLID_STRIDE], strokes: [wool, dabs.length / STROKE] }
+    }
+    gl.bindVertexArray(null)
+    return parts
+  })()
+
   type Held = { hold: WebGLVertexArrayObject; buffers: WebGLBuffer[] }
   type Dressed = { ground: ReturnType<typeof upload>; solids: Held & { count: number }; leaves: Held & { chunks: Foliage['chunks'] } }
   let dressed: Dressed | undefined
@@ -131,6 +155,8 @@ export const createPainter = (canvas: HTMLCanvasElement) => {
     leaf.num('right', ...lens.right)
     leaf.num('up', ...lens.up)
     leaf.num('gust', gust)
+    leaf.grid('move', still)
+    leaf.num('drop', 0)
     gl.bindVertexArray(hold)
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
     for (const chunk of chunks) {
@@ -154,12 +180,40 @@ export const createPainter = (canvas: HTMLCanvasElement) => {
     gl.clear(gl.DEPTH_BUFFER_BIT)
     gl.enable(gl.POLYGON_OFFSET_FILL)
     gl.polygonOffset(1.5, 3)
-    for (const [program, paint] of [[land, () => draw(dressed!.ground)], [solid, paintSolids]] as const) { program.use(); program.grid('view', lens.matrix); paint() }
+    for (const [program, paint] of [[land, () => draw(dressed!.ground)], [solid, paintSolids]] as const) { program.use(); program.grid('view', lens.matrix); if (program === solid) { program.grid('move', still); program.num('drop', 0) } paint() }
     paintLeaves(lens, share, 0)
     gl.disable(gl.POLYGON_OFFSET_FILL)
   }
 
-  const show = (view: View, beat: number, gust = 1) => {
+  const perform = (lens: Lens, poses: Pose[]) => {
+    for (const drop of [1, 0]) {
+      solid.use()
+      solid.num('drop', drop)
+      for (const { part, at, shade: falls } of poses) {
+        const [hold, count] = troupe[part].solids
+        if (!count || (drop && !falls)) continue
+        solid.grid('move', at)
+        gl.bindVertexArray(hold)
+        gl.drawArrays(gl.TRIANGLES, 0, count)
+      }
+    }
+    leaf.use()
+    leaf.grid('view', lens.matrix)
+    leaf.num('right', ...lens.right)
+    leaf.num('up', ...lens.up)
+    leaf.num('share', 1)
+    leaf.num('gust', 0)
+    for (const { part, at } of poses) {
+      const [hold, count] = troupe[part].strokes
+      if (!count) continue
+      leaf.num('total', count)
+      leaf.grid('move', at)
+      gl.bindVertexArray(hold)
+      gl.drawArraysInstanced(gl.TRIANGLE_FAN, 0, BLADE.length / 2, count)
+    }
+  }
+
+  const show = (view: View, beat: number, gust = 1, poses: Pose[] = []) => {
     if (!dressed) return
     const ratio = kit.wide / kit.high
     const lens = frameOf(view, ratio)
@@ -186,9 +240,12 @@ export const createPainter = (canvas: HTMLCanvasElement) => {
     draw(dressed.ground)
     solid.use()
     solid.grid('view', lens.matrix)
+    solid.grid('move', still)
+    solid.num('drop', 0)
     gl.enable(gl.CULL_FACE)
     paintSolids()
     gl.disable(gl.CULL_FACE)
+    perform(lens, poses)
     const wideAngle = Math.hypot(lens.tan * ratio, lens.tan)
     paintLeaves(lens, (chunk) => {
       const [dx, dy, dz] = [chunk.x - view.x, chunk.y - view.y, chunk.z - view.z]

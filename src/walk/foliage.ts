@@ -67,13 +67,13 @@ export const createFoliage = () => {
     const wide = high * (0.17 + roll() * 0.05)
     if (roll() < 0.5) { s.at(x, y, z); s.drum(0, -0.5, 0, high * 0.022, high * 0.3, 'trunk', 'trunk', 5, 0.8) }
     lay(0, x, y + high * 0.5, z, wide * 1.5, [0, 0, 0], roll(), 'pine', high * 0.42 / (wide * 1.5), 0, high * 0.005)
-    const many = 24
+    const many = 92
     for (let i = 0; i < many; i += 1) {
       const t = i / (many - 1)
       const turn = i * 2.399 + roll()
       const r = wide * (1.06 - t) * (0.75 + roll() * 0.4)
       const n: [number, number, number] = [Math.cos(turn) * 0.86, 0.35, Math.sin(turn) * 0.86]
-      lay(((i * 0.618) % 1), x + n[0] * r, y + high * (0.17 + t * 0.74), z + n[2] * r, wide * (0.95 - t * 0.55) * (0.8 + roll() * 0.4), n, roll(), 'pine', 1.55, n[0] * 0.3 + (roll() - 0.5) * 0.4, high * 0.012 * t)
+      lay(((i * 0.618) % 1), x + n[0] * r, y + high * (0.17 + t * 0.74), z + n[2] * r, wide * (0.5 - t * 0.24) * (0.8 + roll() * 0.45), n, roll(), 'pine', 1.75, n[0] * 0.5 + (roll() - 0.5) * 0.5, high * 0.012 * t)
     }
   }
   const shrub = ({ x, y, z, size, bloom, tint }: Plant) => {
@@ -129,15 +129,8 @@ export const createFoliage = () => {
     }
     for (let u = -length / 2 - gable; u < length / 2 + gable; u += 0.12) put(u, ridge + thick + 0.1, 0, [0, 1, 0], 0.1 + roll() * 0.05, 1.3 + (roll() - 0.5), 3.4)
   }
-  const sheep = (s: Solid, stand: { x: number; y: number; z: number; yaw: number; size?: number }) => {
-    const roll = seeded(`ewe/${stand.x.toFixed(2)}`)
-    const k = stand.size ?? 1
-    s.at(stand.x, stand.y, stand.z, stand.yaw, k)
-    for (const [lx, lz] of [[-0.3, -0.16], [-0.3, 0.16], [0.3, -0.16], [0.3, 0.16]]) s.box(lx, 0, lz, 0.09, 0.45, 0.09, 'dark')
-    s.lump(0.68, 0.62, 0, 0.42, 0.3, 0.24, 'dark', 0, 0.05)
-    clump(roll, [stand.x, stand.y + 0.72 * k, stand.z], [0.5 * k, 0.36 * k], 0.38 * k, 14, 'white', 1, 0)
-  }
   return {
+    clump: (seed: number, at: [number, number, number], reach: [number, number], stroke: number, count: number, paint: PaintName) => clump(seeded(`cast/${seed}`), at, reach, stroke, count, paint, 1.1, 0),
     grow: (s: Solid, stock: Stock, homes: Home[]) => {
       homes.forEach(straw)
       stock.trees.forEach((plant) => tree(s, plant))
@@ -145,7 +138,6 @@ export const createFoliage = () => {
       stock.shrubs.forEach(shrub)
       stock.hedges.forEach((plant) => hedge(s, plant))
       stock.climbers.forEach(climber)
-      stock.props.get('sheep')?.forEach((stand) => sheep(s, stand))
       for (const pot of stock.props.get('pots') ?? []) {
         const roll = seeded(`pot/${pot.x}`)
         for (const [off, r] of [[-0.35, 0.4], [0.45, 0.55]]) {

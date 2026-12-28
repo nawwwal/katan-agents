@@ -5,9 +5,10 @@ import { NUMERALS, numberAt } from '../village/numerals'
 import { plantOut, type Stock } from '../village/plant'
 import { FOOTPRINT, type Home } from '../village/plots'
 import { createFoliage, type Foliage } from './foliage'
-import { raise } from './houses'
+import { chimneyOf, raise } from './houses'
 import { paintId, type PaintName } from './paints'
 import { createSolid } from './solid'
+import type { Actor } from './stir'
 import { furnish, van } from './things'
 
 export const SPAN = 800
@@ -26,6 +27,7 @@ export type Country = {
   solids: Float32Array<ArrayBuffer>
   foliage: Foliage
   homes: Home[]
+  actors: Actor[]
   lanes: Array<Array<[number, number]>>
   walls: Uint8Array<ArrayBuffer>
   landings: Record<string, Landing>
@@ -107,7 +109,7 @@ const fence = (homes: Home[], stock: Stock) => {
     for (const along of [-0.6, 0, 0.6]) mark(x + Math.sin(yaw) * along - Math.cos(yaw) * 0.4 * out, z + Math.cos(yaw) * along + Math.sin(yaw) * 0.4 * out, 0.8)
   }
   for (const kind of ['walling', 'rail'] as const) for (const { x, z, yaw } of stock.props.get(kind) ?? []) for (const along of [-0.9, -0.3, 0.3, 0.9]) mark(x + Math.sin(yaw) * along, z + Math.cos(yaw) * along, 0.55)
-  for (const kind of ['tractor', 'digger', 'dumper', 'logs', 'cabin', 'bus', 'terrace', 'turbine', 'stack', 'trough'] as const) for (const { x, z } of stock.props.get(kind) ?? []) mark(x, z, kind === 'cabin' ? 2.8 : 1.7)
+  for (const kind of ['digger', 'dumper', 'logs', 'cabin', 'bus', 'terrace', 'turbine', 'stack', 'trough'] as const) for (const { x, z } of stock.props.get(kind) ?? []) mark(x, z, kind === 'cabin' ? 2.8 : 1.7)
   for (const { x, z } of stock.trees) mark(x, z, 0.55)
   for (const { x, z } of stock.pines) mark(x, z, 0.5)
   return walls
@@ -148,7 +150,13 @@ export const survey = (game: Layout): Country => {
     solid.at(px, heightAt(px, pz), pz, Math.atan2(-dz, dx))
     van(solid)
   }
-  return { heights, fields, map: canvas.transferToImageBitmap(), solids: solid.finish(), foliage: foliage.finish(), homes, landings, walls: fence(homes, stock), lanes: Object.keys(game.board.edges).map((id) => Array.from({ length: 25 }, (_, i) => { const { x, z } = lanePoint(game.board, id, i / 24); return [x, z] as [number, number] })) }
+  const actors: Actor[] = (['sheep', 'digger', 'tractor', 'turbine', 'washing', 'stack'] as const).flatMap((kind) => (stock.props.get(kind) ?? []).map(({ x, y, z, yaw, size = 1, seed }) => ({ kind, x, y: kind === 'stack' ? y + 12.2 * size : y, z, yaw, size: kind === 'stack' ? 2.2 * size : size, seed: seed ?? Math.abs(Math.sin(x * 12.9 + z * 78.2)) })))
+  for (const home of homes) {
+    if (home.kind === 'barn' || home.kind === 'church' || home.kind === 'hall') continue
+    const { x, y } = chimneyOf(home)
+    actors.push({ kind: 'chimney', x: home.x + x * Math.cos(home.yaw) * home.scale, y: home.y + y * home.scale, z: home.z - x * Math.sin(home.yaw) * home.scale, yaw: 0, size: 0.8, seed: Math.abs(Math.sin(home.x + home.z)) })
+  }
+  return { actors, heights, fields, map: canvas.transferToImageBitmap(), solids: solid.finish(), foliage: foliage.finish(), homes, landings, walls: fence(homes, stock), lanes: Object.keys(game.board.edges).map((id) => Array.from({ length: 25 }, (_, i) => { const { x, z } = lanePoint(game.board, id, i / 24); return [x, z] as [number, number] })) }
 }
 
 export { METRES }

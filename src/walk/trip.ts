@@ -3,8 +3,9 @@ import { voyage } from '../painted/voyage'
 import type { Point } from '../painted/frame'
 import island from '../painted/island.json'
 import { createPainter } from './painter'
-import { readHeight, type Country, type Layout } from './survey'
+import { METRES, readHeight, type Country, type Layout } from './survey'
 import { boardView, frameOf, type View } from './view'
+import { createStir, type Stir } from './stir'
 import { createWalker, type Walker, type Wish } from './walker'
 
 const WIDEST = 2304
@@ -40,11 +41,12 @@ const swoop = (t: number, ratio: number, end: View, ground: (x: number, z: numbe
   return { x, y, z, yaw: board.yaw + wrap(yaw - board.yaw) * look, pitch: mix(mix(board.pitch, pitch, look), end.pitch, smooth(0.8, 1, t)), roll: Math.sin(t * Math.PI) * Math.max(-0.12, Math.min(0.12, wrap(end.yaw - startTurn) * -0.08)), fov: mix(board.fov, end.fov, smooth(0.05, 0.85, t)), shift: board.shift! * (1 - smooth(0, 0.5, t)) }
 }
 
-const landingFor = (country: Country, game: GameDisplayState, viewer: string | undefined, at: Point) => {
+const landingFor = (country: Country, game: GameDisplayState, viewer: string | undefined, at?: Point) => {
   const corners = island.corners as unknown as Record<string, number[]>
   const rank = (id: string) => {
     const home = game.buildings[id]
     const [x, y] = corners[id]
+    if (!at) return Math.hypot(x - 700, y - 520) - (home ? 2000 : 0) - (home && home.playerId === viewer ? 2000 : 0)
     return Math.hypot(x - at.x, (y - at.y) * 1.6) - (home ? 90 : 0) - (home && home.playerId === viewer ? 70 : 0)
   }
   const id = Object.keys(country.landings).reduce((best, next) => rank(next) < rank(best) ? next : best)
@@ -72,6 +74,7 @@ export const createTrip = async (shell: HTMLElement, host: HTMLElement) => {
   let waiting: Array<() => void> = []
   let mode: 'home' | 'dive' | 'lane' = 'home'
   let walker: Walker | undefined
+  let stir: Stir | undefined
   let end: View | undefined
   let [t, way, beat] = [0, 1, 0]
   let detail = 1
@@ -87,14 +90,19 @@ export const createTrip = async (shell: HTMLElement, host: HTMLElement) => {
     country = data
     painter.dress(data)
     walker?.settle(data)
+    if (stir) stir.settle(data)
+    else stir = createStir(data)
+    haunt()
     if (mode === 'home') { painter.size(480, 320); painter.show(boardView(1.5), 0); painter.kit.gl.finish() }
     waiting.forEach((tell) => tell())
     waiting = []
     if (mode === 'lane') run()
   }
+  const haunt = () => { const field = game?.board.hexes.find(({ id }) => id === game!.board.robberHexId); stir?.haunt(field && { x: field.x * METRES, z: field.z * METRES }) }
   const plan = (next: GameDisplayState, who?: string) => {
     game = next
     viewer = who
+    haunt()
     const key = outline(next)
     if (key === drawn) return
     drawn = key
@@ -117,12 +125,12 @@ export const createTrip = async (shell: HTMLElement, host: HTMLElement) => {
   const paint = (dt: number) => {
     if (mode === 'dive') {
       const view = swoop(t, ratio(), end!, under)
-      painter.show(view, beat)
+      painter.show(view, beat, 1, stir!.step(dt, beat, view))
       painter.print(view, Math.min(1, (t * LENGTH) / TEAR), Math.min(1, (t * LENGTH) / 0.8))
       return
     }
     end = walker!.step(dt, wish(), quiet)
-    painter.show(end, beat, quiet ? 0 : 1)
+    painter.show(end, beat, quiet ? 0 : 1, stir!.step(quiet ? 0 : dt, beat, end))
     painter.print(end)
   }
   const home = () => {
@@ -215,7 +223,7 @@ export const createTrip = async (shell: HTMLElement, host: HTMLElement) => {
   return {
     plan,
     surveyed: () => country ? Promise.resolve() : new Promise<void>((done) => { waiting.push(done) }),
-    go: ({ isle, goods }: Plates, at: Point) => {
+    go: ({ isle, goods }: Plates, at?: Point) => {
       if (!country || !game) { voyage.phase = 'home'; return }
       quiet = matchMedia('(prefers-reduced-motion: reduce)').matches
       painter.plate(isle, goods)

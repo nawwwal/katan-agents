@@ -30,7 +30,7 @@ vec3 haze(vec3 tone, vec3 at) {
   float far = length(ray);
   float toward = dot(ray / far, sun) * 0.5 + 0.5;
   vec3 air = mix(vec3(0.42, 0.26, 0.74), vec3(0.98, 0.50, 0.36), toward * toward * toward);
-  return mix(tone, air, 0.42 * (1.0 - exp(-max(0.0, far - 40.0) / 420.0)));
+  return mix(tone, air, 0.42 * (1.0 - exp(-max(0.0, far - 40.0) / 420.0)) * mix(1.0, 0.16, smoothstep(30.0, 420.0, eye.y)));
 }
 `
 const GRAIN = `
@@ -43,6 +43,21 @@ vec2 brush(vec2 at, float far, float tile) {
   vec2 a = bristle(at + low * 3.7, s);
   vec2 b = bristle(at + (low + 1.0) * 3.7, s * 2.0);
   return b.g < octave - low ? b : a;
+}
+`
+
+const LEVEL = `
+float level(vec2 p) {
+  vec2 q = p / 2.0 + 200.0;
+  vec2 i = floor(q), f = q - i;
+  ivec2 k = clamp(ivec2(i), ivec2(0), ivec2(399));
+  return mix(mix(texelFetch(heights, k, 0).r, texelFetch(heights, k + ivec2(1, 0), 0).r, f.x), mix(texelFetch(heights, k + ivec2(0, 1), 0).r, texelFetch(heights, k + ivec2(1, 1), 0).r, f.x), f.y);
+}
+vec3 fallen(vec3 p) {
+  float high = max(0.0, p.y - level(p.xz));
+  vec2 q = p.xz - sun.xz / sun.y * high;
+  q = p.xz - sun.xz / sun.y * max(0.0, p.y - level(q));
+  return vec3(q.x, level(q) + 0.035 + 0.0012 * length(eye - p), q.y);
 }
 `
 
@@ -90,7 +105,8 @@ void main() {
   }
   if (marks.g > 0.42 + (ground.g - 0.5) * 0.3) row = ${id('white')};
   float facing = dot(n, sun);
-  float lit = step(0.10 + (stroke - 0.5) * 0.24, facing) * sunlit(world + n * 0.25 + vec3((ground.r - 0.5), 0.0, (ground.g - 0.5)) * min(1.4, 0.35 + far * 0.01), 0.0);
+  bool chalk = row == ${id('white')};
+  float lit = chalk && eye.y > 60.0 ? 1.0 : step(0.10 + (stroke - 0.5) * 0.24, facing) * sunlit(world + n * 0.25 + vec3((ground.r - 0.5), 0.0, (ground.g - 0.5)) * min(1.4, 0.35 + far * 0.01), 0.0);
   vec3 tone = tube(row, 1.0 - lit, stroke * 0.86 + 0.07 + (facing - 0.3) * 0.16 * lit);
   tone *= 0.97 + 0.06 * ground.g;
   ink = vec4(haze(tone, world), 1.0);
@@ -101,13 +117,27 @@ layout(location = 0) in vec3 point;
 layout(location = 1) in vec3 seed;
 layout(location = 2) in vec3 skin;
 uniform mat4 view;
+uniform mat4 move;
+uniform float drop;
+uniform sampler2D heights;
 out vec3 world;
 out vec3 slope;
 out vec2 at;
 flat out float row;
-void main() { world = point; slope = seed; at = skin.xy; row = skin.z; gl_Position = view * vec4(point, 1.0); }`
+${LEVEL}
+void main() {
+  world = (move * vec4(point, 1.0)).xyz;
+  slope = mat3(move) * seed;
+  at = skin.xy;
+  row = skin.z;
+  if (drop > 0.5) world = fallen(world);
+  gl_Position = view * vec4(world, 1.0);
+}`
 
 export const SOLID = `${HEAD}${GRAIN}
+uniform float drop;
+uniform sampler2D fields;
+uniform sampler2D map;
 in vec3 world;
 in vec3 slope;
 in vec2 at;
@@ -116,6 +146,14 @@ out vec4 ink;
 void main() {
   vec3 n = normalize(slope);
   float far = length(world - eye);
+  if (drop > 0.5) {
+    vec2 uv = world.xz / ${SPAN.toFixed(1)} + 0.5;
+    vec2 ground = brush(world.xz * vec2(1.0, 1.35), far, 7.0);
+    vec4 marks = texture(map, uv);
+    float under = marks.g > 0.5 ? ${id('white')} : marks.r > 0.5 ? ${id('lane')} : floor(texture(fields, uv).r * 255.0 + 0.5);
+    ink = vec4(haze(tube(under, 1.0, ground.r * 0.86 + 0.07), world), 1.0);
+    return;
+  }
   bool straw = row == ${id('thatch')};
   vec2 g = brush(straw ? at * vec2(1.0, 1.7) : at, far, straw ? 2.6 : 3.4);
   vec2 torn = bristle(at + 5.0, 4.0);
@@ -146,11 +184,18 @@ uniform vec3 up;
 uniform float share;
 uniform float total;
 uniform float gust;
+uniform mat4 move;
+uniform float drop;
+uniform sampler2D heights;
 out vec2 at;
 out vec3 world;
 flat out vec3 tone;
 flat out float key;
+${LEVEL}
 void main() {
+  float big = length(move[1].xyz);
+  vec3 stand = (move * vec4(place.xyz, 1.0)).xyz;
+  vec3 turned = mat3(move) * face.xyz / max(big, 1e-4);
   float rank = float(gl_InstanceID) / total;
   float keep = share >= 1.0 ? 1.0 : 1.0 - smoothstep(share * 0.8, share, rank);
   float seed = face.w;
@@ -160,15 +205,16 @@ void main() {
   at = corner;
   float turn = make.z;
   c = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * (c * vec2(1.0, make.y));
-  float grow = place.w * 0.5 * keep / sqrt(max(share, 0.08));
+  float clear = smoothstep(0.5, 3.0 + place.w * 1.6, length(stand - eye));
+  float grow = clear * big * place.w * 0.5 * keep / sqrt(max(share, 0.08));
   float sway = make.w * gust * (sin(beat * 1.7 + place.x * 0.21 + place.z * 0.13) + 0.5 * sin(beat * 3.1 + seed * 6.3));
-  vec3 middle = place.xyz + vec3(sway, sway * 0.2, sway * 0.6);
-  world = middle + (right * c.x + up * c.y) * grow + face.xyz * grow * 0.12;
-  float facing = dot(normalize(face.xyz + 1e-4), sun);
-  float lit = step(0.02 + (seed - 0.5) * 0.3, facing) * step(0.1, length(face.xyz));
-  if (lit > 0.5) lit = sunlit(middle + face.xyz * place.w * 0.35 + sun * place.w * 0.7, 0.0);
+  vec3 middle = stand + vec3(sway, sway * 0.2, sway * 0.6);
+  world = middle + (right * c.x + up * c.y) * grow + turned * grow * 0.12;
+  float facing = dot(normalize(turned + 1e-4), sun);
+  float lit = step(0.02 + (seed - 0.5) * 0.3, facing) * step(0.1, length(turned));
+  if (lit > 0.5) lit = sunlit(middle + turned * place.w * 0.35 + sun * place.w * 0.7, 0.0);
   float v = fract(seed * 7.13);
-  if (lit < 0.5 && face.y > 0.45 && fract(seed * 31.7) < 0.17) { lit = 1.0; facing = 0.0; v *= 0.6; }
+  if (lit < 0.5 && (face.y > 0.45 || make.x == ${id('pine')}) && fract(seed * 31.7) < 0.15) { lit = 1.0; facing = 0.0; v *= 0.6; }
   v = lit > 0.5 ? clamp(v * 0.72 + facing * 0.30, 0.0, 1.0) : v * 0.9;
   tone = haze(tube(make.x, 1.0 - lit, v), middle);
   gl_Position = view * vec4(world, 1.0);
@@ -187,12 +233,7 @@ out vec2 at;
 out vec3 world;
 flat out vec3 tone;
 flat out float key;
-float level(vec2 p) {
-  vec2 q = p / 2.0 + 200.0;
-  vec2 i = floor(q), f = q - i;
-  ivec2 k = clamp(ivec2(i), ivec2(0), ivec2(399));
-  return mix(mix(texelFetch(heights, k, 0).r, texelFetch(heights, k + ivec2(1, 0), 0).r, f.x), mix(texelFetch(heights, k + ivec2(0, 1), 0).r, texelFetch(heights, k + ivec2(1, 1), 0).r, f.x), f.y);
-}
+${LEVEL}
 void main() {
   float id = float(gl_InstanceID);
   vec2 cell = vec2(mod(id, side), floor(id / side));
@@ -207,21 +248,23 @@ void main() {
   float far = length(p - eye.xz) / (side * gap * 0.5);
   float fade = smoothstep(1.0, 0.72, far);
   vec2 shape = vec2(0.0);
-  if (row == ${id('pasture')}) shape = vec2(0.10, 0.20 + 0.22 * other);
-  if (row == ${id('wheat')}) shape = vec2(0.085, 0.72 + 0.26 * other);
-  if (row == ${id('heath')}) shape = vec2(0.20, 0.36 + 0.22 * other);
-  if (row == ${id('floor')}) shape = vec2(0.15, 0.24 + 0.24 * other);
+  if (row == ${id('pasture')}) shape = vec2(0.052, 0.17 + 0.28 * other * other);
+  if (row == ${id('wheat')}) shape = vec2(0.062, 0.72 + 0.26 * other);
+  if (row == ${id('heath')}) shape = vec2(0.085, 0.24 + 0.3 * other);
+  if (row == ${id('floor')}) shape = vec2(0.08, 0.2 + 0.3 * other * other);
   if (marks.r > 0.42 || marks.g > 0.2) shape *= 0.0;
   else if (marks.r > 0.05) shape.y = min(shape.y, 0.34);
   float y = level(p);
   if (abs(level(p + vec2(1.0, 0.0)) - y) + abs(level(p + vec2(0.0, 1.0)) - y) > 0.9 || y < 5.0) shape *= 0.0;
+  float patchy = 0.45 + 1.1 * hash(floor(p / 1.1 + hash(floor(p / 2.3)) * 2.0));
+  if (row != ${id('wheat')}) shape *= vec2(1.0, patchy);
   shape *= fade;
   float gust = sin(beat * 1.3 - p.x * 0.16 - p.y * 0.07) * 0.6 + 0.4 * sin(beat * 2.3 + p.y * 0.4 + key * 4.0);
   at = corner;
   float up = corner.y * 0.5 + 0.5;
   vec2 c = corner * vec2(1.25 - up * 1.05, 1.0);
   vec3 foot = vec3(p.x, y - 0.04, p.y);
-  world = foot + right * c.x * shape.x + vec3(0.0, up * shape.y, 0.0) + (vec3(0.7, 0.0, 0.35) * gust + right * (other - 0.5) * 1.4) * up * up * shape.y * 0.28;
+  world = foot + right * c.x * shape.x + vec3(0.0, up * shape.y, 0.0) + (vec3(0.7, 0.0, 0.35) * gust + right * (other - 0.5) * 2.6) * up * up * shape.y * 0.32;
   float lit = sunlit(foot + vec3(0.0, 0.35, 0.0), 0.0);
   float v = clamp(fract(key * 9.7) * 0.8 + 0.18 * gust, 0.0, 1.0);
   tone = haze(tube(row, 1.0 - lit, v), foot);
@@ -329,15 +372,18 @@ void main() {
   vec2 ray = normalize(world.xz - eye.xz);
   vec2 home = normalize(sun.xz);
   vec2 side = vec2(-home.y, home.x);
-  vec2 flow = vec2(dot(world.xz, side), dot(world.xz, home) * 1.3) + vec2(beat * 0.5, beat * 0.22);
-  vec2 g = brush(flow, far * 1.1, 44.0);
+  float turned = abs(dot(ray, side)) + (hash(floor(world.xz / 26.0)) - 0.5) * 0.12;
+  vec2 across = vec2(dot(world.xz, side), dot(world.xz, home) * 1.3);
+  vec2 flow = (turned > 0.71 ? across.yx * vec2(1.0, 1.3) + 31.0 : across) + vec2(beat * 0.5, beat * 0.22);
+  vec2 g = brush(flow, far * 1.1, 30.0);
   float toward = dot(ray, home);
-  float warm = smoothstep(0.35, 1.0, toward) * 0.86 + 0.10;
+  float aloft = smoothstep(30.0, 420.0, eye.y);
+  float warm = (smoothstep(0.35, 1.0, toward) * 0.86 + 0.10) * mix(1.0, smoothstep(0.55, 0.0, abs(ray.x * home.y - ray.y * home.x)) * 0.8 + 0.06, aloft);
   float lit = step(g.r, warm * 0.82);
   float row = ${id('sea')};
   float v = fract(g.r * 3.7 + g.g * 0.12);
   float column = abs(ray.x * home.y - ray.y * home.x);
-  float gleam = smoothstep(0.17, 0.0, column) * step(0.0, toward);
+  float gleam = smoothstep(mix(0.17, 0.09, aloft), 0.0, column) * step(0.0, toward);
   if (g.r < gleam * 0.86) { row = ${id('glint')}; lit = 1.0; }
   vec3 tone = tube(row, 1.0 - lit, v);
   ink = vec4(mix(tone, haze(tone, world), 0.55), 1.0);

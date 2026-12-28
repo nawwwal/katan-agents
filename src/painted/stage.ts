@@ -23,7 +23,6 @@ export type StageProps = {
 }
 
 const REACH = 30
-const MIDDLE: Point = { x: 700, y: 420 }
 const whenIdle = (work: () => void) => { if ('requestIdleCallback' in window) requestIdleCallback(work, { timeout: 6000 }); else setTimeout(work, 1500) }
 const targetOf = (action?: GameAction) => action && ('vertexId' in action ? action.vertexId : 'edgeId' in action ? action.edgeId : 'hexId' in action ? action.hexId : undefined)
 
@@ -237,7 +236,7 @@ export const createStage = (host: HTMLElement) => {
   const open = (at: Point) => Boolean(props && !props.cinematic && !goals.length && (fieldAt(at) ?? -1) >= 0)
   let trip: Promise<Trip | undefined> | undefined
   const prepare = () => trip ??= import('../walk/trip').then(({ createTrip }) => createTrip(host.parentElement!, host)).then((made) => { if (made && props) made.plan(props.game, props.viewerPlayerId); return made }).catch(() => undefined)
-  const go = async (at: Point) => {
+  const go = async (at?: Point) => {
     if (voyage.phase !== 'home') return
     voyage.phase = 'going'
     const ready = await prepare()
@@ -247,7 +246,7 @@ export const createStage = (host: HTMLElement) => {
     if (!props || !host.isConnected) { voyage.phase = 'home'; return }
     ready.go(portrait(), at)
   }
-  voyage.go = () => { void go(MIDDLE) }
+  voyage.go = () => { void go() }
   const press = (event: PointerEvent) => {
     const at = spot(event)
     const goal = event.button === 0 ? goalAt(at) : undefined

@@ -7,23 +7,6 @@ type Maker = (s: Solid, seed: number) => void
 const plank = (s: Solid, x: number, y: number, z: number, wide: number, high: number, deep: number) => s.box(x, y, z, wide, high, deep, 'timber')
 
 const MAKERS: Partial<Record<Prop, Maker>> = {
-  tractor: (s) => {
-    s.box(0.9, 0.9, 0, 1.9, 0.95, 0.95, 'green')
-    s.box(-0.55, 0.75, 0, 1.3, 0.7, 1.2, 'green')
-    s.box(-0.6, 1.45, 0, 1.25, 1.35, 1.25, 'glass')
-    s.box(-0.6, 2.8, 0, 1.5, 0.14, 1.5, 'green')
-    s.beam([1.2, 1.8, 0.3], [1.2, 2.7, 0.3], 0.1, 'iron')
-    for (const z of [-0.85, 0.85]) { s.wheel(-0.7, 0.85, z, 0.86, 0.45, 'iron', 'gold'); s.wheel(1.35, 0.5, z * 0.88, 0.5, 0.3, 'iron', 'gold') }
-  },
-  digger: (s) => {
-    s.box(0, 0.7, 0, 2.2, 0.9, 1.7, 'amber')
-    s.box(0.3, 1.6, 0.35, 1.1, 1.3, 0.95, 'glass')
-    s.box(0.3, 2.9, 0.35, 1.25, 0.12, 1.1, 'amber')
-    for (const z of [-0.85, 0.85]) { s.box(0, 0, z, 2.7, 0.7, 0.5, 'iron') }
-    s.beam([0.9, 1.4, -0.35], [2.6, 3.1, -0.35], 0.32, 'amber')
-    s.beam([2.6, 3.1, -0.35], [3.9, 1.3, -0.35], 0.26, 'amber')
-    s.box(3.95, 0.7, -0.35, 0.7, 0.7, 0.9, 'iron')
-  },
   dumper: (s) => {
     s.box(0.4, 0.8, 0, 2.8, 0.9, 1.7, 'amber')
     s.box(-1.4, 0.8, 0, 0.9, 1.5, 1.4, 'amber')
@@ -66,16 +49,14 @@ const MAKERS: Partial<Record<Prop, Maker>> = {
   washing: (s) => {
     for (const x of [-3, 3]) s.box(x, -0.2, 0, 0.1, 2.5, 0.1, 'timber')
     s.beam([-3, 2.2, 0], [3, 2.2, 0], 0.03, 'iron')
-    for (const [x, w, h] of [[-2, 1.2, 1.1], [-0.6, 0.9, 1.3], [0.7, 1.3, 1], [2, 0.8, 0.8]]) s.box(x, 2.2 - h, 0, w, h, 0.03, 'white')
   },
   walling: (s, seed) => {
     for (let i = 0; i < 5; i += 1) { const t = (seed * 13 + i * 0.37) % 1; s.lump((i - 2) * 0.01, -0.25, (i - 2) * 0.44, 0.5, 0.75 + t * 0.4, 0.5, 'stone', t * 3, 0.16, 5) }
   },
   rail: (s) => { s.box(0, -0.3, -1, 0.13, 1.4, 0.13, 'timber'); for (const y of [0.4, 0.8]) s.box(0, y, 0, 0.06, 0.13, 2.1, 'timber') },
-  turbine: (s, seed) => {
+  turbine: (s) => {
     s.drum(0, -1, 0, 0.55, 24, 'white', 'white', 8, 0.55)
     s.box(0, 22.8, 0.4, 0.8, 0.8, 1.9, 'white')
-    for (let i = 0; i < 3; i += 1) { const a = seed * 6 + (i * Math.PI * 2) / 3; s.beam([0, 23.2, 1.5], [Math.cos(a) * 9, 23.2 + Math.sin(a) * 9, 1.5], 0.42, 'white') }
   },
   stack: (s) => { s.drum(0, -1, 0, 1.3, 13, 'clay', 'dark', 9, 0.62) },
   cabin: (s) => {

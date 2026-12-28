@@ -42,6 +42,8 @@ export const roofOf = (kind: Home['kind'], seed: number) => {
   return { eave: 2.75 + roll() * 0.45, ridge: 5.7 + roll() * 0.7 - (kind === 'small' ? 0.6 : 0), over: 0.55, gable: 0.45, thick: 0.42, sag: 0.16 }
 }
 
+export const chimneyOf = ({ kind, seed }: Home) => ({ x: (seeded(`flue/${seed}`)() < 0.5 ? -1 : 1) * (FOOTPRINT[kind].length / 2 - 0.75), y: roofOf(kind, seed).ridge + 2.3 })
+
 type Roof = { long: number; wide: number; eave: number; ridge: number; over: number; gable: number; thick: number; sag: number; seed: number; paint: PaintName }
 
 const thatch = (s: Solid, { long, wide, eave, ridge, over, gable, thick, sag, seed, paint }: Roof) => {
@@ -142,7 +144,7 @@ const cottage = (s: Solid, home: Home, small: boolean) => {
     s.tri([x - 0.85, high, z], [x + 0.85, high, z], [x, top - 0.15, z], wall)
     for (const side of [-1, 1]) s.beam([x + side * cx, high - 0.2, z + 0.36], [x, top - 0.08, z + 0.36], 0.2, 'thatch')
   }
-  const stack = (roll() < 0.5 ? -1 : 1) * (long / 2 - 0.75)
+  const stack = chimneyOf(home).x
   chimney(s, stack, 0, eave, ridge + 1.75, roll())
   if (!small && roll() < 0.5) chimney(s, -stack * 0.4, 0.1, ridge - 1, ridge + 1.4, roll())
 }

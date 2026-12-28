@@ -36,7 +36,7 @@ const post = (name, body) => fetch('http://localhost:8799/' + name, { method: 'P
 await nap(2500)
 const name = wanted.get('name') ?? 'life'
 if (wanted.has('film')) {
-  const recorder = new MediaRecorder(sheet.captureStream(60), { mimeType: 'video/webm;codecs=vp9', videoBitsPerSecond: 40_000_000 })
+  const recorder = new MediaRecorder(sheet.captureStream(60), { mimeType: 'video/webm;codecs=vp9', videoBitsPerSecond: 24_000_000 })
   const chunks = []
   recorder.ondataavailable = (event) => chunks.push(event.data)
   const stopped = new Promise((done) => { recorder.onstop = done })
