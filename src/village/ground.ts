@@ -45,8 +45,9 @@ float giantLine(vec2 world) {
   if (uGiant.w <= 0.001) return 0.0;
   float turned = atan(uGiant.x, 820.0 - uGiant.y);
   vec2 away = world - uGiant.xy;
-  vec2 p = vec2(away.x * cos(turned) - away.y * sin(turned), away.x * sin(turned) + away.y * cos(turned)) / uGiant.z * mix(vec2(1.12, 0.92), vec2(0.86, 0.90), uRise);
-  p.y -= 0.12 * uRise;
+  vec2 p = vec2(away.x * cos(turned) - away.y * sin(turned), away.x * sin(turned) + away.y * cos(turned)) / uGiant.z * mix(vec2(1.12, 0.92), vec2(0.98, 1.08), uRise);
+  p.y -= 0.21 * uRise;
+  p.x *= 1.0 - 0.34 * uRise * smoothstep(0.02, 0.36, p.y) * smoothstep(0.34, 0.24, abs(p.x));
   if (dot(p, p) > 0.72) return 0.0;
   float d = abs(length(p - uGiantJoint[0]) - 0.058);
   float body = min(bone(p, uGiantJoint[1], uGiantJoint[2]) - mix(0.075, 0.052, uRise), 1.0);

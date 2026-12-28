@@ -14,7 +14,7 @@ export const numberAt = (land: Land, buildings: Built, plot: Plot) => {
   const home = plot.terrain === 'ore' ? 16 : plot.terrain === 'brick' ? -12 : 3
   const near = Object.entries(buildings).map(([id, built]) => ({ ...vertexPoint(land.board, id), reach: built.type === 'city' ? 45 : 33 })).filter((spot) => Math.hypot(spot.x - plot.x, spot.z - plot.z) < 90)
   const below = near.some((spot) => spot.z > plot.z + 40 && Math.abs(spot.x - plot.x) < 15)
-  for (const other of land.plots) if (other.terrain === 'ore' && other.z - plot.z > 60 && other.z - plot.z < 130 && Math.abs(other.x - plot.x) < 80) near.push({ x: other.x, z: other.z - 34, reach: 36 })
+  for (const other of land.plots) if (other.terrain === 'ore' && other.z - plot.z > 60 && other.z - plot.z < 130 && Math.abs(other.x - plot.x) < 80) near.push({ x: other.x, z: other.z - 34, reach: 46 })
   const swing = below ? 0 : 27
   let best = { x: plot.x, z: plot.z + home, wide, high }
   let least = Infinity
@@ -152,7 +152,7 @@ export const createInk = (size: number) => {
     }
     if (word) {
       const row = land.plots.filter((plot) => Math.abs(plot.z) < 1).sort((left, right) => left.x - right.x)
-      row.forEach((plot, index) => { const letter = word[index]; if (LETTERS[letter]) cut(written.get(letter)!, LETTERS[letter].wide, plot.x, plot.z + 4, 66) })
+      row.forEach((plot, index) => { const letter = word[index]; if (LETTERS[letter]) cut(written.get(letter)!, LETTERS[letter].wide, plot.x, plot.z + 11, 56) })
     } else for (const plot of land.plots) {
       if (!plot.tile.number) continue
       const spot = numberAt(land, game.buildings, plot)
