@@ -57,14 +57,16 @@ const buildAtlas = () => {
       context.textAlign = 'center'
       context.fillStyle = '#22424d'
       if (kind === 'any') {
-        context.font = '800 118px Besley, Georgia, serif'
-        context.fillText('3', CELL / 2, 124)
-        context.font = '700 52px Besley, Georgia, serif'
-        context.fillText('FOR 1', CELL / 2, 190)
+        context.font = '800 176px Besley, Georgia, serif'
+        context.fillText('3', CELL / 2, 164)
+        context.font = '800 66px Besley, Georgia, serif'
+        context.fillText('for 1', CELL / 2, 236, 244)
       } else {
-        context.font = '800 62px Besley, Georgia, serif'
-        context.fillText('2 for 1', CELL / 2, 206, 236)
-        context.save(); context.translate(CELL / 2, 88); context.scale(1.5, 1.5); drawGoods(context, kind); context.restore()
+        context.font = '800 146px Besley, Georgia, serif'
+        context.fillText('2', CELL / 2, 182)
+        context.font = '800 66px Besley, Georgia, serif'
+        context.fillText('for 1', CELL / 2, 244, 244)
+        context.save(); context.translate(CELL / 2, 40); context.scale(1.12, 1.12); drawGoods(context, kind); context.restore()
       }
     }))
     for (const [value, glyph] of Object.entries(NUMERALS)) cell(4 + Number(value), () => {

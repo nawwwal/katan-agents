@@ -242,8 +242,8 @@ export const createLife = (things: Things) => {
       const z = cove.z + cove.oz * 84
       const yaw = Math.PI / 2 * (index % 2 ? 1 : -1) + (roll() - 0.5) * 0.24
       const seed = Math.min(0.99, roll())
-      moored.push({ x, y: 0, z, yaw, pose: 4, seed, size: 1.5, cloth: [0.86, 0.85, 0.80] })
-      signs.push({ x, y: 0, z, yaw: yaw - Math.PI / 2 * (index % 2 ? 1 : -1), width: 4.4 * 1.5, height: 4.4 * 1.5, cell: RATE_CELL[cove.resource ?? 'any'], swell: 1.7, shift: [index % 2 ? 0.55 : -0.55, 4.6 * 1.5, 1.25], seed })
+      moored.push({ x, y: 0, z, yaw, pose: 4, seed, size: 2.15, cloth: [0.86, 0.85, 0.80] })
+      signs.push({ x, y: 0, z, yaw: yaw - Math.PI / 2 * (index % 2 ? 1 : -1), width: 4.4 * 2.15, height: 4.4 * 2.15, cell: RATE_CELL[cove.resource ?? 'any'], swell: 1.7, shift: [index % 2 ? 0.78 : -0.78, 4.6 * 2.15, 1.8], seed })
       for (let small = 0; small < 1; small += 1) {
         const off = roll() < 0.5 ? -1 : 1
         const far = 54 + roll() * 8
