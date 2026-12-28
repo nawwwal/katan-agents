@@ -13,11 +13,22 @@ type DialogProps = {
   humanId: string
   dialog: DialogName
   agentStatuses?: Record<string, AgentStatus>
+  muted: boolean
+  onMuted: (value: boolean) => void
+  onLeave: () => void
+  onDialog: (dialog: DialogName) => void
   onClose: () => void
   onAction: (action: GameAction) => boolean
 }
 
 const step = (resource: Resource, by: number) => (current: Resources) => ({ ...current, [resource]: Math.max(0, current[resource] + by) })
+
+const waiting = (game: GameDisplayState, humanId: string) => currentActorId(game) !== humanId ? 'Cards are played on your own turn.'
+  : game.phase === 'move-robber' ? 'Move the giant first.'
+    : game.phase === 'setup-settlement' || game.phase === 'setup-road' ? 'Cards wait until everyone has settled.'
+      : game.playedDevelopmentThisTurn ? 'You have played a card this turn.'
+        : game.phase !== 'pre-roll' && game.phase !== 'action' ? 'Finish this first.'
+          : 'A new card waits until your next turn.'
 
 function CardsDialog({ game, humanId, onClose, onAction }: Pick<DialogProps, 'game' | 'humanId' | 'onClose' | 'onAction'>) {
   const player = game.players.find((candidate) => candidate.id === humanId)!
@@ -34,10 +45,10 @@ function CardsDialog({ game, humanId, onClose, onAction }: Pick<DialogProps, 'ga
             <h3>{DEVELOPMENT_NAME[card]}{count > 1 ? <b> ×{count}</b> : null}</h3>
             <p>{DEVELOPMENT_SHORT[card]}</p>
           </div>
-          {card === 'victory-point' ? null : <Tag cords={2} disabled={!action} onClick={() => { if (action && onAction(action)) onClose() }}>Play it</Tag>}
+          {action ? <Tag cords={2} onClick={() => { if (onAction(action)) onClose() }}>Play it</Tag> : null}
         </li>
       })}</ul>
-      {kinds.some(({ card }) => card !== 'victory-point') && !playable.length ? <Slab className="aside"><p>{game.playedDevelopmentThisTurn ? 'You have played a card this turn.' : 'A new card waits until your next turn.'}</p></Slab> : null}
+      {kinds.some(({ card }) => card !== 'victory-point') && !playable.length ? <Slab className="aside"><p>{waiting(game, humanId)}</p></Slab> : null}
     </> : <Slab title="Your cards"><p>None yet. One costs {describeResources(BUILD_COSTS.development)}.</p></Slab>}
   </Place>
 }
@@ -47,9 +58,9 @@ function DiscardDialog({ game, humanId, required, onAction }: Pick<DialogProps, 
   const [chosen, setChosen] = useState<Resources>(emptyResources)
   const left = required - resourceTotal(chosen)
   const others = game.discardQueue.filter((id) => id !== humanId).flatMap((id) => game.players.find((candidate) => candidate.id === id)?.name ?? [])
-  return <Place title={`Put back ${required}`} acts={<Tag tint={left ? undefined : 'berry'} disabled={left !== 0} onClick={() => onAction({ type: 'discard', resources: chosen })}>{left ? `Choose ${left} more` : `Put ${required} back`}</Tag>}>
-    <Slab className="between" title={`Put back ${required}`}><p>A seven, and you hold {player.resourceCount}. Over seven, half goes back.{others.length ? ` ${others.join(' and ')} too.` : ''}</p></Slab>
-    <Goods label="Goes back" tint={player.color} values={chosen} note={(resource) => `${player.resources[resource] - chosen[resource]} left`} canAdd={(resource) => left > 0 && chosen[resource] < player.resources[resource]}
+  return <Place title={`Put back ${required}`} acts={left ? null : <Tag onClick={() => onAction({ type: 'discard', resources: chosen })}>Put {required} back</Tag>}>
+    <Slab className="between" title={`Put back ${required}`}><p>A seven, and you hold {player.resourceCount}. Over seven, half goes back.{left ? ` Choose ${left} more.` : ''}{others.length ? ` ${others.join(' and ')} too.` : ''}</p></Slab>
+    <Goods label="Goes back" tint="plain" values={chosen} note={(resource) => `${player.resources[resource] - chosen[resource]} left`} canAdd={(resource) => left > 0 && chosen[resource] < player.resources[resource]}
       onAdd={(resource) => setChosen(step(resource, 1))} onTake={(resource) => setChosen(step(resource, -1))} />
   </Place>
 }
@@ -71,7 +82,7 @@ function PlentyDialog({ game, onAction }: Pick<DialogProps, 'game' | 'onAction'>
   const fits = (values: Resources) => options.filter((action) => (Object.keys(values) as Resource[]).every((resource) => count(action.resources, resource) >= values[resource]))
   const total = resourceTotal(chosen)
   const action = total === 2 ? fits(chosen)[0] : undefined
-  return <Place title="Take any two" acts={<Tag tint={action ? 'berry' : undefined} disabled={!action} onClick={() => action && onAction(action)}>{total < 2 ? `Choose ${2 - total} more` : 'Take them'}</Tag>}>
+  return <Place title="Take any two" acts={action ? <Tag onClick={() => onAction(action)}>Take them</Tag> : null}>
     <Slab className="between" title="Take any two"><p>Two goods from the bank, the same or different.</p></Slab>
     <Goods label="From the bank" values={chosen} canAdd={(resource) => total < 2 && fits(step(resource, 1)(chosen)).length > 0} onAdd={(resource) => setChosen(step(resource, 1))} onTake={(resource) => setChosen(step(resource, -1))} />
   </Place>
@@ -85,8 +96,14 @@ function MonopolyDialog({ game, humanId, onAction }: Pick<DialogProps, 'game' | 
   </Place>
 }
 
-function RulesDialog({ onClose }: { onClose: () => void }) {
-  return <Place title="How to play" className="noticing" onClose={onClose}>
+function RulesDialog({ game, humanId, muted, onMuted, onLeave, onDialog, onClose }: Pick<DialogProps, 'game' | 'humanId' | 'muted' | 'onMuted' | 'onLeave' | 'onDialog' | 'onClose'>) {
+  const held = game.players.find((player) => player.id === humanId)?.development.length ?? 0
+  return <Place title="Notes" className="noticing" onClose={onClose} acts={<>
+    <Tag onClick={() => onDialog('history')}>What happened</Tag>
+    {held ? <Tag onClick={() => onDialog('cards')}>Your cards</Tag> : null}
+    <Tag onClick={() => onMuted(!muted)} aria-pressed={!muted}>{muted ? 'Sound is off' : 'Sound is on'}</Tag>
+    <Tag onClick={onLeave}>Leave the game</Tag>
+  </>}>
     <div className="prop notice" data-prop="plank" data-clip="true">
       <section className="prop" data-prop="sheet" data-tint="bright"><h3>Win</h3><p>First to 10 points. A house is 1, a town is 2. The longest road (five or more) and the largest army (three knights or more) are 2 each. Some cards hide a point.</p></section>
       <section className="prop" data-prop="sheet" data-tint="bright"><h3>Your turn</h3><p>Roll the dice. Every field with that number pays the houses around it: 1 each, 2 to a town. Then trade and build as much as you like, and ring the bell.</p></section>
@@ -134,7 +151,7 @@ export function Dialogs(props: DialogProps) {
   if (game.phase === 'game-over') return <VictoryDialog game={game} humanId={humanId} />
   if (dialog === 'trade') return <TradeTable game={game} humanId={humanId} onClose={onClose} onAction={onAction} />
   if (dialog === 'cards') return <CardsDialog game={game} humanId={humanId} onClose={onClose} onAction={onAction} />
-  if (dialog === 'rules') return <RulesDialog onClose={onClose} />
+  if (dialog === 'rules') return <RulesDialog {...props} />
   if (dialog === 'history') return <HistoryDialog game={game} onClose={onClose} />
   return null
 }

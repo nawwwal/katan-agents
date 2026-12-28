@@ -8,8 +8,8 @@ import { useOverlay } from './useOverlay'
 
 const DARK = new Set<string | undefined>(['berry', 'coral', 'blue'])
 
-export function Tag({ tint, className = '', cords = 1, children, ...rest }: React.ComponentProps<'button'> & { tint?: PropTint; cords?: number }) {
-  return <button type="button" data-weight="deep" {...rest} className={`prop hang ${DARK.has(tint) ? 'light' : ''} ${className}`} data-prop="tag" data-tint={tint} data-cords={cords}>{children}</button>
+export function Tag({ tint, className = '', cords = 1, cord, children, ...rest }: React.ComponentProps<'button'> & { tint?: PropTint; cords?: number; cord?: number }) {
+  return <button type="button" data-weight="deep" {...rest} className={`prop hang ${DARK.has(tint) ? 'light' : ''} ${className}`} data-prop="tag" data-tint={tint} data-cords={cords} data-cord={cord}>{children}</button>
 }
 
 export function Pennant({ color, children, off = false }: { color: PlayerColor; children: React.ReactNode; off?: boolean }) {
@@ -33,6 +33,10 @@ export function Place({ title, onClose, closeLabel = 'Close', acts, className = 
       <Tailboard className={className} acts={<>{acts}{onClose ? <Tag onClick={onClose}>{closeLabel}</Tag> : null}</>}>{children}</Tailboard>
     </section>
   </div>
+}
+
+export function Neighbour({ color }: { color?: PlayerColor }) {
+  return color ? <i className="prop neighbour" data-prop="neighbour" data-seat={color} aria-hidden="true" /> : null
 }
 
 export function Slab({ title, className = '', children }: { title?: string; className?: string; children?: React.ReactNode }) {
