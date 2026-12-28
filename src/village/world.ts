@@ -16,18 +16,32 @@ import { plantOut } from './plant'
 import { createPlants, type Plant } from './plants'
 import { createScans } from './scans'
 import * as models from './things'
+import type { Stand } from './things'
 import { createView, type Pose } from './view'
 import { createSea, createSky } from './weather'
 import { bedLayout, createBed, type BedNews } from './bed'
 import { createHands } from './hands'
 import { createPicture, slice, type Finish } from './picture'
 import { createFeast } from './feast'
+import { gardens } from './gardens'
 import { createPlay } from './play'
 import { table } from './table'
 import { currentActorId } from '../game/engine'
 import { visibleScore } from '../game/room'
 import { scape } from '../audio/scape'
 
+const REACH: Partial<Record<Prop, [reach: number, slope: number]>> = { washing: [2.6, 0.5], sheep: [0.6, 0.5], stone: [0.7, 9], bale: [0.7, 0.6], bench: [0.8, 0.5], terrace: [2, 1.6] }
+const grounded = (kind: Prop, stands: Stand[], heightAt: (x: number, z: number) => number) => {
+  const print = REACH[kind]
+  if (!print) return stands
+  return stands.flatMap((stand) => {
+    const reach = print[0] * (stand.size ?? 1)
+    const levels = [0, 1, 2, 3].map((turn) => heightAt(stand.x + Math.cos(stand.yaw + (turn * Math.PI) / 2) * reach, stand.z - Math.sin(stand.yaw + (turn * Math.PI) / 2) * reach))
+    const low = Math.min(...levels)
+    if (Math.max(...levels) - low > print[1]) return []
+    return kind === 'terrace' ? stand : { ...stand, y: low }
+  })
+}
 const TALL = new Set<Prop>(['bus', 'terrace', 'lamp', 'signpost', 'washing', 'cabin', 'stack', 'turbine', 'digger', 'dumper'])
 
 export type PlacementMode = 'road' | 'settlement' | 'city' | null
@@ -173,6 +187,7 @@ export const createWorld = (host: HTMLElement) => {
     else feast.clear()
     const stock = plantOut(terrain.land, terrain.heightAt, ink, game, village)
     const views = told?.word ? [] : Object.keys(game.buildings).map((vertexId) => landing(terrain!.land, terrain!.heightAt, game, vertexId))
+    gardens(terrain.land, terrain.heightAt, ink, game, village, views, stock)
     const eyes = views.map((view) => view.eye)
     const clear = (open: number, far: number) => (item: { x: number; z: number }) => views.every((view) => !inView(view, item.x, item.z, open, far, 1.6))
     const apart = (reach: number) => (item: { x: number; z: number }) => eyes.every((eye) => Math.hypot(eye.x - item.x, eye.z - item.z) > reach)
@@ -206,7 +221,7 @@ export const createWorld = (host: HTMLElement) => {
       }
     }
     plants.sync(stock)
-    for (const kind of Object.keys(props) as Prop[]) props[kind].fill((stock.props.get(kind) ?? []).filter(feast.keeps(13.5)).filter(apart(kind === 'terrace' || kind === 'bus' ? 6.5 : 3.2)).filter(TALL.has(kind) ? clear(0.3, 60) : () => true))
+    for (const kind of Object.keys(props) as Prop[]) props[kind].fill(grounded(kind, stock.props.get(kind) ?? [], terrain.heightAt).filter(feast.keeps(13.5)).filter(apart(kind === 'terrace' || kind === 'bus' ? 6.5 : 3.2)).filter(TALL.has(kind) ? clear(0.3, 60) : () => true))
     signs.fill([...life.sync(terrain.land, terrain.heightAt, ink, game, village, stock.trees), ...(told?.word ? [] : [...gateSigns(terrain.land, terrain.heightAt, stock.gates), ...fieldFlags(terrain.land, terrain.heightAt).filter(clear(0.3, 110))])])
     renderer.shadowMap.needsUpdate = true
     if (import.meta.env.DEV) console.info('populate', Math.round(performance.now() - t0))
@@ -423,7 +438,7 @@ export const createWorld = (host: HTMLElement) => {
     if (!name || !best) return
     const door = doorstep(best)
     if (name === 'lane' && door) view.fly(door)
-    if ((name === 'rooftops' || name === 'build') && door) view.fly(view.clear({ ...door, d: name === 'build' ? 190 : 62 }))
+    if ((name === 'rooftops' || name === 'build') && door) view.fly(view.clear({ ...door, d: name === 'build' ? 190 : 44 }))
     if (name === 'town' && door) view.fly(view.clear({ ...door, d: 110 }))
     view.settle()
   }

@@ -136,7 +136,7 @@ export const settle = (land: Land, heightAt: HeightAt, game: Pick<GameDisplaySta
       const next = index + 1 < angles.length ? angles[index + 1] : angles[0] + Math.PI * 2
       return angle + (next - angle) / 2
     })
-    const limit = city ? 10 : 6
+    const limit = city ? 18 : 11
     let count = 0
     const ring = (radius: number, kinds: HomeKind[], swing = 0) => {
       for (const gap of gaps) {
@@ -211,6 +211,14 @@ export const settle = (land: Land, heightAt: HeightAt, game: Pick<GameDisplaySta
     flank('small', -dusk as 1 | -1, 1, 4.8, [17.2, 18.2, 16.4])
     show('small', 1, 1, [33, 36, 30, 40], [0.36, 0.44], facing(uz - ux * 0.6, -ux - uz * 0.6))
     show('long', -1, 0, [34, 38, 42, 30], [0.36, 0.44], facing(-uz - ux * 0.6, ux - uz * 0.6))
+    const packed = (kinds: HomeKind[], ahead: number[], outs: number[]) => {
+      for (const step of ahead) for (const side of [hand, -hand]) for (const out of outs) {
+        const at = spot(step + (random() - 0.5) * 3, side * (out + (random() - 0.5) * 2))
+        const turn = random() < 0.5 ? facing(uz * side, -ux * side) : facing(-ux, -uz)
+        if (put(kinds[Math.floor(random() * kinds.length)], at.x, at.z, turn + (random() - 0.5) * 0.3, Math.floor(random() * 2))) { count += 1; break }
+      }
+    }
+    packed(['small', 'long', 'small'], city ? [10, 22, 35, 47] : [12, 27, 42], [15, 18, 22, 26])
     if (city) {
       const behind = (kind: HomeKind, sides: number[], outs: number[]) => {
         for (const out of outs) for (const back of [15, 19, 23, 11, 27]) for (const side of sides) {

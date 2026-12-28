@@ -575,7 +575,7 @@ void main() {
       through = 0.75;
     }
     if (blooming) {
-      float afar = smoothstep(34.0, 90.0, length(cameraPosition - vWorld));
+      float afar = smoothstep(20.0, 54.0, length(cameraPosition - vWorld));
       float drifts = smoothstep(0.36, 0.52, texture2D(uNoise, vWorld.xz * 0.23 + vWorld.y * 0.2).g);
       c = mix(c, mix(vBloom, vBloom * vBloom * 1.15, 0.22 * uRise), max(uRise * (0.74 + 0.22 * drifts), afar * drifts * 0.92) * step(0.5, vLook.w));
     }
@@ -655,8 +655,8 @@ export const createPlants = (air: Air, scans: Scans, phone: boolean) => {
   }
   const pines = [make(pine('pine-a', 12.5, 3.1, false), pine('pine-a', 12.5, 3.1, true), 2400, 260), make(pine('pine-b', 9.6, 2.7, false), pine('pine-b', 9.6, 2.7, true), 2400, 260)]
   const oaks = [make(broad('oak-a', 9.4, 4.2, false), broad('oak-a', 9.4, 4.2, true), 900, 60), make(broad('oak-b', 7.2, 3.5, false), broad('oak-b', 7.2, 3.5, true), 900, 60)]
-  const bushes = [make(bush('bush-a', false), bush('bush-a', true), 4200, 700)]
-  const hedges = [make(hedgerow('hedge-a', false), hedgerow('hedge-a', true), 3600, 260)]
+  const bushes = [make(bush('bush-a', false), bush('bush-a', true), 9000, 700)]
+  const hedges = [make(hedgerow('hedge-a', false), hedgerow('hedge-a', true), 6400, 260)]
   const climbers = [make(climber('climb-a'), climber('climb-a'), 160, 160)]
   const stands = [...pines, ...oaks, ...bushes, ...hedges, ...climbers]
   const seen = { x: 1e9, z: 0, reach: -1 }
@@ -669,7 +669,7 @@ export const createPlants = (air: Air, scans: Scans, phone: boolean) => {
     Object.assign(seen, { x: eye.x, z: eye.z, reach })
     pines.forEach((set) => set.split(eye.x, eye.z, reach))
     oaks.forEach((set) => set.split(eye.x, eye.z, reach))
-    bushes[0].split(eye.x, eye.z, reach * 0.8)
+    bushes[0].split(eye.x, eye.z, reach * 0.42)
     hedges[0].split(eye.x, eye.z, reach * 0.52)
     climbers[0].split(eye.x, eye.z, reach)
   }
