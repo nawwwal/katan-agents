@@ -4,7 +4,7 @@ import { visibleScore } from '../game/room'
 import type { AgentStatus, DevelopmentCard, GameAction, GameDisplayState, Resource, Resources } from '../game/types'
 import { emptyResources } from '../game/types'
 import type { DialogName } from './Hud'
-import { Goods, Place, Rope, Slab, Still, Tag } from './Slate'
+import { Goods, Place, Slab, Still, Tag } from './Slate'
 import { TradeResponse, TradeTable } from './Trade'
 import { BUILD_COSTS, DEVELOPMENT_ART, DEVELOPMENT_CARDS, DEVELOPMENT_NAME, DEVELOPMENT_SHORT, describeResources, inVillageWords, resourceTotal } from './gameVisuals'
 

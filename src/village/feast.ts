@@ -74,13 +74,20 @@ const mast = () => models.bind([
   { geometry: at(new THREE.CylinderGeometry(0.010, 0.014, 1, 8), 0, 0.5, 0), tone: LINEN },
 ])
 
+const yacht = () => {
+  const geometry = models.boat()
+  const slot = geometry.getAttribute('aSlot')
+  for (let index = 0; index < slot.count; index += 1) if (Math.round(slot.getX(index)) % 16 === models.SLOT.cloth) slot.setX(index, models.SLOT.tint)
+  return geometry
+}
+
 export const createFeast = (things: Things, light: boolean) => {
-  const tables = things.crowd(table(), 24)
+  const tables = things.crowd(table(), 30)
   const flags = things.crowd(pennon(), 520, 0, !light)
   const masts = things.crowd(mast(), 10)
-  const guests = things.crowd(models.personFar(), light ? 110 : 190)
+  const guests = things.crowd(models.personFar(), light ? 150 : 270)
   const strollers = things.crowd(models.personFar(), light ? 110 : 260)
-  const boats = things.crowd(models.boat(), 18, 1.7)
+  const boats = things.crowd(yacht(), 18, 1.7)
   const gulls = things.crowd(models.gull(), 14, 1.2, false)
   const dogs = things.crowd(models.dog(), 4)
   const ropes = things.heap()
@@ -125,7 +132,7 @@ export const createFeast = (things: Things, light: boolean) => {
             for (const reach of [40, 60, 80, 110, 150]) wall += Math.max(0, (heightAt(x - (sx + sz * across) * reach, z - (sz - sx * across) * reach) - middle) / (reach + 44)) / 15
           }
           const cost = rough * 6 + bank * 6 + wall * 90 + ring * 0.4 - behind * 0.7 - near.length * 1.6 - Math.hypot(x, z) * 0.03 + Math.abs(swing) * 2
-          if (!best || cost < best.cost) best = { x: x - sx * 5, z: z - sz * 5, yaw, d: 40, turn: Math.atan2(cx - x, cz - z), cost, green: { x, z } }
+          if (!best || cost < best.cost) best = { x: x - sx * 13 + sz * 5, z: z - sz * 13 - sx * 5, yaw, d: 58, turn: Math.atan2(cx - x, cz - z), cost, green: { x, z } }
         }
       }
     }
@@ -172,7 +179,7 @@ export const createFeast = (things: Things, light: boolean) => {
     const { green } = spot
     const roll = seeded(`${land.seed}/feast`)
     const wash = WASH[winner.color]
-    paint = [wash[0] * 0.8, wash[1] * 0.55, wash[2] * 0.55]
+    paint = [wash[0], wash[1] * 0.8, wash[2] * 0.7]
     const pick = <T,>(list: T[]) => list[Math.floor(roll() * list.length)]
     const outfit = () => {
       const child = roll() < 0.16
@@ -183,6 +190,8 @@ export const createFeast = (things: Things, light: boolean) => {
     const ux = Math.sin(along), uz = Math.cos(along)
     const local = (right: number, back: number) => ({ x: green.x + ux * right + uz * back, z: green.z + uz * right - ux * back })
     const yaw = along - Math.PI / 2
+    const crowdedBy = (x: number, z: number, room: number) => homes.some((home) => Math.hypot(home.x - x, home.z - z) < FOOTPRINT[home.kind].length * home.scale * 0.5 + room)
+    const laid: Array<{ x: number; z: number }> = []
     let served = 0
     let seated = 0
     const seat = (x: number, z: number, facing: number, pose: number) => {
@@ -190,12 +199,14 @@ export const createFeast = (things: Things, light: boolean) => {
       guests.put(seated++, x, heightAt(x, z), z, facing, wear.size, roll() * 6, 0, pose, wear.wear, wear.seed, wear.top, wear.bottom)
     }
     for (const [row, back] of [-7.6, -2.5, 2.6, 7.7].entries()) {
-      const modules = row % 3 ? 4 : 3
-      const shift = (row % 2 ? 1.6 : -1.4)
-      for (let index = 0; index < modules; index += 1) {
-        const right = shift + (index - (modules - 1) / 2) * SPAN
+      const shift = row % 2 ? 1.6 : -1.4
+      const places = Array.from({ length: row % 3 ? 4 : 3 }, (_, index) => shift + (index - (row % 3 ? 1.5 : 1)) * SPAN)
+      const wing = Array.from({ length: 3 }, (_, index) => shift + 9.6 + index * SPAN)
+      for (const right of [...places, ...wing]) {
         const { x, z } = local(right, back)
         const y = heightAt(x, z)
+        if (Math.abs(heightAt(x + ux * 1.2, z + uz * 1.2) - heightAt(x - ux * 1.2, z - uz * 1.2)) > 0.5 || crowdedBy(x, z, 2.2)) continue
+        laid.push({ x, z })
         tables.put(served++, x, y, z, yaw, 1, 0, 0, 0, 0, 0.5, paint)
         for (const dx of SEATS) for (const side of [-1, 1]) {
           if (roll() < 0.12) continue
@@ -207,11 +218,11 @@ export const createFeast = (things: Things, light: boolean) => {
         }
       }
     }
-    for (let group = 0; group < (light ? 9 : 19); group += 1) {
+    for (let group = 0; group < (light ? 9 : 34); group += 1) {
       const angle = roll() * Math.PI * 2
       const reach = 9.5 + roll() * 6
-      const { x, z } = local(Math.cos(angle) * reach * 1.12, Math.sin(angle) * reach)
-      if (homes.some((home) => Math.hypot(home.x - x, home.z - z) < FOOTPRINT[home.kind].length * home.scale * 0.5 + 0.8)) continue
+      const { x, z } = local(3.4 + Math.cos(angle) * reach * 1.4, Math.sin(angle) * reach)
+      if (crowdedBy(x, z, 0.8) || laid.some((one) => Math.hypot(one.x - x, one.z - z) < 2.6)) continue
       const turn = roll() * Math.PI
       const size = roll() < 0.55 ? 2 : 3
       for (let one = 0; one < size; one += 1) {
@@ -229,7 +240,7 @@ export const createFeast = (things: Things, light: boolean) => {
 
     bunting = []
     const lines: number[][] = []
-    const posts = [[-11, -10.4], [11, -10.4], [-11.4, 10.2], [11.4, 10.2]].map(([right, back], index): Point => {
+    const posts = [[-11, -10.4], [18.5, -10.4], [-11.4, 10.2], [18.5, 10.2]].map(([right, back], index): Point => {
       const { x, z } = local(right, back)
       const y = heightAt(x, z)
       masts.put(index, x, y, z, 0, 4.6, 0, 0, 0, 0, 0.5)
@@ -242,7 +253,7 @@ export const createFeast = (things: Things, light: boolean) => {
     let hub: Point
     if (church) hub = [church.x, church.y + 12.5 * church.scale, church.z]
     else {
-      const { x, z } = local(0, -5.05)
+      const { x, z } = local(1, 11.4)
       const y = heightAt(x, z)
       masts.put(stood++, x, y, z, 0, 9, 0, 0, 0, 0, 0.5)
       hub = [x, y + 8.9, z]
@@ -265,7 +276,7 @@ export const createFeast = (things: Things, light: boolean) => {
     walks = []
     const crowded = light ? 100 : 250
     lanes.forEach((id, order) => {
-      const few = order < 5 ? 16 : order < 14 ? 7 : 3
+      const few = order < 5 ? 26 : order < 14 ? 8 : 3
       if (walks.length + few > crowded) return
       const steps = 20
       const path = new Float32Array((steps + 1) * 3)
@@ -283,14 +294,19 @@ export const createFeast = (things: Things, light: boolean) => {
     })
 
     let afloat = 0
-    for (let ring = 0; ring < 90 && afloat < 16; ring += 1) {
-      const angle = spot.yaw + (roll() - 0.5) * 3.4
-      const reach = 330 + roll() * 190
+    for (let ring = 0; ring < 90 && afloat < 12; ring += 1) {
+      const angle = spot.yaw + Math.PI + (roll() - 0.5) * (ring % 2 ? 1.5 : 0.55)
+      const reach = 345 + roll() * 170
       const x = Math.sin(angle) * reach
       const z = Math.cos(angle) * reach
       if (heightAt(x, z) > -1.5 || Math.hypot(x - spot.x, z - spot.z) < 90) continue
-      boats.put(afloat, x, 0, z, roll() * 6.28, 1.5 + roll() * 0.9, 0, 0, 4, 0, Math.min(0.98, roll()), LINEN, afloat % 4 ? paint : LINEN)
+      boats.put(afloat, x, 0, z, roll() * 6.28, 2.6 + roll() * 1.2, 0, 0, 4, 0, Math.min(0.98, roll()), afloat % 4 ? paint : LINEN)
       afloat += 1
+    }
+    for (const [across, reach] of [[0.21, 800], [0.235, 960], [0.17, 1040], [-0.30, 820], [-0.12, 900], [0.42, 860]]) {
+      const x = green.x - (Math.sin(spot.yaw) - Math.cos(spot.yaw) * across) * reach
+      const z = green.z - (Math.cos(spot.yaw) + Math.sin(spot.yaw) * across) * reach
+      boats.put(afloat++, x, 0, z, spot.yaw + 1.2 + roll() * 0.7, 3.8, 0, 0, 4, 0, Math.min(0.98, roll()), paint)
     }
     boats.show(afloat)
     drawn = false
@@ -304,7 +320,7 @@ export const createFeast = (things: Things, light: boolean) => {
     let shown = 0
     for (const flag of bunting) {
       const sway = calm ? 0.12 : Math.sin(clock * 2.1 + flag.phase) * 0.34 + Math.sin(clock * 0.7 + flag.phase * 0.31) * 0.2
-      flags.put(shown++, flag.x, flag.y, flag.z, flag.yaw + sway, 1.12, 0, 0, 0, 0, 0.5, paint)
+      flags.put(shown++, flag.x, flag.y, flag.z, flag.yaw + sway, 1.35, 0, 0, 0, 0, 0.5, paint)
     }
     flags.show(shown)
     let out = 0
@@ -324,11 +340,11 @@ export const createFeast = (things: Things, light: boolean) => {
     strollers.show(out)
     for (let bird = 0; bird < 11; bird += 1) {
       const angle = bird * 1.7 + clock * (0.10 + (bird % 3) * 0.03)
-      const reach = 12 + (bird % 4) * 9
-      const ahead = 6 + (bird % 5) * 12
-      const x = site.x + Math.sin(site.yaw) * (30 - ahead) + Math.cos(site.yaw) * (bird % 2 ? -22 : 20) + Math.cos(angle) * reach
-      const z = site.z + Math.cos(site.yaw) * (30 - ahead) - Math.sin(site.yaw) * (bird % 2 ? -22 : 20) + Math.sin(angle) * reach
-      gulls.put(bird, x, 62 + (bird % 4) * 4 + Math.sin(clock * 0.5 + bird) * 1.5, z, -angle, 1.5, 0, 0, 0, 0, (bird * 0.31) % 1)
+      const reach = 6 + (bird % 4) * 4
+      const ahead = 44 + (bird % 5) * 9
+      const x = site.x + Math.sin(site.yaw) * (30 - ahead) + Math.cos(site.yaw) * (bird % 3 ? -20 : 16) + Math.cos(angle) * reach
+      const z = site.z + Math.cos(site.yaw) * (30 - ahead) - Math.sin(site.yaw) * (bird % 3 ? -20 : 16) + Math.sin(angle) * reach
+      gulls.put(bird, x, 58 + (bird % 4) * 2.6 + Math.sin(clock * 0.5 + bird) * 1.5, z, -angle, 1.5, 0, 0, 0, 0, (bird * 0.31) % 1)
     }
     gulls.show(11)
   }
