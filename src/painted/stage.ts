@@ -1,5 +1,5 @@
 import { emptyResources, type GameAction, type GameDisplayState } from '../game/types'
-import type { Trip } from '../dive/trip'
+import type { Trip } from '../walk/trip'
 import type { GamePresentation } from '../game/useGame'
 import { fitFrame, HIGH, WIDE, type Fit, type Point } from './frame'
 import { goalsOf, islandPieces, type Goal, type Piece, type PlacementMode } from './pieces'
@@ -236,14 +236,16 @@ export const createStage = (host: HTMLElement) => {
   }
   const open = (at: Point) => Boolean(props && !props.cinematic && !goals.length && (fieldAt(at) ?? -1) >= 0)
   let trip: Promise<Trip | undefined> | undefined
-  const prepare = () => trip ??= import('../dive/trip').then(({ createTrip }) => createTrip(host.parentElement!, host)).then((made) => { if (made && props) made.dress(portrait()); return made }).catch(() => undefined)
+  const prepare = () => trip ??= import('../walk/trip').then(({ createTrip }) => createTrip(host.parentElement!, host)).then((made) => { if (made && props) made.plan(props.game, props.viewerPlayerId); return made }).catch(() => undefined)
   const go = async (at: Point) => {
     if (voyage.phase !== 'home') return
     voyage.phase = 'going'
     const ready = await prepare()
     if (!ready || !props || !host.isConnected) { voyage.phase = 'home'; return }
-    performance.mark('dive-portrait')
-    ready.go(portrait(), [at.x, at.y])
+    ready.plan(props.game, props.viewerPlayerId)
+    await ready.surveyed()
+    if (!props || !host.isConnected) { voyage.phase = 'home'; return }
+    ready.go(portrait(), at)
   }
   voyage.go = () => { void go(MIDDLE) }
   const press = (event: PointerEvent) => {
@@ -284,6 +286,7 @@ export const createStage = (host: HTMLElement) => {
       if (hovered && !goals.some((goal) => goal.id === hovered)) hovered = undefined
       ask()
       if (!next.cinematic && !trip) whenIdle(() => { void prepare() })
+      else void trip?.then((made) => made?.plan(next.game, next.viewerPlayerId))
     },
     dispose: () => {
       gone = true

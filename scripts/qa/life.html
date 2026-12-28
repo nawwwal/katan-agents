@@ -12,8 +12,20 @@ const host = document.getElementById('host')
 const wide = Number(wanted.get('wide') ?? 1440), high = Number(wanted.get('high') ?? 900)
 host.style.width = wide + 'px'; host.style.height = high + 'px'
 const stage = createStage(host)
-const state = createGame({ seed: Number(wanted.get('seed') ?? 7), names: ['Wren', 'Ode', 'Bo'] })
-stage.sync({ game: toDisplayState(getPlayerView(state, state.players[0].id)), placementMode: null, cinematic: false, interactive: false, onAction: () => {} })
+let state = createGame({ seed: Number(wanted.get('seed') ?? 7), names: ['Wren', 'Ode', 'Bo'] })
+if (wanted.has('grow')) {
+  const { legalActionsForPlayer, applyAction } = await import('/src/game/engine.ts')
+  const { seededRandom } = await import('/src/game/board.ts')
+  const roll = seededRandom(Number(wanted.get('seed') ?? 7))
+  while (state.phase.startsWith('setup')) { const id = state.actingPlayerId ?? state.players[state.activePlayerIndex].id; const legal = legalActionsForPlayer(state, id); state = applyAction(state, legal[Math.floor(roll() * legal.length)]).state }
+}
+const game = toDisplayState(getPlayerView(state, state.players[0].id))
+if (wanted.has('grow')) {
+  const ids = Object.keys(game.buildings)
+  ids.slice(0, Number(wanted.get('grow'))).forEach((id) => game.board.vertices[id].edges.forEach((edge) => { game.roadOwners[edge] ??= game.buildings[id].playerId }))
+  game.buildings[ids[1]].type = 'city'
+}
+stage.sync({ game, placementMode: null, cinematic: false, interactive: false, onAction: () => {} })
 const sheet = document.createElement('canvas')
 const pen = sheet.getContext('2d', { alpha: false })
 const [x, y, w, h] = (wanted.get('crop') ?? `0,0,${wide},${high}`).split(',').map(Number)
@@ -33,11 +45,27 @@ if (wanted.has('film')) {
   const tick = () => { paste(); if (on) requestAnimationFrame(tick) }
   tick()
   if (wanted.has('dive')) { const { voyage } = await import('/src/painted/voyage.ts'); setTimeout(() => voyage.go(), 1500); setTimeout(() => voyage.back?.(), 6500) }
+  const gaps = []
+  if (wanted.has('walk')) {
+    const { voyage } = await import('/src/painted/voyage.ts')
+    let last = 0
+    const beat = (now) => { if (last) gaps.push([voyage.phase, now - last]); last = now; if (on) requestAnimationFrame(beat) }
+    const key = (kind, code) => window.dispatchEvent(new KeyboardEvent(kind, { code, key: code, bubbles: true }))
+    void (async () => {
+      await nap(700)
+      requestAnimationFrame(beat)
+      voyage.go()
+      while (voyage.phase !== 'there') await nap(30)
+      await nap(500)
+      for (const step of wanted.get('walk').split(',')) { const [code, ms] = step.split(':'); if (code === 'back') { voyage.back(); continue } if (code !== 'wait') key('keydown', code); await nap(Number(ms)); key('keyup', code) }
+    })()
+  }
   await nap(Number(wanted.get('film')) * 1000)
   on = false
   recorder.stop()
   await stopped
   await post(name + '.webm', new Blob(chunks))
+  if (gaps.length) { const sum = {}; for (const phase of ['home', 'going', 'there']) { const list = gaps.filter(([was]) => was === phase).map(([, gap]) => gap).sort((a, b) => a - b); sum[phase] = { frames: list.length, median: list[list.length >> 1], p95: list[Math.floor(list.length * 0.95)], worst: list.at(-1) } } await post(name + '.json', JSON.stringify(sum)) }
 } else {
   const gaps = []
   let last = 0, on = true

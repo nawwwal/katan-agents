@@ -1,0 +1,58 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Walk</title>
+<style>body{margin:0;background:#222}canvas{width:100vw;display:block}</style>
+<canvas id="view"></canvas>
+<script type="module">
+  import { createPainter } from '/src/walk/painter.ts'
+  import { readHeight } from '/src/walk/survey.ts'
+  import { createGame, legalActionsForPlayer, applyAction, getPlayerView } from '/src/game/engine.ts'
+  import { toDisplayState } from '/src/game/room.ts'
+  import { seededRandom } from '/src/game/board.ts'
+  const asked = new URLSearchParams(location.search)
+  const get = (name, or) => asked.has(name) ? Number(asked.get(name)) : or
+  const seed = get('seed', 7)
+  let state = createGame({ seed, names: ['Ana', 'Bo', 'Cy'] })
+  const roll = seededRandom(seed)
+  while (state.phase.startsWith('setup')) {
+    const id = state.actingPlayerId ?? state.players[state.activePlayerIndex].id
+    const legal = legalActionsForPlayer(state, id)
+    state = applyAction(state, legal[Math.floor(roll() * legal.length)]).state
+  }
+  const game = toDisplayState(getPlayerView(state, state.players[0].id))
+  const first = Object.keys(game.buildings)
+  const board = game.board
+  const roads = { ...game.roadOwners }
+  const buildings = { ...game.buildings }
+  for (const id of first.slice(0, get('grow', 3))) { const owner = buildings[id].playerId; for (const edge of board.vertices[id].edges) roads[edge] ??= owner }
+  if (get('grow', 3)) buildings[first[1]] = { ...buildings[first[1]], type: 'city' }
+  const layout = { board, players: game.players, roadOwners: roads, buildings }
+  const canvas = document.querySelector('#view')
+  const painter = createPainter(canvas)
+  painter.size(get('wide', 1440), get('high', 960))
+  const began = performance.now()
+  const worker = new Worker('/src/walk/survey.worker.ts?worker_file&type=module', { type: 'module' })
+  worker.onerror = (event) => { document.title = 'bad ' + event.message }
+  worker.postMessage(layout)
+  const country = await new Promise((done) => { worker.onmessage = ({ data }) => done(data) })
+  const surveyed = performance.now() - began
+  await painter.ready
+  painter.dress(country)
+  window.shop = { painter, country, layout, first }
+  const post = (name, body) => fetch('http://localhost:8799/' + name, { method: 'POST', body })
+  const ground = (x, z) => readHeight(country.heights, x, z)
+  const stand = (x, z, yaw, pitch = 0, tall = 1.7, fov = 62) => ({ x, z, y: Math.max(ground(x, z), 0) + tall, yaw, pitch, roll: 0, fov: fov * Math.PI / 180 })
+  const views = { }
+  first.slice(0, 6).forEach((id, i) => { const l = country.landings[id]; views['at' + i] = stand(l.x, l.z, l.yaw, 0.02); views['back' + i] = stand(l.x, l.z, l.yaw + Math.PI, 0.02) })
+  views.roof = { x: 0, y: 105, z: 150, yaw: 0.1, pitch: -0.25, roll: 0, fov: 1 }
+  views.isle = { x: 0, y: 330, z: 560, yaw: 0, pitch: -0.52, roll: 0, fov: 0.95 }
+  const wanted = asked.get('at')?.split(';').map((text) => text.includes(',') ? stand(...text.split(',').map(Number)) : views[text]) ?? Object.values(views)
+  const names = asked.get('at')?.split(';') ?? Object.keys(views)
+  for (const [i, view] of wanted.entries()) {
+    painter.show(view, 1)
+    painter.print(view)
+    const blob = await new Promise((done) => canvas.toBlob(done, 'image/jpeg', 0.92))
+    await post(`${asked.get('name') ?? 'w'}-${names[i].replaceAll(',', '_')}.jpg`, blob)
+  }
+  document.title = JSON.stringify({ surveyed: Math.round(surveyed), strokes: country.foliage.strokes.length / 12, tris: country.solids.length / 27 | 0, homes: country.homes.length, chunks: country.foliage.chunks.length })
+</script>

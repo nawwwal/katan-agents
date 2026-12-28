@@ -1,6 +1,6 @@
 import type { GameDisplayState, Terrain } from '../game/types'
-import { FOOTPRINT, type HeightAt, type Home, type HomeKind } from './homes'
-import { numberAt } from './ink'
+import { FOOTPRINT, type HeightAt, type Home, type HomeKind } from './plots'
+import { numberAt } from './numerals'
 import { edgePoints, lanePoint, METRES, seeded, vertexPoint, type Land, type Plot } from './land'
 
 export const LAYOUTS = ['green', 'crossroads', 'row'] as const

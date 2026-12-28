@@ -2,11 +2,11 @@ import type { GameDisplayState } from '../game/types'
 import { BLOCKS } from './blocks'
 import { HEATHER, MAY, type Prop, type Sower, type Tint } from './blocks/kit'
 import { clearance } from './corners'
-import { FOOTPRINT, type HeightAt, type Home } from './homes'
+import { BLOSSOM, FOOTPRINT, type HeightAt, type Home } from './plots'
 import type { Ink } from './ink'
 import { fbm2, METRES, PLATEAU, RIM, seeded, vertexPoint, type Land } from './land'
 import { layLanes } from './lanes'
-import { BLOSSOM, type Plant } from './plants'
+import type { Plant } from './plants'
 import type { Stand } from './things'
 
 export type Stock = { pines: Plant[]; trees: Plant[]; shrubs: Plant[]; hedges: Plant[]; climbers: Plant[]; props: Map<Prop, Stand[]>; gates: Array<{ x: number; z: number; yaw: number; number?: number; seed: number }> }
@@ -15,7 +15,7 @@ const NONE: Tint = [0, 0, 0]
 const HIGHEST = PLATEAU + 26
 const GORSE: Tint = [0.80, 0.50, 0.02]
 
-export const plantOut = (land: Land, heightAt: HeightAt, ink: Ink, game: Pick<GameDisplayState, 'roadOwners' | 'players' | 'buildings'>, homes: Home[]): Stock => {
+export const plantOut = (land: Land, heightAt: HeightAt, ink: Pick<Ink, 'read'>, game: Pick<GameDisplayState, 'roadOwners' | 'players' | 'buildings'>, homes: Home[]): Stock => {
   const stock: Stock = { pines: [], trees: [], shrubs: [], hedges: [], climbers: [], props: new Map(), gates: [] }
   const free = (x: number, z: number, reach: number, ahead = 2) => {
     for (let step = -1; step <= ahead; step += 1) for (const side of [-1, 0, 1]) {

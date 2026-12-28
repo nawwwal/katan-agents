@@ -61,20 +61,21 @@ export const createKit = (canvas: HTMLCanvasElement, alpha = false) => {
   }
   const upload = (mesh: Mesh) => {
     const hold = gl.createVertexArray()
+    const buffers = [gl.createBuffer(), gl.createBuffer(), gl.createBuffer()]
     gl.bindVertexArray(hold)
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffers[0])
     gl.bufferData(gl.ARRAY_BUFFER, mesh.points, gl.STATIC_DRAW)
     gl.enableVertexAttribArray(0)
     gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0)
     if (mesh.source) {
-      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffers[1])
       gl.bufferData(gl.ARRAY_BUFFER, mesh.source, gl.STATIC_DRAW)
       gl.enableVertexAttribArray(1)
       gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0)
     }
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer())
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buffers[2])
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, mesh.order, gl.STATIC_DRAW)
-    return { hold, count: mesh.order.length }
+    return { hold, buffers, count: mesh.order.length }
   }
   const draw = ({ hold, count }: { hold: WebGLVertexArrayObject; count: number }) => { gl.bindVertexArray(hold); gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_INT, 0) }
   const texture = (source: TexImageSource | undefined, { smooth = true, mirror = false, solid = false }: { smooth?: boolean; mirror?: boolean; solid?: boolean } = {}) => {

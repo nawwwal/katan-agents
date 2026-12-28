@@ -1,38 +1,12 @@
 import * as THREE from 'three'
 import type { GameDisplayState } from '../game/types'
 import { LETTERS } from './letters'
-import { NUMERALS } from './numerals'
-import { lanePoint, seeded, vertexPoint, type Land, type Plot } from './land'
+import { NUMERALS, numberAt } from './numerals'
+import { lanePoint, seeded, vertexPoint, type Land } from './land'
 
 export const INK_SPAN = 800
 
-type Built = Record<string, { type: string }>
-
-export const numberAt = (land: Land, buildings: Built, plot: Plot) => {
-  const high = 41 - plot.z * 0.034 - (plot.terrain === 'ore' ? 4 : 0)
-  const wide = NUMERALS[plot.tile.number!].wide * Math.min(high * 0.90, 76 / NUMERALS[plot.tile.number!].wide)
-  const home = plot.terrain === 'ore' ? 16 : plot.terrain === 'brick' ? -12 : 3
-  const near = Object.entries(buildings).map(([id, built]) => ({ ...vertexPoint(land.board, id), reach: built.type === 'city' ? 45 : 33 })).filter((spot) => Math.hypot(spot.x - plot.x, spot.z - plot.z) < 90)
-  const below = near.some((spot) => spot.z > plot.z + 40 && Math.abs(spot.x - plot.x) < 15)
-  for (const other of land.plots) if (other.terrain === 'ore' && other.z - plot.z > 60 && other.z - plot.z < 130 && Math.abs(other.x - plot.x) < 80) near.push({ x: other.x, z: other.z - 34, reach: 46 })
-  const swing = below ? 0 : 27
-  let best = { x: plot.x, z: plot.z + home, wide, high }
-  let least = Infinity
-  for (let dx = -swing; dx <= swing; dx += 3) for (let dz = plot.terrain === 'ore' ? 0 : -24; dz <= 24; dz += 3) {
-    const x = plot.x + dx
-    const z = plot.z + dz
-    const inset = Math.min(...[-1, 1].flatMap((side) => [-1, 1].map((end) => land.inside(plot, x + (side * wide) / 2, z + (end * high) / 2))))
-    let cost = (dx * dx * 0.8 + (dz - home) ** 2) * 0.3 + Math.max(0, 9 - inset) ** 2 * 5
-    if (plot.terrain === 'ore') cost += Math.max(0, ...[-1, 0, 1].map((side) => land.height(x + (side * wide) / 2, z - high / 2) - land.height(x, z + high / 2) - 14)) ** 2 * 6
-    for (const spot of near) {
-      const south = spot.z - z
-      const gap = Math.hypot(Math.max(0, Math.abs(spot.x - x) - wide / 2), Math.max(0, south > 0 ? south - high / 2 - 18 : -south - high / 2))
-      cost += Math.max(0, spot.reach - gap) ** 2
-    }
-    if (cost < least) { least = cost; best = { x, z, wide, high } }
-  }
-  return best
-}
+export { numberAt } from './numerals'
 
 export type Ink = ReturnType<typeof createInk>
 

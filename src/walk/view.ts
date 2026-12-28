@@ -1,0 +1,48 @@
+export type View = { x: number; y: number; z: number; yaw: number; pitch: number; roll: number; fov: number; shift?: number }
+export type Frame = { matrix: Float32Array<ArrayBuffer>; right: number[]; up: number[]; ahead: number[]; tan: number; ratio: number; shift: number }
+
+export const NEAR = 0.15
+export const FAR = 5200
+
+const dot = (a: number[], b: number[]) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+
+export const frameOf = ({ x, y, z, yaw, pitch, roll, fov, shift = 0 }: View, ratio: number): Frame => {
+  const [sy, cy, sp, cp, sr, cr] = [Math.sin(yaw), Math.cos(yaw), Math.sin(pitch), Math.cos(pitch), Math.sin(roll), Math.cos(roll)]
+  const ahead = [-sy * cp, sp, -cy * cp]
+  const flat = [cy, 0, -sy]
+  const high = [sy * sp, cp, cy * sp]
+  const right = flat.map((v, i) => v * cr + high[i] * sr)
+  const up = high.map((v, i) => v * cr - flat[i] * sr)
+  const tan = Math.tan(fov / 2)
+  const eye = [x, y, z]
+  const rows = [
+    [...right.map((v) => v / (tan * ratio)), -dot(right, eye) / (tan * ratio)],
+    [...up.map((v, i) => v / tan - shift * ahead[i]), -dot(up, eye) / tan + shift * dot(ahead, eye)],
+    [...ahead.map((v) => v * ((FAR + NEAR) / (FAR - NEAR))), -dot(ahead, eye) * ((FAR + NEAR) / (FAR - NEAR)) - (2 * FAR * NEAR) / (FAR - NEAR)],
+    [...ahead, -dot(ahead, eye)],
+  ]
+  return { matrix: new Float32Array([0, 1, 2, 3].flatMap((column) => rows.map((row) => row[column]))), right, up, ahead, tan, ratio, shift }
+}
+
+export const BOARD: View = { x: 16.1, y: 812.8, z: 1246.9, yaw: 0.0202, pitch: -0.60315, roll: 0, fov: 0.35632 }
+export const boardView = (ratio: number): View => {
+  const part = Math.min(1, 1.5 / ratio)
+  return { ...BOARD, fov: 2 * Math.atan(Math.tan(BOARD.fov / 2) * part), shift: -(1 - part) / part }
+}
+
+export const SUN_AZIMUTH = 0.42
+export const SUN_HEIGHT = 0.6
+export const SUN = [-Math.sin(SUN_AZIMUTH) * Math.cos(SUN_HEIGHT), Math.sin(SUN_HEIGHT), -Math.cos(SUN_AZIMUTH) * Math.cos(SUN_HEIGHT)]
+const SIDE = [Math.cos(SUN_AZIMUTH), 0, -Math.sin(SUN_AZIMUTH)]
+const LIFT = [Math.sin(SUN_AZIMUTH) * Math.sin(SUN_HEIGHT), Math.cos(SUN_HEIGHT), Math.cos(SUN_AZIMUTH) * Math.sin(SUN_HEIGHT)]
+
+export const sunFrame = (x: number, y: number, z: number, wide: number, high: number, deep: number) => {
+  const at = [x, y, z]
+  const rows = [
+    [...SIDE.map((v) => v / wide), -dot(SIDE, at) / wide],
+    [...LIFT.map((v) => v / high), -dot(LIFT, at) / high],
+    [...SUN.map((v) => -v / deep), dot(SUN, at) / deep],
+    [0, 0, 0, 1],
+  ]
+  return { matrix: new Float32Array([0, 1, 2, 3].flatMap((column) => rows.map((row) => row[column]))), right: SIDE, up: LIFT }
+}

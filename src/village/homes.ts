@@ -5,31 +5,9 @@ import { DRAWN, swatch } from './drawn'
 import { barn, church, hall, longCottage, smallCottage, VARIANTS } from './masonry'
 import book from './scans.json'
 import { SHELF } from './scans'
+import type { Home, HomeKind } from './plots'
 
-export type HomeKind = 'long' | 'small' | 'barn' | 'hall' | 'church'
-
-export type Home = {
-  kind: HomeKind
-  vertexId: string
-  playerId: string
-  color: PlayerColor
-  x: number
-  y: number
-  z: number
-  yaw: number
-  scale: number
-  seed: number
-  pivot: { x: number; z: number }
-  variant?: number
-}
-
-export const FOOTPRINT: Record<HomeKind, { length: number; width: number }> = {
-  long: { length: 11.6, width: 6 },
-  small: { length: 8.6, width: 5.2 },
-  barn: { length: 10.5, width: 5.4 },
-  hall: { length: 17, width: 7.8 },
-  church: { length: 5, width: 5 },
-}
+export { FOOTPRINT, type HeightAt, type Home, type HomeKind } from './plots'
 
 export const WASH: Record<PlayerColor, [number, number, number]> = {
   coral: [0.88, 0.095, 0.120],
@@ -54,8 +32,6 @@ export const TRIM: Record<PlayerColor, [number, number, number]> = {
 
 const OAK: [number, number, number] = [0.460, 0.290, 0.150]
 const SHEER: Partial<Record<HomeKind, number[]>> = { long: [2], small: [2], barn: [0] }
-
-export type HeightAt = (x: number, z: number) => number
 
 const HOME_VERTEX = `
 attribute float aPart;

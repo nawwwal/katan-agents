@@ -595,12 +595,7 @@ void main() {
   gl_FragColor = vec4(lit, alpha);
 }`
 
-export const BLOSSOM: Record<PlayerColor, [number, number, number]> = {
-  coral: [0.88, 0.085, 0.050],
-  blue: [0.130, 0.250, 0.800],
-  amber: [0.98, 0.56, 0.03],
-  ivory: [0.96, 0.94, 0.88],
-}
+export { BLOSSOM } from './plots'
 
 export type Plant = { x: number; y: number; z: number; yaw: number; size: number; tint: number; leaf: number; hedge: number; bloom: [number, number, number] }
 
