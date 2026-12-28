@@ -414,7 +414,7 @@ export const createWorld = (host: HTMLElement) => {
     air.uTime.value += dt
     if (terrain && air.uTime.value > 0.15) scans.start()
     scans.step(dt)
-    if (terrain && clouds.bake()) sky.cloudy.value = Math.min(1, sky.cloudy.value + dt * (open ? 0.8 : 6))
+    if (terrain && (DRAWN || clouds.bake())) sky.cloudy.value = Math.min(1, sky.cloudy.value + dt * (open ? 0.8 : 6))
     hands.step(dt)
     const party = feast.site()
     if (told?.cinematic && !reducing.matches) view.steer({ yaw: party ? party.yaw + Math.sin(air.uTime.value * 0.07) * 0.03 : Math.sin(air.uTime.value * 0.07) * 0.10 }, 2)

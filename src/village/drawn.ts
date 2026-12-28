@@ -4,12 +4,11 @@ const asked = new URLSearchParams(typeof location === 'undefined' ? '' : locatio
 const dial = (name: string, usual: number) => (asked.has(name) ? Math.min(3, Math.max(0, Number(asked.get(name)) || 0)) : usual)
 
 export const DRAWN = !asked.has('painted')
-export const LINE = dial('ink', 0.3)
-export const SLIP = dial('slip', 0.2)
+export const LINE = dial('ink', 0)
+export const SLIP = dial('slip', 0.28)
 export const DOTS = dial('dots', 0)
-export const LOUD = dial('sky', 0) > 0
 
-export const FLAG = `#define DRAWN ${DRAWN ? 1 : 0}\n#define LOUD ${DRAWN && LOUD ? 1 : 0}\n#define DOTS ${DOTS.toFixed(3)}`
+export const FLAG = `#define DRAWN ${DRAWN ? 1 : 0}\n#define LOUD ${DRAWN ? 1 : 0}\n#define DOTS ${DOTS.toFixed(3)}`
 
 const CELL = 256
 const SHEET = CELL * 8
@@ -132,55 +131,65 @@ float hatch(vec2 p, float size) {
   float w = 0.7 / uDot;
   return 1.0 - smoothstep(size - w, size + w, abs(fract((p.x * 0.80 + p.y * 0.60) / (uDot * 1.25)) - 0.5));
 }
+vec3 brushed(vec3 world) {
+  vec2 along = normalize(uSun.xz);
+  vec2 q = vec2(dot(world.xz, along), dot(world.xz, vec2(-along.y, along.x)));
+  float size = mix(1.0, 7.0, uRise);
+  float comb = texture2D(uNoise, vec2(q.x * 0.035, q.y * 0.85) / size).g + texture2D(uNoise, vec2(q.x * 0.09 + 0.3, q.y * 0.27) / size).r - 1.0;
+  return vec3(along.x, 0.0, along.y) * comb * 1.5 * size;
+}
 vec3 drawnLight(vec3 albedo, vec3 n, float ao, float soft, float through, float shadow, float sunny) {
-  vec3 hue = flatten(albedo, 7.0);
+  vec3 hue = flatten(albedo, 6.0);
+  float l = dot(hue, vec3(0.2126, 0.7152, 0.0722));
   float leafy = smoothstep(1.12, 1.6, albedo.g / max(albedo.r, 0.004)) * step(albedo.b, albedo.g);
-  hue *= mix(vec3(1.0), vec3(1.10, 1.75, 0.90), leafy * (1.0 - 0.35 * uRise));
-  float ndl = dot(n, uSun);
-  float wrap = (ndl + soft + through * 0.12) / (1.0 + soft);
-  float lit = cutAt(0.13, wrap) * cutAt(0.5, shadow) * cutAt(0.24, ao);
-  float full = cutAt(0.33, wrap);
-  float open = mix(0.62, 1.0, cutAt(0.74, sunny));
-  float nook = mix(0.68, 1.0, cutAt(0.58, ao));
-  vec3 warm = vec3(3.10, 2.20, 1.36);
-  vec3 sunlit = hue * warm * mix(0.66, 1.0, full) * open;
-  vec3 shade = hue * mix(vec3(0.50, 0.37, 0.92), vec3(0.42, 0.74, 1.50), leafy) * mix(0.82, 1.0, cutAt(0.62, n.y * 0.5 + 0.5)) + vec3(0.020, 0.010, 0.052);
-  if (DOTS > 0.0) {
-    float mark = mix(dots(gl_FragCoord.xy, 0.27), hatch(gl_FragCoord.xy, 0.15), cutAt(-0.10, -ndl - 0.30));
-    shade *= 1.0 - (1.0 - gPlain) * mix(0.30, 0.10, uRise) * min(DOTS, 2.0) * mark;
-  }
-  return mix(shade, sunlit, lit) * nook;
+  float wrap = (dot(n, uSun) + soft + through * 0.12) / (1.0 + soft);
+  float lit = cutAt(0.13, wrap) * cutAt(0.5, shadow) * cutAt(0.24, ao) * cutAt(0.70, sunny + 0.02);
+  float full = cutAt(0.33, wrap) * cutAt(0.50, ao);
+  hue = mix(hue, hue * vec3(1.42, 1.12, 0.52), leafy);
+  vec3 sunlit = hue * mix(vec3(3.10, 1.38, 0.72), vec3(3.05, 2.46, 1.62), full);
+  vec3 violet = mix(vec3(0.250, 0.085, 1.02), vec3(0.060, 0.090, 0.80), 1.0 - cutAt(0.56, ao));
+  vec3 cool = mix(violet, mix(vec3(0.030, 0.330, 0.520), vec3(0.090, 0.090, 0.560), cutAt(0.50, -n.y * 0.5 + 0.5)), leafy);
+  float strong = (1.0 - leafy) * smoothstep(0.55, 0.92, 1.0 - min(hue.r, min(hue.g, hue.b)) / max(max(hue.r, max(hue.g, hue.b)), 1e-4));
+  vec3 shade = cool * pow(l, 0.62) * 0.92 + hue * vec3(0.34, 0.14, 0.26);
+  shade = mix(shade, hue * vec3(0.92, 0.42, 0.90) + cool * pow(l, 0.62) * 0.26, strong * 0.85) + vec3(0.010, 0.004, 0.040);
+  if (DOTS > 0.0) shade *= 1.0 - (1.0 - gPlain) * mix(0.30, 0.10, uRise) * min(DOTS, 2.0) * dots(gl_FragCoord.xy, 0.27);
+  shade = mix(shade, mix(shade, hue * vec3(1.05, 0.92, 1.25), 0.72), gPlain);
+  return mix(shade, sunlit, lit);
 }
 `
 
+export const LOW_SUN = 'vec3(-0.4400, 0.0920, -0.8930)'
+
 export const DRAWN_SKY = `
-vec3 printSky(vec3 rd, float h, float turn, vec2 screen) {
-  vec3 low = normalize(vec3(-0.545, 0.115, -0.838));
-  float s = max(dot(rd, low), 0.0);
-  float streak = texture2D(uNoise, vec2(turn * 0.42 + h * 0.9, h * 3.1 - turn * 0.22)).r - 0.5;
-  float finer = texture2D(uNoise, vec2(turn * 1.1 + h * 1.6, h * 9.0 - turn * 0.5)).g - 0.5;
-  float x = h * 6.6 + (streak * 2.6 + finer * 0.9) * smoothstep(0.02, 0.22, h) - pow(s, 3.0) * 1.4 + 0.35;
-  x = clamp(x, 0.0, 4.999);
-  vec3 band[6];
-  band[0] = vec3(1.000, 0.480, 0.055);
-  band[1] = vec3(0.980, 0.200, 0.085);
-  band[2] = vec3(0.900, 0.070, 0.170);
-  band[3] = vec3(0.480, 0.048, 0.330);
-  band[4] = vec3(0.150, 0.045, 0.330);
-  band[5] = vec3(0.060, 0.030, 0.230);
+float slash(float a) { return fract(a) - 0.5; }
+vec3 printSky(vec3 rd, float h, float turn) {
+  float s = dot(rd, normalize(${LOW_SUN}));
+  float t = turn / 6.2831853;
+  float dry = texture2D(uNoise, vec2(t * 3.0 + h * 0.9, h * 21.0 - t * 22.0)).g - 0.5;
+  float rag = texture2D(uNoise, vec2(t * 2.0 + h * 0.4, h * 7.0 - t * 9.0 + 0.4)).r - 0.5;
+  float brush = (dry * 0.55 + rag * 0.45) * smoothstep(0.0, 0.06, h);
+  float x = h * 6.4 + 0.75;
+  x += 1.75 * slash(t * 7.0 - h * 2.9 + 0.62 + brush * 0.16);
+  x += 1.15 * slash(t * -5.0 - h * 4.6 + 0.20 + brush * 0.22);
+  x += 0.80 * slash(t * 16.0 - h * 1.7 + 0.35);
+  x -= pow(max(s, 0.0), 14.0) * 2.4;
+  x = clamp(x + brush * 0.5, 0.0, 6.99);
+  vec3 plane[7];
+  plane[0] = vec3(1.000, 0.500, 0.085);
+  plane[1] = vec3(1.000, 0.255, 0.030);
+  plane[2] = vec3(0.930, 0.075, 0.120);
+  plane[3] = vec3(1.000, 0.240, 0.150);
+  plane[4] = vec3(0.700, 0.035, 0.250);
+  plane[5] = vec3(0.280, 0.045, 0.420);
+  plane[6] = vec3(0.130, 0.050, 0.420);
   int at = int(floor(x));
-  float part = fract(x);
-  float grow = smoothstep(0.52, 1.0, part);
-  float on = grow <= 0.001 ? 0.0 : dots(screen, grow * 0.72);
-  vec3 c = mix(band[at], band[at + 1], on);
-  float ray = step(0.62, texture2D(uNoise, vec2(atan(rd.y - low.y, turn - atan(low.x, -low.z)) * 0.9, 0.3)).g) * smoothstep(0.80, 0.97, s);
-  c = mix(c, vec3(1.0, 0.62, 0.10), ray * 0.55);
-  c = mix(c, vec3(1.0, 0.66, 0.12), cutAt(0.9945, s));
-  c = mix(c, vec3(1.0, 0.97, 0.86), cutAt(0.9986, s));
-  return c;
-}
-vec3 printCloud(float lit) {
-  vec3 c = mix(vec3(0.560, 0.060, 0.300), vec3(0.960, 0.160, 0.170), cutAt(0.36, lit));
-  return mix(c, vec3(1.000, 0.480, 0.130), cutAt(0.70, lit));
+  vec3 c = plane[at];
+  if (at < 6) c = mix(c, plane[at + 1], smoothstep(1.0 - clamp(fwidth(x), 0.0, 0.5), 1.0, fract(x)) * 0.5);
+  if (at > 4) {
+    vec2 g = mat2(0.906, 0.423, -0.423, 0.906) * vec2(turn, h) * 150.0;
+    float w = fwidth(g.x) + 0.02;
+    c = mix(c, vec3(0.900, 0.110, 0.330), (1.0 - smoothstep(0.24 - w, 0.24 + w, length(fract(g) - 0.5))) * 0.55 * smoothstep(0.5, 0.1, w));
+  }
+  return mix(c, vec3(1.0, 0.870, 0.560), smoothstep(0.99900, 0.99906, s));
 }
 `

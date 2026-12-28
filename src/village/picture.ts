@@ -267,11 +267,11 @@ void main() {
   if (!sky) {
     if (!truck) {
       float away = max(length(p) - uClear, 0.0);
-      c = mix(LOUD == 1 ? vec3(0.62, 0.20, 0.34) : vec3(0.46, 0.27, 0.27), c, exp(-min(away * (uHaze.x + uHaze.z) * 0.8, 1.2)));
+      c = mix(LOUD == 1 ? vec3(0.50, 0.16, 0.44) : vec3(0.46, 0.27, 0.27), c, exp(-min(away * (uHaze.x + uHaze.z) * 0.8, 1.2)));
     }
   }
   float most = max(c.r, max(c.g, c.b));
-  if (most > 0.72) c *= (0.72 + 0.28 * (1.0 - exp(-(most - 0.72) / 0.28))) / most;
+  if (!sky && most > 0.72) c *= (0.72 + 0.28 * (1.0 - exp(-(most - 0.72) / 0.28))) / most;
   float l = bright(c);
   c = max(mix(vec3(l), c, sky ? 1.0 : 1.16), 0.0);
   if (uLine > 0.0) {

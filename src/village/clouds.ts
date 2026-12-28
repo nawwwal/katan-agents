@@ -55,12 +55,6 @@ void main() {
     vec3 l = normalize(vec3(sin(swing), 1.05, -cos(swing) * 0.5 + 0.25));
     float lit = smoothstep(-0.45, 0.80, dot(n, l) + (lump(vec3(p * 9.0, id)) - 0.5) * 0.35);
     vec3 tone = mix(mix(uCloudShade, uCloudCrown, smoothstep(0.0, 0.7, p.y)), uCloudLit * 0.82, lit * mix(0.45, 1.0, smoothstep(-0.02, 0.34, p.y)));
-#if LOUD
-    a = smoothstep(0.02, 0.07, solid) * smoothstep(-0.01, 0.01, p.y);
-    float key1 = lit * mix(0.35, 1.0, smoothstep(0.0, 0.34, p.y));
-    tone = mix(vec3(0.560, 0.060, 0.300), vec3(0.960, 0.160, 0.170), smoothstep(0.33, 0.39, key1));
-    tone = mix(tone, vec3(1.000, 0.480, 0.130), smoothstep(0.63, 0.69, key1));
-#endif
     sum = vec4(mix(sum.rgb, tone, sum.a + a > 0.0 ? a / max(a + sum.a * (1.0 - a), 0.001) : 0.0), a + sum.a * (1.0 - a));
   }
   gl_FragColor = sum;

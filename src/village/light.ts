@@ -205,7 +205,11 @@ ${DRAW_LIGHT}
 vec3 light(vec3 albedo, vec3 n, float ao, float soft, float through) {
   albedo = mix(albedo, vec3(0.50, 0.49, 0.47), uClay);
   vec3 v = normalize(cameraPosition - vWorld);
+#if DRAWN
+  float shadow = castShadow(vWorld + brushed(vWorld) * smoothstep(0.75, 0.95, n.y), n);
+#else
   float shadow = castShadow(vWorld, n);
+#endif
   float dark = gloom(vWorld);
   float sunny = max(cloudShade(vWorld) * (1.0 - 0.62 * uHush), poolLight(vWorld)) * (1.0 - mix(0.40, 0.72, uRise) * dark);
   ao *= 1.0 - 0.30 * dark;

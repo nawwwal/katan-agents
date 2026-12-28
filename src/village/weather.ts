@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import type { Land } from './land'
 import { paint, type Air } from './light'
-import { DRAWN_SKY } from './drawn'
+import { DRAWN_SKY, LOW_SUN } from './drawn'
 
 const SKY_FRAGMENT = `
 varying vec3 vRay;
@@ -22,11 +22,14 @@ void main() {
   float s = max(dot(rd, uSun), 0.0);
   c += vec3(0.42, 0.20, 0.06) * pow(s, 10.0) + vec3(0.60, 0.32, 0.12) * pow(s, 70.0) + vec3(1.20, 0.75, 0.34) * pow(s, 420.0) + vec3(2.4, 2.25, 1.95) * pow(s, 2600.0) + vec3(5.0, 4.7, 4.1) * smoothstep(0.99962, 0.99992, s);
 #if LOUD
-  c = printSky(rd, h, turn, gl_FragCoord.xy);
+  c = printSky(rd, h, turn);
   low = c;
 #endif
   float up = asin(clamp(h, 0.0, 1.0));
   vec4 cloud = texture2D(uClouds, vec2(turn / 6.2831853 + 0.5 + uTime * 0.00022, sqrt(up / 1.5707963)));
+#if DRAWN
+  cloud.a = 0.0;
+#endif
   c = mix(c, cloud.rgb, cloud.a * uCloudy * smoothstep(0.05, 0.09, h));
   c = mix(c, low, 0.35 * smoothstep(0.05, 0.0, h));
   for (int row = 0; row < 2; row++) {
@@ -55,10 +58,8 @@ void main() {
     float a = smoothstep(0.0, 0.22, solid) * smoothstep(-0.02, 0.025, p.y);
     float lit = smoothstep(-0.55, 0.75, dot(round1, normalize(vec3(-0.55, 0.85, 0.25)))) * smoothstep(-0.06, 0.12, p.y);
     vec3 puffs = mix(uCloudShade * 1.15, uCloudLit * 0.92, lit);
-#if LOUD
-    puffs = printCloud(lit);
-    a = cutAt(0.08, solid) * smoothstep(-0.01, 0.005, p.y);
-    low = puffs;
+#if DRAWN
+    a = 0.0;
 #endif
     c = mix(c, mix(puffs, low, mix(0.06, 0.30, k)), a * 0.96);
   }
@@ -78,7 +79,8 @@ void main() {
     float bluff = smoothstep(0.50, 0.36, up1 + (texture2D(uNoise, vec2(turn * 9.0 + k, 0.15)).r - 0.5) * 1.1);
     vec3 near1 = mix(mix(vec3(0.085, 0.150, 0.060), vec3(0.180, 0.240, 0.090), texture2D(uNoise, vec2(turn * 14.0, h * 60.0)).r), vec3(0.88, 0.88, 0.86), bluff);
 #if LOUD
-    c = mix(c, mix(vec3(0.115, 0.060, 0.260), vec3(0.260, 0.090, 0.330), far1), solid);
+    vec3 rock1 = mix(vec3(0.120, 0.050, 0.330), vec3(0.860, 0.250, 0.240), cutAt(0.50, up1 * 0.34 + edge * 0.5 - t * 0.35));
+    c = mix(c, mix(rock1, vec3(0.330, 0.090, 0.420), far1 * 0.75), solid);
     continue;
 #endif
     c = mix(c, mix(mix(near1, air, 0.20), mix(vec3(0.14, 0.29, 0.50), air, 0.28), far1), solid);
@@ -194,15 +196,24 @@ void main() {
   foam = clamp(foam + caps, 0.0, 1.0);
   c = mix(c, vec3(0.94, 0.97, 0.98) * (0.72 + 0.34 * sunny * shadow), foam);
 #if DRAWN
-  vec3 deep1 = mix(vec3(0.020, 0.130, 0.330), vec3(0.016, 0.300, 0.440), cutAt(0.50, exp(-max(ragged - 30.0, 0.0) * 0.012)));
-  deep1 = mix(deep1, vec3(0.040, 0.560, 0.560), cutAt(0.55, exp(-max(ragged, 0.0) * 0.030)));
-  float crestline = cutAt(0.63, chop.g * 0.55 + a.b * 0.45);
-  float trough = cutAt(0.62, 1.0 - (chop.b * 0.55 + a.r * 0.45));
-  deep1 *= mix(1.0, 1.55, crestline * mid) * mix(1.0, 0.62, trough * mid) * mix(0.60, 1.0, cutAt(0.5, shadow));
-  float glare = path * (0.65 + 0.35 * f);
-  float gleam = cutAt(1.02 - 0.62 * glare, fleck * 0.55 + chop.g * 0.45);
-  c = mix(deep1 * 1.55, vec3(2.45, 1.22, 0.20), gleam);
-  c = mix(c, vec3(2.2, 2.0, 2.1) * mix(0.45, 1.0, shadow), cutAt(0.42, foam));
+  vec2 sunrun = normalize(${LOW_SUN}.xz);
+  float aim = dot(out2, sunrun);
+  float side1 = dot(out2, vec2(-sunrun.y, sunrun.x));
+  float level = max(log2(max(vFar, 60.0) / 60.0), 0.0);
+  float rung = floor(level);
+  vec2 dash = vec2(0.0075, 0.060);
+  float d0 = texture2D(uNoise, q * dash * exp2(-rung) + rung * 0.37 + uTime * 0.0015).g;
+  float d1 = texture2D(uNoise, q * dash * exp2(-rung - 1.0) + rung * 0.37 + 0.37 + uTime * 0.0015).g;
+  float stroke1 = mix(d0, d1, fract(level));
+  float side2 = step(0.0, side1) * side1;
+  vec3 deep1 = mix(vec3(0.075, 0.085, 0.640), vec3(0.012, 0.330, 0.560), cutAt(0.56, side2 * 0.62 + stroke1 * 0.55));
+  deep1 = mix(deep1, vec3(0.020, 0.780, 0.760), cutAt(0.52, exp(-max(ragged, 0.0) * 0.030)));
+  deep1 = mix(deep1, vec3(0.330, 0.085, 0.880), cutAt(0.70, stroke1 + 0.16 * (1.0 - side2) - 0.06) * (1.0 - side2));
+  float near2 = smoothstep(0.60, 1.0, aim);
+  deep1 = mix(deep1, vec3(2.250, 0.480, 0.560), cutAt(1.08 - near2 * 0.86, stroke1 + 0.10));
+  deep1 = mix(deep1, vec3(2.450, 1.750, 0.900), cutAt(1.36 - smoothstep(0.93, 1.0, aim) * 0.86, stroke1 + 0.06));
+  deep1 = mix(deep1, vec3(0.210, 0.060, 0.760), (1.0 - cutAt(0.5, shadow)) * 0.75);
+  c = mix(deep1, mix(vec3(0.80, 0.34, 1.90), vec3(2.45, 2.05, 1.60), shadow), cutAt(0.42, foam));
 #endif
   c = mix(c, vec3(0.42, 0.45, 0.48) * (0.8 + 0.2 * shadow), uClay);
   gl_FragColor = finish(c);
