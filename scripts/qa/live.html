@@ -4,6 +4,7 @@
 <script>
   const wanted = new URLSearchParams(location.search)
   if (wanted.has('mute')) { delete window.AudioContext; delete window.webkitAudioContext }
+  if (wanted.has('calm')) { const real = window.matchMedia.bind(window); window.matchMedia = (query) => query.includes('reduced-motion: reduce') ? { matches: true, media: query, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} } : real(query) }
   const ask = window.requestAnimationFrame.bind(window)
   const sheet = document.createElement('canvas')
   const pen = sheet.getContext('2d', { alpha: false })
@@ -18,7 +19,7 @@
     last = now
     pen.fillStyle = '#ef6a58'
     pen.fillRect(0, 0, sheet.width, sheet.height)
-    for (const canvas of [document.querySelector('.painted-stage canvas'), document.querySelector('.drive canvas')]) if (canvas?.width && getComputedStyle(canvas).visibility !== 'hidden') pen.drawImage(canvas, 0, 0, sheet.width, sheet.height)
+    for (const canvas of document.querySelectorAll('.painted-stage canvas, .drive canvas')) if (canvas?.width && getComputedStyle(canvas).visibility !== 'hidden') pen.drawImage(canvas, 0, 0, sheet.width, sheet.height)
   }
   window.requestAnimationFrame = (work) => ask((now) => { work(now); if (document.querySelector('.drive canvas')) paste(now) })
   window.record = () => {
@@ -85,6 +86,6 @@
   }
   if (wanted.has('clock')) void clock()
   else if (wanted.has('visit')) void visit(wanted.get('visit'))
-  else if (location.search) ask(wait)
+  else if (location.search && !wanted.has('calm')) ask(wait)
   fetch('/').then((reply) => reply.text()).then((page) => { history.replaceState({}, '', '/'); document.open(); document.write(page); document.close() })
 </script>

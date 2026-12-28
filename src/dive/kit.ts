@@ -27,10 +27,10 @@ export const strokes = () => {
   return page
 }
 
-export const fetchArt = async (path: string) => {
+export const fetchArt = async (path: string, solid = false) => {
   const answer = await fetch(path)
   if (!answer.ok) throw new Error(path)
-  return createImageBitmap(await answer.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })
+  return createImageBitmap(await answer.blob(), { premultiplyAlpha: solid ? 'premultiply' : 'none', colorSpaceConversion: 'none' })
 }
 
 export const createKit = (canvas: HTMLCanvasElement, alpha = false) => {

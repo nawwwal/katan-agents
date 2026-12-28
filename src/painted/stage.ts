@@ -7,6 +7,8 @@ import { table } from './table'
 import { truckPieces } from './truck'
 import { drive } from '../drive/store'
 import { voyage } from './voyage'
+import { createLife, type Life } from '../life/life'
+import shape from './island.json'
 
 export type StageProps = {
   game: GameDisplayState
@@ -46,8 +48,9 @@ const createArt = (arrived: (name: string) => void) => {
 export const createStage = (host: HTMLElement) => {
   const canvas = document.createElement('canvas')
   const land = document.createElement('canvas')
-  host.appendChild(canvas)
-  const pen = canvas.getContext('2d', { alpha: false })!
+  const living = document.createElement('canvas')
+  host.append(living, canvas)
+  const pen = canvas.getContext('2d')!
   const under = land.getContext('2d', { alpha: false })!
   let props: StageProps | undefined
   let goals: Goal[] = []
@@ -55,6 +58,8 @@ export const createStage = (host: HTMLElement) => {
   let fit: Fit = { scale: 1, left: 0, top: 0 }
   let ratio = 1
   let laid = ''
+  let life: Life | undefined
+  let gone = false
   let due = 0
   const ask = () => { due ||= requestAnimationFrame(draw) }
   let ground: ImageData | undefined
@@ -99,7 +104,7 @@ export const createStage = (host: HTMLElement) => {
       const masks = art('field-masks')
       if (!image || !masks) return
       const [fromX, fromY, wide, high, x, y] = piece.mask
-      const size = fit.scale * ratio
+      const size = on.getTransform().a
       const grain = image.naturalWidth / WIDE
       scrap.width = Math.ceil(wide * size)
       scrap.height = Math.ceil(high * size)
@@ -150,17 +155,24 @@ export const createStage = (host: HTMLElement) => {
   }
   const paint = (on: CanvasRenderingContext2D, pieces: Piece[]) => pieces.forEach((piece) => (brush[piece.kind] as (on: CanvasRenderingContext2D, piece: Piece) => void)(on, piece))
 
+  const enliven = () => {
+    if (!life || !props || !ground) return
+    const { hexes, seed } = { ...props.game.board, seed: props.game.board.hexes.map((tile) => tile.terrain).join() }
+    life.dress({ key: seed, sheet: land, terrains: hexes.map((tile) => tile.terrain), hills: hexes.map((tile, index) => ({ index, ...shape.fields[tile.id as keyof typeof shape.fields] })) })
+  }
   const layLand = (fields: Piece[]) => {
-    const key = `${canvas.width}x${canvas.height}:${fields.map((piece) => piece.kind === 'field' ? piece.id + piece.art : '').join()}`
+    const grain = Math.min(2, Math.max(0.6, fit.scale * ratio))
+    const key = `${grain}:${fields.map((piece) => piece.kind === 'field' ? piece.id + piece.art : '').join()}`
     if (key === laid) return
     laid = key
-    land.width = canvas.width
-    land.height = canvas.height
+    land.width = Math.round(WIDE * grain)
+    land.height = Math.round(HIGH * grain)
     under.imageSmoothingQuality = 'high'
-    under.setTransform(fit.scale * ratio, 0, 0, fit.scale * ratio, fit.left * ratio, fit.top * ratio)
+    under.setTransform(grain, 0, 0, grain, 0, 0)
     const frame = plate('island', large())
     if (frame) under.drawImage(frame, 0, 0, WIDE, HIGH)
     paint(under, fields)
+    enliven()
   }
 
   const draw = () => {
@@ -170,9 +182,10 @@ export const createStage = (host: HTMLElement) => {
     const pieces = islandPieces(props.game, goals, { pending: targetOf(props.pendingAction), hovered: table.hint ?? hovered, color: viewer?.color })
     layLand(pieces.filter((piece) => piece.kind === 'field'))
     pen.setTransform(1, 0, 0, 1, 0, 0)
-    pen.drawImage(land, 0, 0)
+    pen.clearRect(0, 0, canvas.width, canvas.height)
     pen.imageSmoothingQuality = 'high'
     pen.setTransform(fit.scale * ratio, 0, 0, fit.scale * ratio, fit.left * ratio, fit.top * ratio)
+    if (!life) pen.drawImage(land, 0, 0, WIDE, HIGH)
     paint(pen, pieces.filter((piece) => piece.kind !== 'field'))
     if (art('island') && !drive.present) lift()
     if (!props.cinematic) paint(pen, truckPieces(props.game, viewer?.resources ?? emptyResources(), table.spend))
@@ -194,13 +207,14 @@ export const createStage = (host: HTMLElement) => {
   }
   const move = (event: PointerEvent) => {
     const at = spot(event)
+    life?.look(at)
     const next = goalAt(at)?.id
     host.style.cursor = next ? 'pointer' : open(at) ? 'zoom-in' : 'default'
     if (next === hovered) return
     hovered = next
     ask()
   }
-  const leave = () => { hovered = undefined; ask() }
+  const leave = () => { life?.look(); hovered = undefined; ask() }
   const page = () => {
     const grain = Math.min(2, Math.max(1, fit.scale * ratio))
     const sheet = document.createElement('canvas')
@@ -211,27 +225,18 @@ export const createStage = (host: HTMLElement) => {
     on.imageSmoothingQuality = 'high'
     return { sheet, on }
   }
-  let whole: { key: string; sheet: HTMLCanvasElement } | undefined
-  const terrain = () => {
-    if (whole?.key === laid) return whole.sheet
-    const { sheet, on } = page()
-    const frame = plate('island', large())
-    if (frame) on.drawImage(frame, 0, 0, WIDE, HIGH)
-    paint(on, islandPieces(props!.game, [], {}).filter((piece) => piece.kind === 'field'))
-    whole = { key: laid, sheet }
-    return sheet
-  }
   const portrait = () => {
     const viewer = props!.game.players.find((player) => player.id === props!.viewerPlayerId)
     const [isle, goods] = [page(), page()]
-    isle.on.drawImage(terrain(), 0, 0, WIDE, HIGH)
+    if (life) life.portrait(isle.on, isle.sheet.width)
+    else isle.on.drawImage(land, 0, 0, WIDE, HIGH)
     paint(isle.on, islandPieces(props!.game, [], {}).filter((piece) => piece.kind !== 'field'))
     paint(goods.on, truckPieces(props!.game, viewer?.resources ?? emptyResources()))
     return { isle: isle.sheet, goods: goods.sheet }
   }
   const open = (at: Point) => Boolean(props && !props.cinematic && !goals.length && (fieldAt(at) ?? -1) >= 0)
   let trip: Promise<Trip | undefined> | undefined
-  const prepare = () => trip ??= import('../dive/trip').then(({ createTrip }) => createTrip(host.parentElement!, host)).then((made) => { if (made && props) { made.dress(portrait()); whenIdle(() => { if (props) terrain() }) } return made }).catch(() => undefined)
+  const prepare = () => trip ??= import('../dive/trip').then(({ createTrip }) => createTrip(host.parentElement!, host)).then((made) => { if (made && props) made.dress(portrait()); return made }).catch(() => undefined)
   const go = async (at: Point) => {
     if (voyage.phase !== 'home') return
     voyage.phase = 'going'
@@ -258,10 +263,19 @@ export const createStage = (host: HTMLElement) => {
     canvas.width = Math.round(width * ratio)
     canvas.height = Math.round(height * ratio)
     fit = fitFrame(width, height)
+    fit = { ...fit, left: Math.round(fit.left * ratio) / ratio, top: Math.round(fit.top * ratio) / ratio }
+    life?.size(canvas.width, canvas.height, fit.left * ratio, fit.top * ratio, fit.scale * ratio)
     draw()
   })
   watcher.observe(host)
   const quiet = table.listen(ask)
+  void createLife(living, fieldAt).then((made) => {
+    if (gone || !made) { made?.dispose(); return }
+    life = made
+    life.size(canvas.width, canvas.height, fit.left * ratio, fit.top * ratio, fit.scale * ratio)
+    laid = ''
+    ask()
+  }).catch(() => living.remove())
 
   return {
     sync: (next: StageProps) => {
@@ -272,6 +286,9 @@ export const createStage = (host: HTMLElement) => {
       if (!next.cinematic && !trip) whenIdle(() => { void prepare() })
     },
     dispose: () => {
+      gone = true
+      life?.dispose()
+      living.remove()
       cancelAnimationFrame(due)
       watcher.disconnect()
       quiet()

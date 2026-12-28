@@ -36,6 +36,7 @@ uniform sampler2D atlas;
 uniform sampler2D grain;
 uniform float smear;
 uniform vec3 run;
+uniform float bend;
 uniform float sway;
 uniform float clock;
 uniform float gust;
@@ -76,19 +77,22 @@ vec3 scattered() {
   return rest + vec3(-0.062, 0.0, 1.0) * (slid - rest.z);
 }
 vec4 streak(vec4 under, float thick, float seed) {
-  float along = dot(here.xz, run.xy);
+  bool wall = bend > 0.0;
+  float along = wall ? here.z : dot(here.xz, run.xy);
+  vec2 way = wall ? run.xy * (mod(floor((bend - here.z) / 12.16), 2.0) < 0.5 ? -1.0 : 1.0) : run.xy;
+  float force = wall ? smear * smoothstep(bend - 0.4, bend - 4.0, here.z) : smear;
   float across = run.z > 0.5 ? here.x : here.y;
   float strand = floor(across / thick + seed + 0.35 * sin(along * 0.9 + across * 2.0));
   float span = 1.1 + 2.6 * hash(vec2(strand, seed));
   float k = along / span + hash(vec2(strand, seed + 4.0));
   float cell = floor(k);
-  float show = smoothstep(0.0, 0.08, smear * 0.9 - hash(vec2(strand + seed, cell)));
+  float show = smoothstep(0.0, 0.08, force * 0.9 - hash(vec2(strand + seed, cell)));
   float inner = fract(across / thick + seed + 0.35 * sin(along * 0.9 + across * 2.0));
   float dry = texture(grain, vec2(across * 0.9, along * 0.05)).g;
   float body = smoothstep(0.0, 0.12, inner) * smoothstep(1.0, 0.88, inner) * smoothstep(dry * 0.5, dry * 0.5 + 0.05, min(fract(k), 1.0 - fract(k)) * 2.0);
   float mid = (cell + 0.5 - hash(vec2(strand, seed + 4.0))) * span;
   vec3 from = root;
-  from.xz += run.xy * (mid - along);
+  from.xz += way * (mid - along);
   from.z = max(from.z, 4.96);
   vec4 held = dip(painted(from));
   return mix(under, held, show * body);

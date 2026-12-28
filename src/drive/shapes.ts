@@ -22,7 +22,8 @@ export const flank = (x: number) => FLANK.a / ((x - FRAME.wide / 2) / ROAD.focal
 
 const NEAR = 5
 const LOOP = 9
-const LEFT = { x: -9, z: 12.9, to: [2.4, 19.6], long: Math.hypot(11.4, 6.7) }
+export const CORNER = 12.9
+const LEFT = { x: -9, z: CORNER, to: [2.4, 19.6], long: Math.hypot(11.4, 6.7) }
 const RIGHT = { near: [3.45, 4.94], far: [2.6, 18.6], long: 13.66 }
 
 export const roadShapes = (pieces: Record<string, number[]>) => ({

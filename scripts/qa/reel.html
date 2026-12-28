@@ -1,0 +1,16 @@
+<!doctype html><meta charset="utf-8"><title>Drive frames</title><body style="margin:0;background:#222"><canvas id="c" style="width:900px;height:600px"></canvas>
+<script type="module">
+const { createDrive } = await import('/src/drive/engine.ts')
+const shot = await import('/src/drive/shot.ts')
+const { crop } = await import('/src/drive/frame.ts')
+const canvas = document.getElementById('c')
+const drive = createDrive(canvas)
+await drive.ready
+const wide = 1500, high = 940
+drive.size(wide, high)
+for (const beat of (new URLSearchParams(location.search).get('at') ?? '0.5,0.9,1.3,1.8,2.4,3').split(',')) {
+  drive.show(shot.arriveAt(Number(beat), crop(wide, high)))
+  await fetch(`http://localhost:8799/reel${beat}.jpg`, { method: 'POST', body: await new Promise((done) => canvas.toBlob(done, 'image/jpeg', 0.9)) })
+}
+document.title = 'done'
+</script>

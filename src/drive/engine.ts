@@ -5,7 +5,7 @@ import { matrixOf, type Eye, type Vec } from '../dive/space'
 import { through, type Window } from './frame'
 import { CLOSE, DISTANCE, MOVE, NEARBY, YONDER } from './paint'
 import plan from './road.json'
-import { REST, roadShapes, SIGN, type RoadName } from './shapes'
+import { CORNER, REST, roadShapes, SIGN, type RoadName } from './shapes'
 
 export type Board = 'upper' | 'lower'
 export type Take = {
@@ -82,6 +82,7 @@ export const createDrive = (canvas: HTMLCanvasElement) => {
       nearby.num('open', name === 'road' ? 1 : 0)
       nearby.num('smear', name === 'road' ? take.smear : name === 'left' || name === 'right' ? take.smear * 0.7 : 0)
       nearby.num('run', ...(name === 'left' ? [0.862, 0.507, 0] : [0, 1, name === 'road' ? 1 : 0]) as Vec)
+      nearby.num('bend', name === 'left' ? CORNER : 0)
       nearby.num('sway', name === 'right' ? take.live * 1.6 : name === 'left' ? take.live * 0.7 : 0)
       nearby.num('wheels', name === 'truck' ? 1 : 0)
       nearby.num('glow', board ? board.lift * 0.75 - board.press * 0.5 : 0)
