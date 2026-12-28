@@ -206,12 +206,12 @@ vec3 light(vec3 albedo, vec3 n, float ao, float soft, float through) {
   float wrap = clamp((ndl + soft) / ((1.0 + soft) * (1.0 + soft)), 0.0, 1.0);
   float direct = wrap * shadow * sunny;
   float up = n.y * 0.5 + 0.5;
-  vec3 ambient = mix(uBounceCol * 0.62, uSkyCol, up) * ao;
+  vec3 ambient = mix(uBounceCol * mix(1.0, 0.62, uRise), uSkyCol, up) * ao;
   float back = pow(clamp(dot(v, -uSun) * 0.5 + 0.5, 0.0, 1.0), 3.0) * through * (0.35 + 0.65 * shadow) * sunny;
   float rim = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 4.0) * 0.16 * up * sunny;
   vec3 warm = uSunCol * (1.0 + poolLight(vWorld) * 0.34);
   vec3 c = albedo * (ambient + warm * direct);
-  c += albedo * albedo * warm * back * 1.25;
+  c += albedo * mix(albedo, vec3(0.62, 0.66, 0.16) * max(albedo.g, albedo.r), 0.45) * warm * back * 2.4;
   c += uSkyCol * albedo * rim;
   return c;
 }
