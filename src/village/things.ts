@@ -1221,9 +1221,9 @@ export const walling = () => {
 }
 
 export const rail = () => bind([
-  { geometry: box(0.13, 1.25, 0.13, 0, 0.55, 0), tone: OAK },
-  { geometry: box(0.05, 0.13, 2.12, 0, 0.95, 0), tone: [0.60, 0.44, 0.27] },
-  { geometry: box(0.05, 0.13, 2.12, 0, 0.55, 0), tone: [0.60, 0.44, 0.27] },
+  { geometry: box(0.13, 1.25, 0.13, 0, 0.55, 0), slot: 'oak', shade: own },
+  { geometry: box(0.05, 0.13, 2.12, 0, 0.95, 0.02, 0.012), slot: 'oak', shade: (u, v, q) => [v + u * 0.7, q, u] },
+  { geometry: box(0.045, 0.12, 2.12, 0, 0.55, 0, -0.018), slot: 'oak', shade: (u, v, q) => [v + u * 0.7 + 1.3, q, u] },
 ])
 
 export const beehive = () => bind([{ geometry: box(0.52, 0.72, 0.5, 0, 0.62, 0), tone: WHITE }, { geometry: box(0.62, 0.1, 0.6, 0, 1.02, 0), tone: STEEL }, { geometry: box(0.5, 0.28, 0.46, 0, 0.14, 0), tone: OAK }])
