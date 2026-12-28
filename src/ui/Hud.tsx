@@ -8,7 +8,7 @@ import { bedLayout } from '../village/bed'
 import { table, TOOLS } from '../village/table'
 import type { PlacementMode } from '../village/Village'
 import { TradeWatch } from './Trade'
-import { BUILD_COSTS, RESOURCE_LABEL, describeResources } from './gameVisuals'
+import { BUILD_COSTS, DEVELOPMENT_ART, DEVELOPMENT_NAME, DEVELOPMENT_SHORT, RESOURCE_LABEL, describeResources } from './gameVisuals'
 import { useControlSound } from './uiSound'
 import { useRovingFocus } from './useRovingFocus'
 
@@ -101,6 +101,11 @@ function News({ game, humanId, presentation }: { game: GameDisplayState; humanId
   const who = presentation.events.at(-1)?.playerId
   const player = game.players.find((candidate) => candidate.id === who)
   const awards = presentation.awardChanges
+  const drawn = presentation.actionType === 'buy-development' && who === humanId ? player?.boughtDevelopment?.at(-1) : undefined
+  if (drawn) return <div className="prop news drawn" data-fleeting="true" data-prop="slate" role="status">
+    <img src={DEVELOPMENT_ART[drawn]} alt="" />
+    <p>You drew {drawn === 'knight' || drawn === 'victory-point' ? 'a ' : ''}{DEVELOPMENT_NAME[drawn]}.<span>{DEVELOPMENT_SHORT[drawn]}. {drawn === 'victory-point' ? 'It already counts.' : 'Play it from your next turn.'}</span></p>
+  </div>
   const you = game.players.find((candidate) => candidate.id === humanId)?.name ?? ''
   const told = presentation.events.at(-1)?.message
   const line = said && player ? `${player.id === humanId ? 'You' : player.name} ${said}.` : who === humanId && told?.startsWith(`${you} `) ? `You${told.slice(you.length)}` : told?.replace(` from ${you}.`, ' from you.').replace(` ${you}'s `, ' your ')
