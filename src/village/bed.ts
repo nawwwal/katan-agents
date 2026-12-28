@@ -870,6 +870,7 @@ export const createBed = (world: Air, shell: Element | null) => {
     const spread = rig.goods()
     for (const resource of RESOURCES) laidOut[resource].fill(spread[resource])
     people.follow(dt, rig.guest(), onDeck(floor / PX), reduced)
+    people.arrange(rig.stills())
     people.bush((layout.right - width / 2) / PX, layout.phone || hidden > 0.98 ? 0 : 1)
     truck.mesh.visible = hidden < 0.98
     truck.set((layout.left - width / 2) / PX, (layout.right - width / 2) / PX, -onDeck(floor / PX))

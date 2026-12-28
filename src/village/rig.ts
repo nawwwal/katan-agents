@@ -10,6 +10,7 @@ type Kind = (typeof KINDS)[number]
 type Piece = { kind: Kind; x: number; y: number; z: number; angle: number; w: number; h: number; thick: number; round: number; press: number; seed: number; flat: boolean; mute?: boolean; tint: [number, number, number] }
 type Life = { control: HTMLElement;  angle: number; spin: number; press: number; lift: number; x: number; y: number; seen: number; seed: number }
 
+export type Still = { name: string; x: number; y: number; w: number; h: number; depth: number }
 export type Guest = { seat: PlayerColor; x: number; y: number; w: number; h: number }
 
 const TINT: Record<string, [number, number, number]> = {
@@ -215,6 +216,7 @@ export const createRig = (air: Air, capacity = 150) => {
   let floor = 0
   let ledge = 0
   let guest: Guest | undefined
+  let stills: Still[] = []
 
   const put = (piece: Piece) => {
     if (count >= capacity) return
@@ -238,6 +240,7 @@ export const createRig = (air: Air, capacity = 150) => {
     floor = 0
     ledge = 0
     guest = undefined
+    stills = []
     const under = root?.querySelector('.hud[inert]')
     for (const resource of RESOURCES) goods[resource] = []
     found ??= root?.getElementsByClassName('prop')
@@ -264,6 +267,7 @@ export const createRig = (air: Air, capacity = 150) => {
       if (box.width < 4 || el.dataset.target && !el.matches(':focus-visible') || box.right < -200 || box.left > frame.width + 200 || box.top > frame.height + 200 || box.bottom < -300) continue
       if (under?.contains(el)) continue
       if (name === 'neighbour') { guest = { seat: el.dataset.seat as PlayerColor, x: across(box.left + box.width / 2), y: up(box.bottom), w: box.width / px, h: box.height / px }; continue }
+      if (name === 'still') { const y = up(box.bottom); stills.push({ name: el.dataset.still ?? '', x: across(box.left + box.width / 2), y, w: box.width / px, h: box.height / px, depth: y > 4 && box.top < frame.height * 0.5 ? 1.6 : onDeck(Math.max(0, y)) * COS }); continue }
       if (name === 'ledge') { ledge = frame.height - box.top; continue }
       if (name === 'deck') { floor = Math.max(floor, frame.height - box.top); continue }
       const cx = box.left + box.width / 2
@@ -321,6 +325,14 @@ export const createRig = (air: Air, capacity = 150) => {
       }
       const z = rests(box.bottom, box.top, Boolean(el.dataset.behind)) + OFF[kind] + (el.dataset.lift ? Number(el.dataset.lift) : 0)
       put({ kind, x, y, z: z + state.lift, angle: -angle, w, h, thick: THICK[kind], round: ROUND[kind], press: off ? -1.6 : state.press, seed: state.seed, flat, mute: el.dataset.shade === 'none', tint: off ? asleep(el.dataset.tint ?? 'dim') : TINT[el.dataset.tint ?? 'plain'] })
+      if (el.dataset.frame) {
+        const bar = Math.min(0.95, w * 0.05)
+        const wood = { kind: 'plank' as const, angle: 0, thick: 0.9, round: 0.12, press: 0, flat: false, tint: TINT.plain }
+        for (const side of [-1, 1]) {
+          put({ ...wood, x, y: y + side * (h / 2 + bar / 2), z: z + 0.28, w: w + bar * 2, h: bar, seed: state.seed + side * 0.2 })
+          put({ ...wood, x: x + side * (w / 2 + bar / 2), y, z: z + 0.22, w: bar, h: h + 0.1, seed: state.seed + 0.1 + side * 0.2 })
+        }
+      }
       const cords = Number(el.dataset.cords ?? (kind === 'tag' ? 1 : 0))
       const reach = Number(el.dataset.cord ?? 16) / px
       const hung = kind === 'tag' && box.top > frame.height * 0.5
@@ -337,5 +349,5 @@ export const createRig = (air: Air, capacity = 150) => {
     flush()
   }
 
-  return { mesh, read, goods: () => goods, guest: () => guest, floor: () => floor, ledge: () => ledge, dispose: () => { source.dispose(); geometry.dispose(); look.surface.dispose(); look.depth.dispose() } }
+  return { mesh, read, goods: () => goods, guest: () => guest, stills: () => stills, floor: () => floor, ledge: () => ledge, dispose: () => { source.dispose(); geometry.dispose(); look.surface.dispose(); look.depth.dispose() } }
 }

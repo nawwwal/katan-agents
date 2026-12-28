@@ -4,7 +4,7 @@ import { visibleScore } from '../game/room'
 import type { AgentStatus, DevelopmentCard, GameAction, GameDisplayState, Resource, Resources } from '../game/types'
 import { emptyResources } from '../game/types'
 import type { DialogName } from './Hud'
-import { Goods, Pennant, Place, Slab, Tag } from './Slate'
+import { Goods, Pennant, Place, Slab, Still, Tag } from './Slate'
 import { TradeResponse, TradeTable } from './Trade'
 import { BUILD_COSTS, DEVELOPMENT_ART, DEVELOPMENT_CARDS, DEVELOPMENT_NAME, DEVELOPMENT_SHORT, describeResources, inVillageWords, resourceTotal } from './gameVisuals'
 
@@ -34,7 +34,7 @@ function CardsDialog({ game, humanId, onClose, onAction }: Pick<DialogProps, 'ga
   const player = game.players.find((candidate) => candidate.id === humanId)!
   const playable = game.legalActions.filter((action): action is Extract<GameAction, { type: 'play-development' }> => action.type === 'play-development')
   const kinds = DEVELOPMENT_CARDS.flatMap((card: DevelopmentCard) => { const count = player.development.filter((held) => held === card).length; return count ? [{ card, count }] : [] })
-  return <Place title="Your cards" className={`drying n${kinds.length}`} onClose={onClose}>
+  return <Place title="Your cards" className={`drying n${kinds.length}`} onClose={onClose} acts={kinds.length ? <p className="painted">Your cards</p> : null}>
     {kinds.length ? <>
       <i className="prop post left" data-prop="rail" /><i className="prop post right" data-prop="rail" /><i className="prop line" data-prop="cord" />
       <ul className="cards">{kinds.map(({ card, count }) => {
@@ -104,6 +104,8 @@ function RulesDialog({ game, humanId, muted, onMuted, onLeave, onDialog, onClose
     <Tag onClick={() => onMuted(!muted)} aria-pressed={!muted}>{muted ? 'Sound is off' : 'Sound is on'}</Tag>
     <Tag onClick={onLeave}>Leave the game</Tag>
   </>}>
+    <Still name="roof" />
+    <i className="prop stake left" data-prop="rail" /><i className="prop stake right" data-prop="rail" />
     <div className="prop notice" data-prop="plank" data-clip="true">
       <section className="prop" data-prop="sheet" data-tint="bright"><h3>Win</h3><p>First to 10 points. A house is 1, a town is 2. The longest road (five or more) and the largest army (three knights or more) are 2 each. Some cards hide a point.</p></section>
       <section className="prop" data-prop="sheet" data-tint="bright"><h3>Your turn</h3><p>Roll the dice. Every field with that number pays the houses around it: 1 each, 2 to a town. Then trade and build as much as you like, and ring the bell.</p></section>
