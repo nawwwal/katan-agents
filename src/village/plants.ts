@@ -522,7 +522,7 @@ void main() {
     if (blooming) {
       float afar = smoothstep(34.0, 90.0, length(cameraPosition - vWorld));
       float drifts = smoothstep(0.36, 0.52, texture2D(uNoise, vWorld.xz * 0.23 + vWorld.y * 0.2).g);
-      c = mix(c, mix(vBloom, vBloom * vBloom * 1.15, 0.45 * uRise), max(uRise * (0.74 + 0.22 * drifts), afar * drifts * 0.92) * step(0.5, vLook.w));
+      c = mix(c, mix(vBloom, vBloom * vBloom * 1.15, 0.22 * uRise), max(uRise * (0.74 + 0.22 * drifts), afar * drifts * 0.92) * step(0.5, vLook.w));
     }
   }
   vec3 lit = light(c, n, ao, 0.42, through);

@@ -48,6 +48,9 @@ These are the choices that shaped the look, with what was turned down.
 | Paying fields catch the sun while the rest goes into shade | Outlines, glows | The weather already exists |
 | Controls are goods and tools on the bed of a van | Cargo bike, porch rail, cart, floating panels | One place that holds everything and can fold away |
 | The build signs stand by the van | Signs planted at the chosen corner | At the corner they covered the numbers you were choosing by |
+| A number looks for the clearest place in its field, and houses keep off it | Numbers always in the middle | A village on the south corner hid the number |
+| From the air walls grow, roofs shrink and go grey, flower hedges widen | One set of sizes for every height | Whose village it is has to read from the truck |
+| The front harbour is a stone quay, the other front cove a round beach | A ramp of sand at each | A harbour should look like one |
 | Fields tilt a little to the south | Flat fields | Numbers face the player |
 | Green number boards on gates and poles when low down | Numbers only in the turf | Turf numbers stop reading near the ground |
 | Trees and grass from scanned photographs, everything else modelled in code | Downloaded models | One hand drew the houses, so they belong together |

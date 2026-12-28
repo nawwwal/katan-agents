@@ -1,6 +1,6 @@
 import { apron, dome, fbm2, type Block } from './kit'
 
-const flock = [20, 15, 17]
+const flock = [17, 14, 15]
 
 export const wool: Block = {
   variants: ['open down', 'orchard', 'fold'],
@@ -26,6 +26,11 @@ export const wool: Block = {
     sow.scatter(26, 4, 10, (u, v) => { sow.tree(u, v, 0.75 + sow.roll() * 0.45) })
     sow.scatter(12, 4, 12, (u, v) => { sow.shrub(u, v, 0.4 + sow.roll() * 0.6) })
     sow.prop('trough', 0.36, -0.36, sow.roll() * 6)
-    sow.scatter(flock[variant], 9, 60, (u, v) => { sow.prop('sheep', u, v, sow.roll() * 6.28, 1 + sow.roll() * 0.25) })
+    const turned = sow.roll() * 6.28
+    for (let ewe = 0; ewe < flock[variant]; ewe += 1) {
+      const angle = turned + ewe * 2.4 + (sow.roll() - 0.5) * 0.7
+      const far = 0.20 + 0.46 * Math.sqrt((ewe + 0.5) / flock[variant])
+      sow.prop('sheep', Math.cos(angle) * far, Math.sin(angle) * far, sow.roll() * 6.28, 1 + sow.roll() * 0.25)
+    }
   },
 }
