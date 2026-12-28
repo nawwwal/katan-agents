@@ -1,5 +1,7 @@
 import { fbm2, smooth, type Block } from './kit'
 
+const CORNERS = [[0, 1], [0.866, 0.5], [0.866, -0.5], [0, -1], [-0.866, -0.5], [-0.866, 0.5]]
+
 export const brick: Block = {
   variants: ['terraces', 'deep pit', 'brickworks'],
   bank: 4,
@@ -11,8 +13,10 @@ export const brick: Block = {
     const step = Math.max(wall, spur) * steps
     const ledge = (Math.floor(step) + smooth(0.70, 1, step - Math.floor(step))) / steps
     const lift = smooth(0.35, -0.65, v)
+    const corner = Math.min(...CORNERS.map(([cu, cv]) => Math.hypot(u - cu, v - cv)))
+    const level = 1 - smooth(0.60, 0.42, corner) * smooth(21, 11, depth)
     const floor = -7.5 + smooth(0.45, -0.55, v) * 7
-    return floor + ledge * (lift * 14 * smooth(10, 20, depth) - floor) + (fbm2(x * 0.09 + sz, z * 0.09, 2) - 0.5) * 1.2
+    return floor + ledge * (lift * 14 * level - floor) + (fbm2(x * 0.09 + sz, z * 0.09, 2) - 0.5) * 1.2
   },
   dress: (sow, variant) => {
     sow.prop('digger', 0.10, -0.30, sow.roll() * 6.28, 1.5)
