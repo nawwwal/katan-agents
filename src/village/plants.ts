@@ -535,7 +535,7 @@ void main() {
       float h = clamp(n.y * 0.5 + 0.5, 0.0, 1.0);
       float dapple = texture2D(uNoise, vWorld.xz * 0.34 + vWorld.y * 0.29).g;
       c = mix(deep, crisp, clamp(vInfo.y * 0.25 + h * 0.42 + (tint - 0.5) * 0.45 + (clump - 0.5) * 0.4 + (dapple - 0.5) * 0.9, 0.0, 1.0));
-      if (blooming) c = mix(c, vBloom * 0.95, smoothstep(0.50, 0.58, texture2D(uNoise, vWorld.xz * 0.9 + vWorld.y * 0.7).g) * 0.9 * smoothstep(0.24, 0.29, vInfo.y));
+      if (blooming) c = mix(c, vBloom * 0.95, smoothstep(0.50 - 0.12 * step(0.5, vLook.w) * step(vLook.z, 1.5), 0.58 - 0.10 * step(0.5, vLook.w) * step(vLook.z, 1.5), texture2D(uNoise, vWorld.xz * 0.9 + vWorld.y * 0.7).g) * 0.9 * smoothstep(0.24, 0.29, vInfo.y));
       vec2 face = abs(n.y) > 0.62 ? vWorld.xz : abs(n.x) > abs(n.z) ? vWorld.zy : vWorld.xy;
       vec2 wrap = face * 1.9;
       wrap *= 2.6;
@@ -561,7 +561,7 @@ void main() {
         grown = clamp(spray.rgb / uSprayMean[int(vSpray.z + 0.5)], 0.0, 2.6);
         grown = mix(grown, pow(grown, vec3(1.75)), close);
         float drift = texture2D(uNoise, vWorld.xz * 0.055 + 0.3).g * 0.62 + texture2D(uNoise, vWorld.xz * 0.21 + vWorld.y * 0.13).r * 0.38;
-        float petals = blooming ? smoothstep(0.35, 0.65, leaf.b) * leaf.r * max(smoothstep(0.34, 0.46, drift), uRise) * mix(1.0, smoothstep(0.26, 0.48, edgeways), close) : 0.0;
+        float petals = blooming ? smoothstep(0.35, 0.65, leaf.b) * leaf.r * max(max(smoothstep(0.34, 0.46, drift), uRise), step(0.5, vLook.w) * step(vLook.z, 1.5)) * mix(1.0, smoothstep(0.26, 0.48, edgeways), close) : 0.0;
         leaf = vec4(max(spray.a, petals), mix(0.5, leaf.g, petals), petals, 1.0);
         grown = mix(mix(vec3(dot(grown, vec3(0.3, 0.5, 0.2))), grown, 0.45), vec3(1.0), petals);
       }
@@ -575,9 +575,11 @@ void main() {
       through = 0.75;
     }
     if (blooming) {
-      float afar = smoothstep(20.0, 54.0, length(cameraPosition - vWorld));
+      float shrub = step(vLook.z, 1.5);
+      float afar = smoothstep(mix(18.0, 8.0, shrub), mix(48.0, 26.0, shrub), length(cameraPosition - vWorld));
       float drifts = smoothstep(0.36, 0.52, texture2D(uNoise, vWorld.xz * 0.23 + vWorld.y * 0.2).g);
       c = mix(c, mix(vBloom, vBloom * vBloom * 1.15, 0.22 * uRise), max(uRise * (0.74 + 0.22 * drifts), afar * drifts * 0.92) * step(0.5, vLook.w));
+      through *= 1.0 - 0.85 * smoothstep(0.06, 0.30, max(c.r, c.b) - c.g);
     }
   }
   vec3 lit = light(c, n, ao, 0.42, through);
@@ -670,7 +672,7 @@ export const createPlants = (air: Air, scans: Scans, phone: boolean) => {
     pines.forEach((set) => set.split(eye.x, eye.z, reach))
     oaks.forEach((set) => set.split(eye.x, eye.z, reach))
     bushes[0].split(eye.x, eye.z, reach * 0.42)
-    hedges[0].split(eye.x, eye.z, reach * 0.52)
+    hedges[0].split(eye.x, eye.z, reach * 0.36)
     climbers[0].split(eye.x, eye.z, reach)
   }
 

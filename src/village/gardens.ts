@@ -9,11 +9,12 @@ import { BLOSSOM, type Plant } from './plants'
 
 const LEAFY: Plant['bloom'] = [0, 0, 0]
 
-export const gardens = (land: Land, heightAt: HeightAt, ink: Ink, game: Pick<GameDisplayState, 'buildings' | 'players'>, homes: Home[], views: Landing[], stock: Stock) => {
+export const gardens = (land: Land, heightAt: HeightAt, ink: Ink, game: Pick<GameDisplayState, 'buildings' | 'players'>, homes: Home[], views: Landing[], stock: Stock, viewer?: string) => {
   for (const view of views) {
     const roll = seeded(`${land.seed}/plots/${view.vertexId}`)
     const color = game.players.find((player) => player.id === game.buildings[view.vertexId]?.playerId)?.color ?? 'ivory'
     const petals = BLOSSOM[color]
+    const full = game.buildings[view.vertexId]?.playerId === viewer ? 0.92 : 0.34
     const spot = (ahead: number, across: number) => ({ x: view.eye.x - Math.sin(view.yaw) * ahead + Math.cos(view.yaw) * across, z: view.eye.z - Math.cos(view.yaw) * ahead - Math.sin(view.yaw) * across })
     const open = (x: number, z: number, reach: number, edge = 0.06) => {
       const here = ink.read(x, z)
@@ -44,15 +45,15 @@ export const gardens = (land: Land, heightAt: HeightAt, ink: Ink, game: Pick<Gam
       row([-26, side * 15], [58, side * 21])
       row([10, side * 31], [60, side * 36])
     }
-    for (let ahead = -28; ahead < 64; ahead += 2.3) for (let across = -44; across <= 44; across += 2.3) {
+    for (let ahead = -28; ahead < 64; ahead += 2) for (let across = -44; across <= 44; across += 2) {
       const { x, z } = spot(ahead + (roll() - 0.5) * 1.9, across + (roll() - 0.5) * 1.9)
-      const pick = roll()
+      const pick = roll() / full
       const size = roll()
-      if (pick > 0.60 || Math.abs(across) > 22 + Math.max(0, ahead) * 0.5) continue
-      if (!open(x, z, pick > 0.55 ? 2.6 : 1.1)) continue
-      if (pick < 0.30) bush(x, z, 0.55 + size * 0.5, petals)
-      else if (pick < 0.42) bush(x, z, 0.45 + size * 0.45, MAY)
-      else if (pick < 0.55) bush(x, z, 0.6 + size * 0.6, LEAFY)
+      if (pick > 1 || Math.abs(across) > 22 + Math.max(0, ahead) * 0.5) continue
+      if (!open(x, z, pick > 0.92 ? 2.6 : 1.1)) continue
+      if (pick < 0.52) bush(x, z, 0.55 + size * 0.5, petals)
+      else if (pick < 0.70) bush(x, z, 0.45 + size * 0.45, MAY)
+      else if (pick < 0.92) bush(x, z, 0.6 + size * 0.6, LEAFY)
       else if (!inView(view, x, z, 0.2, 70, 1)) stock.trees.push({ x, y: heightAt(x, z) - 0.1, z, yaw: roll() * 6.3, size: 0.40 + size * 0.24, tint: roll(), leaf: 1, hedge: 0, bloom: LEAFY })
     }
   }

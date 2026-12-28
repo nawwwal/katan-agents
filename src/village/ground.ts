@@ -265,7 +265,7 @@ void main() {
     ao *= mix(1.0, clamp(0.72 + grown.z * 1.3, 0.45, 1.12), hold * flatly);
   }
   if (uReal > 0.0 && handy > 0.01 && max(cliff, stony) > 0.02) bump += wallRelief(2, n, cliff > stony ? 0.62 : 0.8) * 1.1 * max(cliff, stony) * handy;
-  c *= 1.0 + vec3(1.15, 1.05, 0.80) * smoothstep(0.34, -0.12, dot(n, uSun)) * (1.0 - cliff) * (1.0 - rock) * (1.0 - track);
+  c *= 1.0 + vec3(1.75, 1.55, 1.10) * smoothstep(0.40, -0.08, dot(n, uSun)) * (1.0 - cliff) * (1.0 - rock) * (1.0 - track);
   n = normalize(n + bump);
   gl_FragColor = finish(light(c, n, ao, 0.18, 0.0));
 }`
@@ -315,7 +315,7 @@ export const createGround = (land: Land, air: Air, ink: THREE.Texture, giant: Gi
     field[cell + 1] = pack(terrain === 'grain' ? smooth(5, 7, depth) : 0)
     field[cell + 2] = pack(terrain === 'lumber' ? k : 0)
     field[cell + 3] = pack(hush * (terrain === 'desert' ? 1 + k : terrain === 'wool' ? 1 : terrain === 'ore' ? flat : 1 - k))
-    kinds.push(terrain === 'grain' ? k : 0, terrain === 'lumber' ? k : 0, terrain === 'brick' ? k : 0, terrain === 'ore' ? k : 0)
+    kinds.push(terrain === 'grain' ? k : 0, terrain === 'lumber' ? k : 0, terrain === 'brick' ? smooth(13, 18, depth + wobble * 0.8) : 0, terrain === 'ore' ? k : 0)
     more.push(terrain === 'desert' ? k : 0, 1 - smooth(5, 12, depth + wobble * 0.4), smooth(-4, -9, depth) * (1 - smooth(0.1, 0.6, land.coveAt(x, z).strength)), smooth(0.3, 0.8, land.coveAt(x, z).strength) * smooth(-4, -9, depth))
   }
   for (let j = 0; j < count - 1; j += 1) for (let i = 0; i < count - 1; i += 1) {

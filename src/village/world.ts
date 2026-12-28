@@ -187,7 +187,7 @@ export const createWorld = (host: HTMLElement) => {
     else feast.clear()
     const stock = plantOut(terrain.land, terrain.heightAt, ink, game, village)
     const views = told?.word ? [] : Object.keys(game.buildings).map((vertexId) => landing(terrain!.land, terrain!.heightAt, game, vertexId))
-    gardens(terrain.land, terrain.heightAt, ink, game, village, views, stock)
+    gardens(terrain.land, terrain.heightAt, ink, game, village, views, stock, told?.viewerPlayerId)
     const eyes = views.map((view) => view.eye)
     const clear = (open: number, far: number) => (item: { x: number; z: number }) => views.every((view) => !inView(view, item.x, item.z, open, far, 1.6))
     const apart = (reach: number) => (item: { x: number; z: number }) => eyes.every((eye) => Math.hypot(eye.x - item.x, eye.z - item.z) > reach)
