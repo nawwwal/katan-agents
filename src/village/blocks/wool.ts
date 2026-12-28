@@ -1,4 +1,4 @@
-import { dome, fbm2, type Block } from './kit'
+import { apron, dome, fbm2, type Block } from './kit'
 
 const flock = [22, 16, 14]
 
@@ -6,10 +6,10 @@ export const wool: Block = {
   variants: ['open down', 'orchard', 'fold'],
   shape: ({ x, z, u, v, sx, sz }, variant) => {
     const roll = (fbm2(x * 0.018 + sx, z * 0.018 + sz, 2) - 0.5) * 4
-    if (variant === 1) return 4 + dome(u, v, 0.8, 0.12, -0.2) * 9 + roll
-    if (variant === 2) return 3 + dome(u, v, 0.7, -0.24, -0.3) * 12 + dome(u, v, 0.5, 0.36, -0.1) * 6 + roll
+    if (variant === 1) return 2 + apron(u, v) * 11 + roll
+    if (variant === 2) return 2 + apron(u, v) * 8 + dome(u, v, 0.5, -0.3, -0.4) * 6 + dome(u, v, 0.42, 0.42, -0.3) * 5 + roll
     const pond = dome(u, v, 0.16, 0.5, -0.24)
-    return 4 + dome(u, v) * 14 + roll - pond * 4
+    return 2 + apron(u, v) * 14 + roll - pond * 4
   },
   dress: (sow, variant) => {
     if (variant === 1) {

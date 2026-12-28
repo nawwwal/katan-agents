@@ -62,11 +62,11 @@ export const createAir = () => ({
   uTime: { value: 0 },
   uSun: { value: new THREE.Vector3(-0.66, 0.68, 0.32).normalize() },
   uSunCol: { value: new THREE.Color(1.62, 1.54, 1.38) },
-  uSkyCol: { value: new THREE.Color(0.33, 0.43, 0.60) },
-  uBounceCol: { value: new THREE.Color(0.34, 0.36, 0.28) },
+  uSkyCol: { value: new THREE.Color(0.40, 0.50, 0.66) },
+  uBounceCol: { value: new THREE.Color(0.44, 0.44, 0.36) },
   uFogCol: { value: new THREE.Color(0.60, 0.76, 0.92) },
   uGlowCol: { value: new THREE.Color(0.74, 0.82, 0.92) },
-  uFog: { value: new THREE.Vector4(0.00046, 0.007, 0.00005, 0) },
+  uFog: { value: new THREE.Vector4(0.00120, 0.0030, 0.00022, 0) },
   uNoise: { value: buildNoise() },
   uWind: { value: new THREE.Vector3(0.86, 0.5, 1) },
   uCloud: { value: 0.66 },
@@ -184,7 +184,8 @@ vec3 breathe(vec3 c, vec3 world) {
   float x = abs(rise);
   float mean = x < 0.01 ? 1.0 - 0.5 * x : (1.0 - exp(-x)) / x;
   float base = max(cameraPosition.y, 0.0);
-  float od = uFog.x * exp(-base * uFog.y - min(rise, 0.0)) * t * mean + uFog.z * t;
+  float far = max(t - uFog.w, 0.0);
+  float od = uFog.x * exp(-base * uFog.y - min(rise, 0.0)) * far * mean + uFog.z * far;
   float keep = exp(-min(od, 6.0));
   return mix(airGlow(rd), c, keep);
 }

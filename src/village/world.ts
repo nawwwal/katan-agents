@@ -9,6 +9,8 @@ import type { Prop } from './blocks/kit'
 import { createClouds } from './clouds'
 import { createLand, lanePoint, smooth, vertexPoint, type Land } from './land'
 import { createAir } from './light'
+import { createLife, gateSigns } from './life'
+import { createSigns } from './signs'
 import { createMeadow } from './meadow'
 import { plantOut } from './plant'
 import { createPlants } from './plants'
@@ -76,6 +78,9 @@ export const createWorld = (host: HTMLElement) => {
     pots: things.crowd(models.pots(), 90), terrace: things.crowd(models.terrace(), 60, 0.4), washing: things.crowd(models.washing(), 50, 0.4), lamp: things.crowd(models.lamp(), 60), bicycle: things.crowd(models.bicycle(), 50),
     walling: things.crowd(models.walling(), 2600, 0.3), rail: things.crowd(models.rail(), 900, 0.3),
   }
+  const life = createLife(things)
+  const signs = createSigns(air)
+  if (!only || only.includes('t')) scene.add(signs.mesh)
   const ink = createInk(2048)
   const meadow = createMeadow(air, ink.texture, tier.name === 'phone' ? 0.6 : 1)
   if (!only || only.includes('m')) scene.add(meadow.group)
@@ -134,6 +139,7 @@ export const createWorld = (host: HTMLElement) => {
     const stock = plantOut(terrain.land, terrain.heightAt, ink, game, village)
     plants.sync(stock)
     for (const kind of Object.keys(props) as Prop[]) props[kind].fill(stock.props.get(kind) ?? [])
+    signs.fill([...life.sync(terrain.land, terrain.heightAt, ink, game, village), ...gateSigns(terrain.land, terrain.heightAt, stock.gates)])
     renderer.shadowMap.needsUpdate = true
     if (import.meta.env.DEV) console.info('populate', Math.round(performance.now() - t0))
   }
@@ -194,7 +200,8 @@ export const createWorld = (host: HTMLElement) => {
   }
 
   const paint = () => {
-    air.uRise.value = smooth(90, 620, view.now.d)
+    air.uRise.value = smooth(90, 460, view.now.d)
+    air.uFog.value.w = 20 + view.now.d * 0.86
     air.uFocus.value.set(view.camera.position.x, 0, view.camera.position.z)
     const reachOut = Math.hypot(view.camera.position.x, view.camera.position.z) + 460
     const rim = Math.sqrt(Math.max(1, view.camera.position.y) / air.uGlobe.value + reachOut * reachOut)
@@ -214,6 +221,8 @@ export const createWorld = (host: HTMLElement) => {
     air.uTime.value += dt
     if (terrain && clouds.bake()) sky.cloudy.value = Math.min(1, sky.cloudy.value + dt * 0.8)
     view.step(dt)
+    life.step(air.uTime.value, view.now.d < 240)
+    if (view.now.d < 240) renderer.shadowMap.needsUpdate = true
   }
 
   const tick = (at: number) => {
@@ -285,6 +294,7 @@ export const createWorld = (host: HTMLElement) => {
       homes.dispose()
       plants.dispose()
       things.dispose()
+      signs.dispose()
       sky.dispose()
       clouds.dispose()
       meadow.dispose()

@@ -34,10 +34,10 @@ const buildLeaves = () => {
     context.restore()
   }
   cell(0, 0, () => {
-    for (let index = 0; index < 150; index += 1) {
+    for (let index = 0; index < 120; index += 1) {
       const angle = random() * Math.PI * 2
-      const far = Math.sqrt(random()) * 98
-      leaf(Math.cos(angle) * far, Math.sin(angle) * far * 0.92, 20 + random() * 18, 7 + random() * 5, angle + (random() - 0.5) * 2, 0.45 + index / 330 + random() * 0.16)
+      const far = Math.pow(random(), 0.62) * 96
+      leaf(Math.cos(angle) * far, Math.sin(angle) * far, 24 + random() * 14, 10 + random() * 6, angle + (random() - 0.5) * 2.6, 0.30 + index / 210 + random() * 0.14)
     }
   })
   cell(1, 0, () => {
@@ -94,7 +94,7 @@ const buildLeaves = () => {
 type Soft = { positions: number[]; normals: number[]; uvs: number[]; info: number[]; indices: number[] }
 const softShape = (): Soft => ({ positions: [], normals: [], uvs: [], info: [], indices: [] })
 
-const card = (shape: Soft, at: THREE.Vector3, out: THREE.Vector3, size: number, roll: number, tile: [number, number], shade: number, sway: number, bend = 0, upright = false) => {
+const card = (shape: Soft, at: THREE.Vector3, out: THREE.Vector3, size: number, roll: number, tile: [number, number], shade: number, sway: number, bend = 0, upright = false, glow?: THREE.Vector3) => {
   const right = new THREE.Vector3()
   const up = new THREE.Vector3()
   const face = out.clone().normalize()
@@ -110,7 +110,7 @@ const card = (shape: Soft, at: THREE.Vector3, out: THREE.Vector3, size: number, 
   for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
     const p = at.clone().addScaledVector(axisX, (u * size) / 2).addScaledVector(axisY, (v * size) / 2).addScaledVector(face, -bend * Math.abs(u) * size * 0.2)
     shape.positions.push(p.x, p.y, p.z)
-    const n = out.clone().normalize().multiplyScalar(0.82).addScaledVector(axisX, u * 0.26).addScaledVector(axisY, v * 0.26).normalize()
+    const n = (glow ?? out).clone().normalize().multiplyScalar(0.86).addScaledVector(axisX, u * 0.22).addScaledVector(axisY, v * 0.22).normalize()
     shape.normals.push(n.x, n.y, n.z)
     shape.uvs.push((tile[0] + 0.02 + (u * 0.5 + 0.5) * 0.96) / 2, 1 - (tile[1] + 0.02 + (0.5 - v * 0.5) * 0.96) / 2)
     shape.info.push(1, shade, sway)
@@ -204,30 +204,36 @@ const pine = (name: string, height: number, spread: number, lean: boolean) => {
   return finishSoft(shape)
 }
 
+const jitter = (out: THREE.Vector3, random: () => number, amount: number) => new THREE.Vector3(out.x + (random() - 0.5) * amount, out.y + (random() - 0.5) * amount, out.z + (random() - 0.5) * amount)
+
 const broad = (name: string, height: number, spread: number, lean: boolean) => {
   const random = seeded(name)
   const shape = softShape()
-  trunk(shape, height * 0.6, 0.30, 0.13, 0.3)
-  const count = lean ? 5 : 9
+  trunk(shape, height * 0.62, 0.30, 0.12, 0.3)
+  const count = 10
+  const heart = new THREE.Vector3(0.1, height * 0.58, 0)
   const lobes = Array.from({ length: count }, (_, index) => {
-    const angle = (index / (count - 1)) * Math.PI * 2 + random()
-    const middle = index === count - 1
-    const high = index % 2
+    const angle = index * 2.39996 + random() * 0.7
+    const up = index / (count - 1)
+    const ring = Math.sqrt(Math.max(0.03, 1 - Math.pow(up * 1.55 - 0.62, 2)))
     return {
-      at: new THREE.Vector3(middle ? 0.2 : Math.cos(angle) * spread * (high ? 0.36 : 0.56), height * (middle ? 0.82 : 0.44 + high * 0.2 + random() * 0.1), middle ? 0 : Math.sin(angle) * spread * (high ? 0.36 : 0.56)),
-      r: spread * (middle ? 0.46 : 0.36 + random() * 0.14) * (lean ? 1.22 : 1),
+      at: new THREE.Vector3(Math.cos(angle) * spread * 0.58 * ring + 0.1, height * (0.40 + up * 0.44 + (random() - 0.5) * 0.06), Math.sin(angle) * spread * 0.58 * ring),
+      r: spread * (0.32 + random() * 0.16),
     }
   })
   for (const lobe of lobes) {
-    core(shape, lobe.at, lobe.r * (lean ? 1 : 0.80), lobe.r * (lean ? 0.88 : 0.70), lobe.r * (lean ? 1 : 0.80), 0.45, 0.5)
-    if (lean) continue
-    for (let index = 0; index < 20; index += 1) {
-      const y = 1 - (index / 19) * 1.7
+    core(shape, lobe.at, lobe.r * (lean ? 0.86 : 0.70), lobe.r * (lean ? 0.78 : 0.60), lobe.r * (lean ? 0.86 : 0.70), 0.18, 0.5, lean ? 0 : 1)
+    const cards = lean ? 7 : 34
+    for (let index = 0; index < cards; index += 1) {
+      const y = 1 - (index / (cards - 1)) * 1.75
       const ring = Math.sqrt(Math.max(0, 1 - y * y))
       const angle = index * 2.39996 + random()
       const out = new THREE.Vector3(Math.cos(angle) * ring, y, Math.sin(angle) * ring)
-      const at = lobe.at.clone().addScaledVector(out, lobe.r * (0.78 + random() * 0.16))
-      card(shape, at, out.clone().multiplyScalar(0.7).add(at.clone().setY(at.y - height * 0.5).normalize().multiplyScalar(0.5)), lobe.r * (0.95 + random() * 0.3), random() * 6.28, [0, 0], 0.35 + 0.65 * Math.max(0, (at.y - height * 0.3) / (height * 0.7)), 0.8, 0.5)
+      const at = lobe.at.clone().addScaledVector(out, lobe.r * (0.70 + random() * 0.30))
+      const crown = at.clone().sub(heart).multiply(new THREE.Vector3(1, 1.3, 1)).normalize()
+      const glow = out.clone().multiplyScalar(0.62).add(crown.clone().multiplyScalar(0.62))
+      const lifted = Math.max(0, Math.min(1, (at.y - height * 0.3) / (height * 0.66)))
+      card(shape, at, jitter(out, random, lean ? 0.3 : 1.1), lobe.r * (lean ? 1.55 : 0.82 + random() * 0.34), random() * 6.28, [0, 0], 0.16 + 0.62 * lifted + 0.22 * Math.max(0, out.y), 0.8, 0.5, false, glow)
     }
   }
   return finishSoft(shape)
@@ -236,16 +242,46 @@ const broad = (name: string, height: number, spread: number, lean: boolean) => {
 const bush = (name: string, lean: boolean) => {
   const random = seeded(name)
   const shape = softShape()
-  core(shape, new THREE.Vector3(0, 0.5, 0), lean ? 0.98 : 0.78, lean ? 0.86 : 0.70, lean ? 1.0 : 0.80, 0.45, 0.2, lean ? 0 : 1)
-  if (lean) return finishSoft(shape)
-  for (let index = 0; index < 22; index += 1) {
-    const y = 1 - (index / 21) * 1.3
-    const ring = Math.sqrt(Math.max(0, 1 - y * y))
-    const angle = index * 2.39996 + random() * 0.6
-    const out = new THREE.Vector3(Math.cos(angle) * ring, y, Math.sin(angle) * ring)
-    card(shape, new THREE.Vector3(out.x * 0.78, 0.52 + out.y * 0.62, out.z * 0.80), out, 0.72 + random() * 0.26, random() * 6.28, [0, 1], 0.4 + 0.6 * (y * 0.5 + 0.5), 0.5, 0.5)
+  const mounds = [[0, 0.52, 0, 0.72], [0.52, 0.36, 0.22, 0.50], [-0.46, 0.40, -0.26, 0.54], [-0.12, 0.34, 0.54, 0.46]]
+  for (const [mx, my, mz, r] of mounds) {
+    const at = new THREE.Vector3(mx, my, mz)
+    core(shape, at, r * 0.82, r * 0.80, r * 0.82, 0.2, 0.2, 0)
+    const cards = lean ? 3 : 15
+    for (let index = 0; index < cards; index += 1) {
+      const y = 1 - (index / (cards - 1)) * 1.3
+      const ring = Math.sqrt(Math.max(0, 1 - y * y))
+      const angle = index * 2.39996 + random() * 0.9
+      const out = new THREE.Vector3(Math.cos(angle) * ring, y, Math.sin(angle) * ring)
+      const spot = at.clone().addScaledVector(out, r * (0.72 + random() * 0.32))
+      const glow = out.clone().multiplyScalar(0.6).add(spot.clone().setY(spot.y - 0.2).normalize().multiplyScalar(0.6))
+      card(shape, spot, jitter(out, random, lean ? 0.3 : 0.9), r * (lean ? 1.7 : 0.92 + random() * 0.4), random() * 6.28, [0, lean || index % 3 === 0 ? 1 : 0], 0.24 + 0.62 * Math.max(0, y * 0.6 + 0.4) * Math.min(1, spot.y + 0.3), 0.5, 0.5, false, glow)
+    }
   }
   return finishSoft(shape)
+}
+
+const pebbles = (shape: Soft, random: () => number, half: number) => {
+  const source = new THREE.IcosahedronGeometry(1, 1)
+  const position = source.getAttribute('position')
+  for (const side of [-1, 1]) for (let row = 0; row < 4; row += 1) for (let slot = 0; slot < 7; slot += 1) {
+    const z = -half + ((slot + 0.5 + (row % 2) * 0.5 + (random() - 0.5) * 0.24) / 7) * half * 2
+    const y = -0.10 + row * 0.185 + (random() - 0.5) * 0.04
+    const size = [0.13 + random() * 0.05, 0.115 + random() * 0.035, 0.185 + random() * 0.06]
+    const tone = 0.70 + random() * 0.30
+    const start = shape.positions.length / 3
+    for (let index = 0; index < position.count; index += 1) {
+      const nx = position.getX(index)
+      const ny = position.getY(index)
+      const nz = position.getZ(index)
+      const dent = 0.9 + 0.12 * Math.sin(nx * 4 + slot * 2.1 + ny * 5 + row)
+      shape.positions.push(side * (0.40 - row * 0.02) + nx * size[0] * dent, y + ny * size[1] * dent, z + nz * size[2] * dent)
+      shape.normals.push(nx, ny, nz)
+      shape.uvs.push(random(), 0)
+      shape.info.push(3, tone, 0)
+      shape.indices.push(start + index)
+    }
+  }
+  source.dispose()
 }
 
 const hedgerow = (name: string, lean: boolean) => {
@@ -253,20 +289,39 @@ const hedgerow = (name: string, lean: boolean) => {
   const shape = softShape()
   const from = shape.positions.length / 3
   const half = 1.12
-  for (const side of [-1, 1]) for (const [x, y] of [[-half, -0.7], [half, -0.7], [half, 0.52], [-half, 0.52]]) {
-    shape.positions.push(side * (y > 0 ? 0.33 : 0.42), y, x)
+  for (const side of [-1, 1]) for (const [x, y] of [[-half, -0.7], [half, -0.7], [half, 0.60], [-half, 0.60]]) {
+    shape.positions.push(side * (lean ? 0.44 : 0.38), y, x)
     shape.normals.push(side, 0.12, 0)
     shape.uvs.push(x, y)
-    shape.info.push(3, y > 0 ? 1 : 0.45, 0)
+    shape.info.push(3, lean ? (y > 0 ? 0.86 : 0.5) : 0.34, 0)
   }
   shape.indices.push(from, from + 1, from + 2, from, from + 2, from + 3, from + 4, from + 5, from + 6, from + 4, from + 6, from + 7)
-  for (const z of lean ? [0] : [-0.62, 0, 0.62]) core(shape, new THREE.Vector3(0, 0.86, z), lean ? 0.56 : 0.42, 0.52, lean ? 1.3 : 0.52, 0.5, 0.2, 1)
-  if (lean) return finishSoft(shape)
-  for (let index = 0; index < 34; index += 1) {
-    const across = -1.25 + random() * 2.5
-    const angle = (index / 34) * Math.PI * 1.36 - Math.PI * 0.18
-    const out = new THREE.Vector3(Math.cos(angle), Math.sin(angle), (random() - 0.5) * 0.7).normalize()
-    card(shape, new THREE.Vector3(Math.cos(angle) * 0.50, 0.80 + Math.sin(angle) * 0.50 + random() * 0.08, across), out, 0.62 + random() * 0.24, random() * 6.28, [0, 1], 0.42 + 0.58 * Math.max(0, out.y * 0.5 + 0.5), 0.4, 0.5)
+  if (!lean) pebbles(shape, random, half)
+  const mounds = lean ? [[0, 0.86, 0, 0.56]] : [[-0.05, 0.92, -0.72, 0.40], [0.08, 1.02, 0.02, 0.46], [-0.02, 0.90, 0.74, 0.40]]
+  for (const [mx, my, mz, r] of mounds) core(shape, new THREE.Vector3(mx, my, mz), r * 0.94, r * 0.92, lean ? 1.3 : r * 1.3, 0.24, 0.2, 1)
+  const cards = lean ? 8 : 58
+  for (let index = 0; index < cards; index += 1) {
+    const across = lean ? -1 + (index / (cards - 1)) * 2 : -1.22 + random() * 2.44
+    const angle = ((index * 0.618) % 1) * Math.PI * 1.5 - Math.PI * 0.25
+    const wave = Math.sin(across * 2.9 + 0.6) * 0.09 + (random() - 0.5) * 0.10
+    const out = new THREE.Vector3(Math.cos(angle), Math.sin(angle), (random() - 0.5) * 0.6).normalize()
+    const at = new THREE.Vector3(Math.cos(angle) * (0.50 + wave), 0.90 + Math.sin(angle) * (0.46 + wave), across)
+    const flower = lean || index % 5 < 2
+    card(shape, at, jitter(out, random, lean ? 0.2 : 0.9), lean ? 0.95 : 0.44 + random() * 0.26, random() * 6.28, [0, flower ? 1 : 0], 0.20 + 0.72 * Math.max(0, out.y * 0.55 + 0.45), 0.4, 0.5, false, out)
+  }
+  return finishSoft(shape)
+}
+
+const climber = (name: string) => {
+  const random = seeded(name)
+  const shape = softShape()
+  const up = new THREE.Vector3(0, 0.25, 1)
+  for (let index = 0; index < 64; index += 1) {
+    const t = random()
+    const side = random() < 0.62 ? -1 : 1
+    const along = t < 0.62 ? side * (0.86 + (random() - 0.5) * 0.46) : side * (1 - (t - 0.62) / 0.38) * 0.9
+    const high = t < 0.62 ? 0.1 + (t / 0.62) * 2.35 : 2.4 + (random() - 0.5) * 0.46 + (t - 0.62) * 0.3
+    card(shape, new THREE.Vector3(along, high, 0.10 + random() * 0.14), jitter(up, random, 1.0), 0.40 + random() * 0.28, random() * 6.28, [0, index % 5 < 2 ? 1 : 0], 0.36 + 0.5 * random(), 0.3, 0.4, false, up)
   }
   return finishSoft(shape)
 }
@@ -328,19 +383,14 @@ void main() {
     c = mix(vec3(0.105, 0.075, 0.052), vec3(0.285, 0.195, 0.130), bark);
     ao = 0.55;
   } else if (vInfo.x > 2.5) {
-    vec2 st = vec2(vWorld.x * 0.7 + vWorld.z * 0.7, vWorld.y) * 2.3;
-    st.x += floor(st.y * 1.35) * 0.47;
-    vec2 cell = fract(vec2(st.x, st.y * 1.35)) - 0.5;
-    float id = fract(sin(dot(floor(vec2(st.x, st.y * 1.35)), vec2(12.99, 78.23))) * 43758.5);
-    float gap = smoothstep(0.50, 0.34, max(abs(cell.x) * 0.98, abs(cell.y)));
-    c = mix(vec3(0.25, 0.24, 0.21), mix(vec3(0.56, 0.55, 0.51), vec3(0.74, 0.73, 0.69), id), gap);
-    n = normalize(n + vec3(cell.x, cell.y, cell.x) * 0.55 * (1.0 - uRise));
-    ao = vInfo.y;
+    float chalky = texture2D(uNoise, vWorld.xz * 0.6 + vWorld.y * 0.9).g;
+    c = mix(vec3(0.46, 0.45, 0.41), vec3(0.74, 0.73, 0.68), clamp((vInfo.y - 0.6) * 1.6 + (chalky - 0.5) * 0.8, 0.0, 1.0));
+    ao = min(vInfo.y, 1.0) * mix(0.62, 1.0, smoothstep(-0.8, 0.5, n.y));
     if (dot(vBloom, vec3(1.0)) > 0.02) c = mix(c, vBloom, uRise * 0.5);
   } else {
     float tint = vLook.y;
     vec3 deep = vLook.z < 0.5 ? vec3(0.026, 0.062, 0.030) : vec3(0.050, 0.108, 0.026);
-    vec3 crisp = vLook.z < 0.5 ? vec3(0.088, 0.165, 0.058) : vec3(0.195, 0.290, 0.062);
+    vec3 crisp = vLook.z < 0.5 ? vec3(0.088, 0.165, 0.058) : vec3(0.225, 0.340, 0.078);
     bool blooming = dot(vBloom, vec3(1.0)) > 0.02;
     float clump = texture2D(uNoise, vWorld.xz * 0.11 + vWorld.y * 0.07).r;
     if (vInfo.x > 1.5) {
@@ -359,7 +409,7 @@ void main() {
       c = mix(deep, crisp, clamp((leaf.g - 0.5) * 0.7 + vInfo.y * 0.72 + (tint - 0.5) * 0.45 + (clump - 0.5) * 0.3, 0.0, 1.0));
       if (blooming) c = mix(c, vBloom * (0.62 + 0.48 * leaf.g), smoothstep(0.35, 0.65, leaf.b));
       else c = mix(c, crisp * 0.9, smoothstep(0.35, 0.65, leaf.b));
-      ao = mix(0.50, 1.0, vInfo.y);
+      ao = mix(0.46, 1.0, vInfo.y);
       through = 0.75;
     }
     if (blooming) c = mix(c, vBloom, (0.04 + 0.74 * uRise) * step(0.5, vLook.w));
@@ -436,10 +486,11 @@ export const createPlants = (air: Air) => {
     }
   }
   const pines = [make(pine('pine-a', 12.5, 3.1, false), pine('pine-a', 12.5, 3.1, true), 2400, 260), make(pine('pine-b', 9.6, 2.7, false), pine('pine-b', 9.6, 2.7, true), 2400, 260)]
-  const oaks = [make(broad('oak-a', 9.4, 4.2, false), broad('oak-a', 9.4, 4.2, true), 900, 70), make(broad('oak-b', 7.2, 3.5, false), broad('oak-b', 7.2, 3.5, true), 900, 70)]
+  const oaks = [make(broad('oak-a', 9.4, 4.2, false), broad('oak-a', 9.4, 4.2, true), 900, 60), make(broad('oak-b', 7.2, 3.5, false), broad('oak-b', 7.2, 3.5, true), 900, 60)]
   const bushes = [make(bush('bush-a', false), bush('bush-a', true), 4200, 700)]
-  const hedges = [make(hedgerow('hedge-a', false), hedgerow('hedge-a', true), 3600, 500)]
-  const stands = [...pines, ...oaks, ...bushes, ...hedges]
+  const hedges = [make(hedgerow('hedge-a', false), hedgerow('hedge-a', true), 3600, 260)]
+  const climbers = [make(climber('climb-a'), climber('climb-a'), 160, 160)]
+  const stands = [...pines, ...oaks, ...bushes, ...hedges, ...climbers]
   const seen = { x: 1e9, z: 0, reach: -1 }
   const focus = (eye: THREE.Vector3, d: number) => {
     const reach = d > 260 ? 0 : 115
@@ -448,14 +499,16 @@ export const createPlants = (air: Air) => {
     pines.forEach((set) => set.split(eye.x, eye.z, reach))
     oaks.forEach((set) => set.split(eye.x, eye.z, reach))
     bushes[0].split(eye.x, eye.z, reach * 0.8)
-    hedges[0].split(eye.x, eye.z, reach * 0.9)
+    hedges[0].split(eye.x, eye.z, reach * 0.52)
+    climbers[0].split(eye.x, eye.z, reach)
   }
 
-  const sync = (stock: { pines: Plant[]; trees: Plant[]; shrubs: Plant[]; hedges: Plant[] }) => {
+  const sync = (stock: { pines: Plant[]; trees: Plant[]; shrubs: Plant[]; hedges: Plant[]; climbers: Plant[] }) => {
     pines.forEach((set, index) => set.stock(stock.pines.filter((_, slot) => slot % 2 === index)))
     oaks.forEach((set, index) => set.stock(stock.trees.filter((_, slot) => slot % 2 === index)))
     bushes[0].stock(stock.shrubs)
     hedges[0].stock(stock.hedges)
+    climbers[0].stock(stock.climbers)
     seen.reach = -1
   }
 

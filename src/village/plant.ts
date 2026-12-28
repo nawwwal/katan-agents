@@ -9,16 +9,16 @@ import { layLanes } from './lanes'
 import { BLOSSOM, type Plant } from './plants'
 import type { Stand } from './things'
 
-export type Stock = { pines: Plant[]; trees: Plant[]; shrubs: Plant[]; hedges: Plant[]; props: Map<Prop, Stand[]> }
+export type Stock = { pines: Plant[]; trees: Plant[]; shrubs: Plant[]; hedges: Plant[]; climbers: Plant[]; props: Map<Prop, Stand[]>; gates: Array<{ x: number; z: number; yaw: number; number?: number; seed: number }> }
 
 const NONE: Tint = [0, 0, 0]
 const HIGHEST = 46
 
 export const plantOut = (land: Land, heightAt: HeightAt, ink: Ink, game: Pick<GameDisplayState, 'roadOwners' | 'players' | 'buildings'>, homes: Home[]): Stock => {
-  const stock: Stock = { pines: [], trees: [], shrubs: [], hedges: [], props: new Map() }
+  const stock: Stock = { pines: [], trees: [], shrubs: [], hedges: [], climbers: [], props: new Map(), gates: [] }
   const free = (x: number, z: number, reach: number, ahead = 2) => {
     for (let step = -1; step <= ahead; step += 1) for (const side of [-1, 0, 1]) {
-      const here = ink.read(x + side * reach * 0.8, z - step * reach)
+      const here = ink.read(x + side * reach * 0.8, z - step * Math.min(reach, 3))
       if (here.numeral > 0.08 || (step < 1 && here.track > 0.3)) return false
     }
     return clearance(homes, x, z) > reach
@@ -39,14 +39,15 @@ export const plantOut = (land: Land, heightAt: HeightAt, ink: Ink, game: Pick<Ga
       pine: (u, v, size = 1) => {
         const { x, z } = spot(u, v)
         const tint = roll()
-        if (!allowed(x, z, 2.6)) return false
-        stock.pines.push(plant(x, z, size, tint, 0))
+        if (!allowed(x, z, 2.6, 2)) return false
+        const small = allowed(x, z, 2.6, 6) ? 1 : 0.5
+        stock.pines.push(plant(x, z, size * small, tint, 0))
         return true
       },
       tree: (u, v, size = 0.8) => {
         const { x, z } = spot(u, v)
         const tint = roll()
-        if (!allowed(x, z, 1.4 + size * 2.4)) return false
+        if (!allowed(x, z, 1.4 + size * 2.4, 5)) return false
         stock.trees.push(plant(x, z, size, tint))
         return true
       },
@@ -85,7 +86,7 @@ export const plantOut = (land: Land, heightAt: HeightAt, ink: Ink, game: Pick<Ga
     const owner = game.roadOwners[lane.edgeId]
     const color = game.players.find((player) => player.id === owner)?.color
     const ends = land.board.edges[lane.edgeId].vertices.map((id) => (game.buildings[id] ? 9 : 5.5))
-    for (const { side, verge, gate } of lane.sides) {
+    for (const { side, verge, gate, number } of lane.sides) {
       const gated = (along: number, half = 2) => Math.abs(along - gate) < half
       if (color) {
         for (let along = ends[0]; along < lane.length - ends[1]; along += 2.05) {
@@ -97,7 +98,10 @@ export const plantOut = (land: Land, heightAt: HeightAt, ink: Ink, game: Pick<Ga
       }
       if (verge !== 'cliff' && verge !== 'heather') {
         const { x, z, yaw } = lane.at(gate, 3.5 * side)
-        if (clearance(homes, x, z) > 2) prop('gate', { x, z, yaw: yaw + Math.PI / 2, seed: roll() })
+        if (clearance(homes, x, z) > 2) {
+          prop('gate', { x, z, yaw: yaw + Math.PI / 2, seed: roll() })
+          stock.gates.push({ x, z, yaw: yaw + (side > 0 ? -Math.PI / 2 : Math.PI / 2) , number, seed: roll() })
+        }
       }
       if ((verge === 'wall' || verge === 'fence') && !color) {
         for (let along = 8; along < lane.length - 8; along += 2.1) {
@@ -175,6 +179,7 @@ export const plantOut = (land: Land, heightAt: HeightAt, ink: Ink, game: Pick<Ga
       if (ink.read(x, z).track > 0.25 || clearance(homes, x, z) < 0.35 || heightAt(x, z) < 11) return
       prop(kind, { x, z, y: Math.max(heightAt(x, z), home.y - 0.6), yaw: home.yaw + turn, seed: roll(), tint })
     }
+    if (roll() < 0.6) { const { x, z } = place(0, print.width / 2 + 0.02); stock.climbers.push({ x, y: home.y, z, yaw: home.yaw, size: 1, tint: roll(), leaf: 1, hedge: 0, bloom: BLOSSOM[home.color] }) }
     outside('pots', 1.4, print.width / 2 + 0.6, 0, BLOSSOM[home.color])
     if (roll() < 0.5) outside('washing', 0, -print.width / 2 - 4.4, 0.1)
     if (roll() < 0.45) outside('terrace', -print.length / 2 - 3, 0.4, 0, BLOSSOM[home.color])

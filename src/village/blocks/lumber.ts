@@ -1,8 +1,8 @@
-import { dome, fbm2, type Block } from './kit'
+import { apron, fbm2, type Block } from './kit'
 
 export const lumber: Block = {
   variants: ['old pines', 'felling', 'mixed wood'],
-  shape: ({ x, z, u, v, sx, sz }, variant) => 3 + dome(u, v, 0.86, variant === 1 ? 0.2 : 0, -0.24) * (variant === 2 ? 12 : 9) + (fbm2(x * 0.02 + sx, z * 0.02 + sz, 2) - 0.5) * 4,
+  shape: ({ x, z, u, v, sx, sz }, variant) => 2 + apron(u, v) * (variant === 2 ? 14 : 12) + (fbm2(x * 0.02 + sx, z * 0.02 + sz, 2) - 0.5) * 4,
   dress: (sow, variant) => {
     if (variant === 1) {
       sow.prop('cabin', 0.46, -0.32, -0.6, 1.1, [0.40, 0.26, 0.15])

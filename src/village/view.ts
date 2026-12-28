@@ -2,12 +2,12 @@ import * as THREE from 'three'
 import { smooth } from './land'
 
 const STOPS = [
-  { d: 5, pitch: 0.5, fov: 56, lift: 1.75 },
-  { d: 14, pitch: 4, fov: 53, lift: 2.2 },
-  { d: 40, pitch: 13, fov: 46, lift: 3 },
-  { d: 110, pitch: 24, fov: 41, lift: 2 },
-  { d: 320, pitch: 28, fov: 41, lift: 0 },
-  { d: 1000, pitch: 29, fov: 40, lift: 0 },
+  { d: 5, pitch: -3, fov: 60, lift: 1.9 },
+  { d: 14, pitch: -4, fov: 58, lift: 2.6 },
+  { d: 40, pitch: 11, fov: 50, lift: 3 },
+  { d: 110, pitch: 22, fov: 46, lift: 2 },
+  { d: 320, pitch: 24, fov: 48, lift: 0 },
+  { d: 640, pitch: 23.5, fov: 50, lift: 0 },
 ]
 
 const curve = (key: 'pitch' | 'fov' | 'lift') => {
@@ -75,10 +75,10 @@ export const createView = (heightAt: (x: number, z: number) => number, obstacles
   const fit = (width: number, height: number, bottom: number) => {
     aspect = width / Math.max(1, height)
     shelf = bottom / Math.max(1, height)
-    const fov = (fovAt(1000) * Math.PI) / 180
+    const fov = (fovAt(640) * Math.PI) / 180
     const usable = 1 - shelf * 0.9
-    const wide = 366 / (Math.tan(fov / 2) * aspect)
-    const tall = 205 / (Math.tan(fov / 2) * usable)
+    const wide = 372 / (Math.tan(fov / 2) * aspect)
+    const tall = 190 / (Math.tan(fov / 2) * usable)
     const next = Math.min(FARTHEST, Math.max(wide, tall) + 70)
     const wasHome = Math.abs(goal.d - reach) < 2
     reach = next

@@ -88,6 +88,30 @@ export const sheep = () => bind([
   ...[[-0.17, 0.27, 1], [0.17, 0.27, 2], [-0.17, -0.3, 2], [0.17, -0.3, 1]].map(([x, z, limb]) => ({ geometry: rod(0.04, 0.42, x, 0.2, z), tone: [0.07, 0.065, 0.06] as Rgb, limb, joint: [x, 0.42, z] as Rgb })),
 ])
 
+export const dog = () => bind([
+  { geometry: pill(0.115, 0.34, 0, 0.40, 0, Math.PI / 2), tone: [0.80, 0.77, 0.70] },
+  { geometry: ball(0.10, 0.10, 0.12, 0, 0.56, 0.32, 10), tone: [0.80, 0.77, 0.70], limb: 5, joint: [0, 0.5, 0.24] },
+  { geometry: ball(0.055, 0.05, 0.09, 0, 0.53, 0.43, 8), tone: [0.62, 0.46, 0.30], limb: 5, joint: [0, 0.5, 0.24] },
+  { geometry: ball(0.03, 0.08, 0.05, -0.09, 0.60, 0.28, 6), tone: [0.34, 0.20, 0.11], limb: 5, joint: [0, 0.5, 0.24] },
+  { geometry: ball(0.03, 0.08, 0.05, 0.09, 0.60, 0.28, 6), tone: [0.34, 0.20, 0.11], limb: 5, joint: [0, 0.5, 0.24] },
+  { geometry: pill(0.022, 0.22, 0, 0.56, -0.34, -0.6), tone: [0.80, 0.77, 0.70] },
+  ...[[-0.07, 0.17, 1], [0.07, 0.17, 2], [-0.07, -0.17, 2], [0.07, -0.17, 1]].map(([x, z, limb]) => ({ geometry: rod(0.03, 0.32, x, 0.17, z), tone: [0.80, 0.77, 0.70] as Rgb, limb, joint: [x, 0.33, z] as Rgb })),
+])
+
+export const gull = () => {
+  const wing = (side: number) => {
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0.22, side * 0.8, 0.12, 0.10, side * 0.75, 0.12, -0.16, 0, 0, 0.22, side * 0.75, 0.12, -0.16, 0, 0, -0.18, side * 0.8, 0.12, 0.10, side * 1.5, 0.0, -0.22, side * 0.75, 0.12, -0.16], 3))
+    g.computeVertexNormals()
+    return g
+  }
+  return bind([
+    { geometry: ball(0.12, 0.11, 0.38, 0, 0, 0, 8), tone: [0.9, 0.9, 0.88] },
+    { geometry: wing(1), tone: [0.86, 0.87, 0.88], limb: 10, joint: [0, 0, 0] },
+    { geometry: wing(-1), tone: [0.86, 0.87, 0.88], limb: 10, joint: [0, 0, 0] },
+  ])
+}
+
 export const van = () => bind([
   { geometry: soft(1.86, 1.72, 3.1, 0.3, 0, 1.32, -0.62), slot: 'tint' },
   { geometry: soft(1.80, 1.02, 1.5, 0.28, 0, 0.93, 1.36), slot: 'tint' },
@@ -381,6 +405,8 @@ void main() {
     } else if (aLimb < 7.5) {
       float belly = sin(clamp((position.y - 1.2) / 8.0, 0.0, 1.0) * 3.14159) * 0.55;
       q.x += belly * (0.8 + 0.2 * sin(uTime * 0.9 + seed * 6.0));
+    } else if (aLimb > 9.5) {
+      q.y += abs(q.x) * sin(uTime * 4.2 + seed * 20.0) * 0.34 * smoothstep(-0.3, 0.5, sin(uTime * 0.6 + seed * 9.0));
     } else if (aLimb > 8.5) {
       q = turnZ(q, uTime * 1.5 + seed * 6.0); n = turnZ(n, uTime * 1.5 + seed * 6.0);
     } else {

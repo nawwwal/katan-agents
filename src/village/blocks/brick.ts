@@ -2,18 +2,20 @@ import { fbm2, smooth, type Block } from './kit'
 
 export const brick: Block = {
   variants: ['terraces', 'deep pit', 'brickworks'],
+  bank: 9,
   shape: ({ x, z, u, v, depth, sx, sz }, variant) => {
-    const wobble = (fbm2(x * 0.03 + sx, z * 0.03 + sz, 2) - 0.5) * 10
-    const steps = variant === 1 ? 3 : 2
-    const pit = smooth(9, variant === 1 ? 40 : 31, depth + wobble)
-    const step = pit * steps
-    const ledge = (Math.floor(step) + smooth(0.35, 1, step - Math.floor(step))) / steps
-    const ramp = smooth(0.16, 0.05, Math.abs(u - 0.1 + v * 0.3)) * smooth(0.1, 0.5, v)
-    return 1.5 - ledge * (variant === 1 ? 17 : variant === 2 ? 8 : 12) * (1 - ramp * 0.3)
+    const wobble = (fbm2(x * 0.03 + sx, z * 0.03 + sz, 2) - 0.5) * 0.24
+    const steps = variant === 1 ? 4 : 3
+    const back = smooth(-0.02, -0.62, v + Math.abs(u) * 0.24 + wobble)
+    const sides = smooth(20, 8, depth + wobble * 30) * smooth(0.5, -0.1, v)
+    const step = Math.max(back, sides * 0.62) * steps
+    const ledge = (Math.floor(step) + smooth(0.55, 1, step - Math.floor(step))) / steps
+    const pool = variant === 1 ? smooth(0.17, 0.05, Math.hypot(u - 0.42, (v - 0.34) * 1.3)) * 2.4 : 0
+    return -3.4 + ledge * (variant === 2 ? 11 : 15) - pool
   },
   dress: (sow, variant) => {
-    sow.prop('digger', -0.32, -0.32, sow.roll() * 6.28)
-    sow.prop('dumper', 0.34, -0.34, sow.roll() * 6.28)
+    sow.prop('digger', -0.50, 0.10, sow.roll() * 6.28)
+    sow.prop('dumper', 0.52, 0.06, sow.roll() * 6.28)
     if (variant === 2) {
       sow.prop('stack', 0.44, 0.36, 0)
       sow.prop('cabin', 0.32, 0.5, 0.1, 1.5, [0.44, 0.16, 0.10])

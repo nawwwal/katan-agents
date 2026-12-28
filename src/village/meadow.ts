@@ -14,6 +14,7 @@ uniform vec3 uSpread;
 varying vec3 vTone;
 varying float vUp;
 varying float vHead;
+varying float vAway;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 void main() {
   float cell = uSpread.x;
@@ -68,7 +69,9 @@ void main() {
   vec3 tone = mix(turfColour(q, far), woodColour(far) * 1.25, wood);
   tone = mix(tone, cornColour(q, wave), grain);
   float tip = headed > 0.5 ? 1.0 : up;
-  tone *= mix(0.66, 1.0 + 0.34 * r2, tip);
+  float away = smoothstep(14.0, 70.0, length(vec3(q.x, field.r, q.y) - cameraPosition));
+  tone *= mix(mix(0.66, 0.97, away), 1.0 + mix(0.34, 0.14, away) * r2, tip);
+  vAway = away;
   if (headed > 0.5 && grain > 0.5) tone *= vec3(1.12, 1.06, 0.92);
   if (headed > 0.5 && flower > 0.5) tone = r2 < 0.62 ? vec3(0.86, 0.86, 0.80) : r2 < 0.86 ? vec3(0.86, 0.66, 0.06) : vec3(0.52, 0.30, 0.66);
   vTone = tone;
@@ -81,8 +84,9 @@ const MEADOW_FRAGMENT = `
 varying vec3 vTone;
 varying float vUp;
 varying float vHead;
+varying float vAway;
 void main() {
-  vec3 lit = light(vTone, normalize(vNormalW), mix(0.62, 1.0, vUp), 0.3, 0.55 * vUp);
+  vec3 lit = light(vTone, normalize(vNormalW), mix(mix(0.62, 0.98, vAway), 1.0, vUp), 0.3, 0.55 * vUp);
   gl_FragColor = finish(lit);
 }`
 
@@ -124,7 +128,7 @@ export const createMeadow = (air: Air, ink: THREE.Texture, density: number) => {
   const field = { value: null as THREE.Texture | null }
   const layers = [
     { cell: 0.34, count: Math.round(176 * density), scale: 1, until: 58, blades: 6 },
-    { cell: 1.7, count: Math.round(128 * density), scale: 1.25, until: 230, blades: 5 },
+    { cell: 1.05, count: Math.round(200 * density), scale: 1.25, until: 170, blades: 6 },
   ].map((spec, slot) => {
     const { positions, info, indices } = clump(spec.blades, `clump-${slot}`)
     const geometry = new THREE.InstancedBufferGeometry()

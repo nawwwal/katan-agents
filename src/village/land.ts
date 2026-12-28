@@ -68,7 +68,7 @@ export const createLand = (board: Board) => {
 
   const relief = (plot: Plot, x: number, z: number, depth: number) => {
     const place: Place = { x, z, u: (x - plot.x) / METRES, v: (z - plot.z) / METRES, depth, sx: plot.sx, sz: plot.sz }
-    return BLOCKS[plot.terrain].shape(place, plot.variant) * smooth(RIM, RIM + 7, depth)
+    return BLOCKS[plot.terrain].shape(place, plot.variant) * smooth(RIM, RIM + (BLOCKS[plot.terrain].bank ?? 32), depth)
   }
 
   const coveAt = (x: number, z: number) => {

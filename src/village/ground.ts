@@ -80,6 +80,8 @@ void main() {
   float wave = texture2D(uNoise, q * 0.009 - uWind.xy * uTime * 0.07).r;
   vec3 corn = cornColour(q, wave);
   corn *= 1.0 + drill * 0.05 * (1.0 - smoothstep(160.0, 900.0, dist));
+  float straw = 1.0 - smoothstep(40.0, 260.0, dist);
+  if (straw > 0.0) corn *= 1.0 + (texture2D(uNoise, vec2(q.x * 0.94 + q.y * 0.34, q.x * -0.34 + q.y * 0.94) * vec2(0.42, 0.11)).g - 0.5) * 0.55 * straw;
 
   vec3 floorWood = woodColour(far);
   floorWood *= mix(1.0, 0.8 + 0.4 * fine.g, close);
@@ -88,8 +90,9 @@ void main() {
   pit = mix(pit, vec3(0.300, 0.068, 0.042), smoothstep(0.10, 0.45, steep) * 0.7);
   pit *= mix(1.0, 0.88 + 0.24 * fine.g, close);
 
-  float beds = texture2D(uNoise, vec2(vWorld.y * 0.03, (q.x + q.y) * 0.004)).r;
-  vec3 crag = mix(vec3(0.235, 0.235, 0.250), vec3(0.370, 0.360, 0.355), smoothstep(0.28, 0.72, beds));
+  float beds = texture2D(uNoise, vec2((q.x - q.y * 0.4) * 0.021, vWorld.y * 0.009 + q.y * 0.006)).r * 0.6 + texture2D(uNoise, vec2((q.x + q.y) * 0.07, vWorld.y * 0.028)).g * 0.4;
+  vec3 crag = mix(vec3(0.200, 0.205, 0.225), vec3(0.440, 0.430, 0.415), smoothstep(0.32, 0.66, beds));
+  crag *= 0.86 + 0.28 * mid.g;
   crag = mix(crag, turf * 0.92, smoothstep(0.80, 0.92, n.y + (mid.r - 0.5) * 0.08) * smoothstep(74.0, 44.0, vWorld.y) * 0.9);
   
   vec3 shingle = heathColour(far, mid);
@@ -104,22 +107,28 @@ void main() {
   c = mix(c, turf * 1.05, headland * (1.0 - rock) * (1.0 - wood * 0.4));
 
   vec3 chalk = vec3(0.800, 0.795, 0.775);
-  float cliff = vMore.z * smoothstep(0.20, 0.36, steep);
+  float cliff = vMore.z * smoothstep(0.32, 0.46, steep + (mid.g - 0.5) * 0.12);
   float fold = texture2D(uNoise, vec2((q.x - q.y) * 0.016, vWorld.y * 0.004)).r;
   vec3 face = chalk * (0.88 + 0.16 * fold);
   face = mix(face, vec3(0.56, 0.62, 0.52), smoothstep(3.6, 0.4, vWorld.y) * 0.5);
   c = mix(c, face, cliff);
-  float strand = vMore.z * smoothstep(4.6, 2.2, vWorld.y + (mid.r - 0.5) * 2.0) * (1.0 - cliff);
-  c = mix(c, mix(vec3(0.80, 0.74, 0.61), vec3(0.52, 0.49, 0.41), smoothstep(1.3, 0.1, vWorld.y)), strand);
+  float strand = vMore.z * smoothstep(6.4, 3.6, vWorld.y + (mid.r - 0.5) * 3.0) * (1.0 - cliff);
+  c = mix(c, mix(vec3(0.66, 0.565, 0.40), vec3(0.42, 0.39, 0.30), smoothstep(1.3, 0.1, vWorld.y)), strand);
 
-  float roughCut = (mid.g - 0.5) * 0.05 + (fine.g - 0.5) * 0.08 * close;
+  float roughCut = (mid.g - 0.5) * 0.05 + ((fine.g - 0.5) * 0.34 + (grit.g - 0.5) * 0.30) * close;
   float track = smoothstep(0.44, 0.56, ink.r + roughCut);
   float worn = smoothstep(0.10, 0.36, ink.r + roughCut);
   c = mix(c, mix(turf, vec3(0.56, 0.52, 0.38), 0.5), worn * 0.8 * (1.0 - cliff));
-  float crown = smoothstep(0.86, 0.96, ink.r + (fine.g - 0.5) * 0.10) * close;
-  vec3 way = mix(vec3(0.720, 0.695, 0.630), vec3(0.650, 0.620, 0.545), smoothstep(0.35, 0.7, far.r));
-  way *= mix(1.0, 0.92 + 0.16 * fine.g, close);
-  way = mix(way, turf, crown * 0.75);
+  float crown = smoothstep(0.86, 0.96, ink.r + (fine.g - 0.5) * 0.16 + (grit.g - 0.5) * 0.14) * close;
+  vec3 way = mix(vec3(0.660, 0.630, 0.560), vec3(0.590, 0.555, 0.480), smoothstep(0.35, 0.7, far.r));
+  float near = 1.0 - smoothstep(5.0, 34.0, dist);
+  float pebble = near > 0.0 ? texture2D(uNoise, q * 4.3).g : 0.5;
+  float flint = near > 0.0 ? texture2D(uNoise, q * 0.93 + 0.37).b : 0.5;
+  way *= mix(1.0, 0.86 + 0.28 * fine.g, close);
+  way *= mix(1.0, 0.72 + 0.56 * pebble, near);
+  way = mix(way, vec3(0.80, 0.78, 0.73), smoothstep(0.62, 0.72, pebble * 0.5 + flint * 0.5) * near * 0.8);
+  way = mix(way, way * vec3(0.74, 0.70, 0.62), smoothstep(0.60, 0.78, ink.r) * (1.0 - smoothstep(0.80, 0.92, ink.r)) * close * 0.35);
+  way = mix(way, turf, crown * 0.85);
   c = mix(c, way, track);
   c = mix(c, turf * 1.12, smoothstep(0.12, 0.34, ink.b) * 0.8 * (1.0 - track));
 
