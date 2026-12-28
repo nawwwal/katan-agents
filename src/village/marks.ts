@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { paint, type Air } from './light'
 
-export type Mark = { x: number; y: number; z: number; yaw: number; long: number; wide: number; strength: number; tint: [number, number, number] }
+export type Mark = { x: number; y: number; z: number; yaw: number; long: number; wide: number; strength: number; solid?: number; tint: [number, number, number] }
 
 const VERTEX = `
 attribute vec4 aSpot;
@@ -40,7 +40,10 @@ void main() {
   float beat = 0.86 + 0.14 * sin(uTime * 3.2);
   vec3 c = mix(vTint, vec3(1.0), line);
   c = mix(c, vTint * 0.5 + 0.5, inner);
-  float a = max(rim, inner * 0.34 * beat) * vSize.z;
+  float bold = vSize.w;
+  float edge = 1.0 - smoothstep(r * 0.26, r * 0.26 + w, d);
+  c = mix(c, mix(vec3(0.95, 0.94, 0.90), vTint, edge), bold);
+  float a = max(rim, inner * mix(0.34 * beat, 0.80 + 0.14 * beat, bold)) * vSize.z;
   if (a < 0.01) discard;
   gl_FragColor = vec4(develop(breathe(c * 0.96, vWorld)), a);
 }`
@@ -70,7 +73,7 @@ export const createMarks = (air: Air, capacity = 80) => {
       for (let index = 0; index < count; index += 1) {
         const mark = marks[index]
         spot.setXYZW(index, mark.x, mark.y, mark.z, mark.yaw)
-        size.setXYZW(index, mark.wide, mark.long, mark.strength, 0)
+        size.setXYZW(index, mark.wide, mark.long, mark.strength, mark.solid ?? 0)
         tint.setXYZ(index, ...mark.tint)
       }
       geometry.instanceCount = count

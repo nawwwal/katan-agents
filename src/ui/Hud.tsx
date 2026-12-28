@@ -163,7 +163,7 @@ export function Hud(props: HudProps) {
   const bell = end?.type === 'finish-road-building' ? 'Finish' : 'End turn'
   const marks = <>
     <button onClick={() => { table.home = true }}>Whole island</button>
-    <button onClick={() => { table.visit = humanId }}>Walk in</button>
+    <button onClick={() => { table.enter = humanId }}>Walk in</button>
     <button onClick={() => onDialog('cards')} disabled={!held}>Cards{held ? ` ${held}` : ''}</button>
     <button onClick={() => onDialog('history')}>Log</button>
     <button onClick={() => onDialog('rules')}>Rules</button>

@@ -54,7 +54,7 @@ const shuffled = <T,>(roll: Roll, list: readonly T[]) => {
   return out
 }
 
-export const doorLane = (land: Land, roads: GameDisplayState['roadOwners'], vertexId: string) => {
+export const doorLane = (land: Land, heightAt: HeightAt, roads: GameDisplayState['roadOwners'], vertexId: string) => {
   const board = land.board
   const pivot = vertexPoint(board, vertexId)
   return board.vertices[vertexId].edges.map((edgeId) => {
@@ -62,7 +62,9 @@ export const doorLane = (land: Land, roads: GameDisplayState['roadOwners'], vert
     const forward = Math.hypot(start.x - pivot.x, start.z - pivot.z) < 1
     const near = lanePoint(board, edgeId, forward ? 7 / 72 : 1 - 7 / 72)
     const far = lanePoint(board, edgeId, forward ? 23 / 72 : 1 - 23 / 72)
-    return { edgeId, forward, score: (roads[edgeId] ? 2 : 0) + Math.cos(Math.atan2(far.x - near.x, far.z - near.z)) }
+    const yaw = Math.atan2(far.x - near.x, far.z - near.z)
+    const climb = Math.max(0, Math.abs(heightAt(near.x, near.z) - heightAt(far.x, far.z)) - 2.5)
+    return { edgeId, forward, near, yaw, score: (roads[edgeId] ? 2 : 0) + Math.cos(yaw) - climb * 0.8 }
   }).sort((left, right) => right.score - left.score)[0]
 }
 
@@ -298,7 +300,7 @@ export const layStreet = (land: Land, heightAt: HeightAt, game: Pick<GameDisplay
   }
 
   for (const vertexId of Object.keys(game.buildings)) {
-    const door = doorLane(land, game.roadOwners, vertexId)
+    const door = doorLane(land, heightAt, game.roadOwners, vertexId)
     const eye = lanePoint(board, door.edgeId, door.forward ? 22 / 72 : 1 - 22 / 72)
     taken.push({ x: eye.x, z: eye.z, r: 3.6 })
   }
@@ -306,7 +308,7 @@ export const layStreet = (land: Land, heightAt: HeightAt, game: Pick<GameDisplay
   for (const vertexId of Object.keys(game.buildings)) {
     const roll = seeded(`${land.seed}/street/door/${vertexId}`)
     const size = sizeAt(game, homes, vertexId)
-    const door = doorLane(land, game.roadOwners, vertexId)
+    const door = doorLane(land, heightAt, game.roadOwners, vertexId)
     const lane = lanes.get(door.edgeId)!
     const scenes = shuffled(roll, DOORSTEP)
     const first: 1 | -1 = roll() < 0.5 ? 1 : -1
@@ -571,12 +573,8 @@ export const layStreet = (land: Land, heightAt: HeightAt, game: Pick<GameDisplay
   if (longest.length) street.vans.push({ route: longest[0], start: 14, pace: 4.4 })
 
   const cameras = Object.keys(game.buildings).map((vertexId) => {
-    const door = doorLane(land, game.roadOwners, vertexId)
-    const at = (metres: number) => lanePoint(board, door.edgeId, door.forward ? metres / 72 : 1 - metres / 72)
-    const near = at(7)
-    const far = at(23)
-    const yaw = Math.atan2(far.x - near.x, far.z - near.z)
-    return { x: near.x + Math.sin(yaw) * 16, z: near.z + Math.cos(yaw) * 16 }
+    const door = doorLane(land, heightAt, game.roadOwners, vertexId)
+    return { x: door.near.x + Math.sin(door.yaw) * 14, z: door.near.z + Math.cos(door.yaw) * 14 }
   })
   const reach = (x: number, z: number) => cameras.reduce((least, eye) => Math.min(least, Math.hypot(eye.x - x, eye.z - z)), 1e9)
   street.souls = street.souls.filter((item) => reach(item.x, item.z) >= 7.5)

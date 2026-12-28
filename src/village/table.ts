@@ -6,6 +6,7 @@ export type Table = {
   hint?: string
   open: boolean
   visit?: string
+  enter?: string
   home?: boolean
 }
 

@@ -67,6 +67,8 @@ export const createView = (heightAt: (x: number, z: number) => number, obstacles
   let raised: number | undefined
   let calm = false
   let climb = 0
+  let arm = 1
+  let grade = 0
 
   const tilt = (d: number) => pitchAt(d) + (aspect < 1 ? smooth(1, 0.62, aspect) * 23 * smooth(120, 520, d) : 0)
 
@@ -127,11 +129,13 @@ export const createView = (heightAt: (x: number, z: number) => number, obstacles
   const place = () => {
     const level = now.d
     const lane = 1 - smooth(16, 70, level)
-    const pitch = (tilt(level) * Math.PI) / 180 + now.look * (0.25 + 0.75 * lane) + climb
+    const pitch = (tilt(level) * Math.PI) / 180 + climb
     const flat = Math.cos(pitch)
     const ground = heightAt(now.x, now.z)
     target.set(now.x, floor + liftAt(level), now.z)
-    eye.set(target.x + Math.sin(now.yaw) * flat * level, target.y + Math.sin(pitch) * level, target.z + Math.cos(now.yaw) * flat * level)
+    const back = level * arm
+    eye.set(target.x + Math.sin(now.yaw) * flat * back, target.y + Math.sin(pitch) * back, target.z + Math.cos(now.yaw) * flat * back)
+    target.y += (Math.tan(now.look) * flat * back + grade) * lane
     if (level < 60) for (const box of obstacles()) {
       const dx = eye.x - box.x
       const dz = eye.z - box.z
@@ -170,7 +174,7 @@ export const createView = (heightAt: (x: number, z: number) => number, obstacles
   }
 
   const crest = () => {
-    const gate = smooth(34, 62, now.d) * (1 - smooth(260, 420, now.d))
+    const gate = smooth(26, 46, now.d) * (1 - smooth(260, 420, now.d))
     if (gate <= 0) return 0
     const from = heightAt(now.x, now.z) + liftAt(now.d) + 1.5
     let steepest = -1
@@ -179,6 +183,36 @@ export const createView = (heightAt: (x: number, z: number) => number, obstacles
       steepest = Math.max(steepest, Math.atan2(top - from, along))
     }
     return Math.min(0.7, Math.max(0, steepest - (tilt(now.d) * Math.PI) / 180)) * gate
+  }
+
+  const stance = (pose: Pose) => {
+    const flat = Math.cos((tilt(pose.d) * Math.PI) / 180) * pose.d
+    return { x: pose.x + Math.sin(pose.yaw) * flat, z: pose.z + Math.cos(pose.yaw) * flat }
+  }
+
+  const footing = () => {
+    const lane = 1 - smooth(20, 42, now.d)
+    const there = heightAt(now.x, now.z)
+    if (lane <= 0) return there
+    const feet = stance(now)
+    return there + (heightAt(feet.x, feet.z) - there) * lane
+  }
+
+  const incline = () => {
+    if (now.d > 70) return 0
+    const feet = stance(now)
+    return Math.min(3.4, Math.max(-2.4, (heightAt(now.x, now.z) - heightAt(feet.x, feet.z)) * 0.6))
+  }
+
+  const freeArm = () => {
+    if (now.d < 20 || now.d > 260) return 1
+    const pitch = (tilt(now.d) * Math.PI) / 180 + climb
+    const from = floor + liftAt(now.d)
+    for (let along = 8; along <= now.d; along += 4) {
+      const flat = Math.cos(pitch) * along
+      if (heightAt(now.x + Math.sin(now.yaw) * flat, now.z + Math.cos(now.yaw) * flat) + 1.2 > from + Math.sin(pitch) * along + 0.6) return Math.max(0.2, (along - 6) / now.d)
+    }
+    return 1
   }
 
   const step = (dt: number) => {
@@ -201,14 +235,16 @@ export const createView = (heightAt: (x: number, z: number) => number, obstacles
       now.yaw = spin.value
       speed.yaw = spin.velocity
     }
-    const wanted = heightAt(now.x, now.z)
+    const wanted = footing()
     floor += (wanted - floor) * (1 - Math.exp(-dt * (calm ? 30 : 7)))
     rise += ((raised ?? rise) - rise) * (1 - Math.exp(-dt * (calm ? 14 : 4)))
     climb += (crest() - climb) * (1 - Math.exp(-dt * 3.2))
+    arm += (freeArm() - arm) * (1 - Math.exp(-dt * 6))
+    grade += (incline() - grade) * (1 - Math.exp(-dt * 5))
     place()
   }
 
-  const settle = () => { Object.assign(now, goal); for (const key of Object.keys(speed) as Array<keyof Pose>) speed[key] = 0; floor = heightAt(now.x, now.z); climb = crest(); rise = raised ?? rise; place() }
+  const settle = () => { Object.assign(now, goal); for (const key of Object.keys(speed) as Array<keyof Pose>) speed[key] = 0; floor = footing(); climb = crest(); arm = freeArm(); grade = incline(); rise = raised ?? rise; place() }
 
   const bound = () => {
     const far = Math.hypot(goal.x, goal.z)
@@ -222,7 +258,7 @@ export const createView = (heightAt: (x: number, z: number) => number, obstacles
   const steer = (change: Partial<Pose>, quick = 11) => { Object.assign(goal, change); bound(); pace = quick }
 
   return {
-    clear, camera, now, goal, target,
+    clear, stance, camera, now, goal, target,
     step, settle, fit, fly, steer, place,
     home: () => reach,
     calm: (value: boolean) => { calm = value },

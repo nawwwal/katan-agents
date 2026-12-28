@@ -7,7 +7,7 @@ import { createHomes, FOOTPRINT, type Home } from './homes'
 import { createInk, INK_SPAN } from './ink'
 import type { Prop } from './blocks/kit'
 import { createClouds } from './clouds'
-import { createLand, lanePoint, smooth, vertexPoint, type Land } from './land'
+import { createLand, lanePoint, smooth, type Land } from './land'
 import { createAir } from './light'
 import { createLife, fieldFlags, gateSigns } from './life'
 import { createSigns } from './signs'
@@ -15,6 +15,7 @@ import { createMeadow } from './meadow'
 import { plantOut } from './plant'
 import { createPlants } from './plants'
 import { createScans } from './scans'
+import { doorLane } from './street'
 import * as models from './things'
 import { createView } from './view'
 import { createSea, createSky } from './weather'
@@ -133,6 +134,7 @@ export const createWorld = (host: HTMLElement) => {
   let last = performance.now()
   let shadowFit = { x: 1e9, z: 0, reach: 0 }
   const times: number[] = []
+  const born = performance.now()
 
   const raise = (game: GameDisplayState) => {
     const t0 = performance.now()
@@ -160,6 +162,14 @@ export const createWorld = (host: HTMLElement) => {
     walls = village.map((home) => ({ x: home.x, z: home.z, yaw: home.yaw, length: FOOTPRINT[home.kind].length * home.scale, width: FOOTPRINT[home.kind].width * home.scale }))
     homes.sync(village, air.uTime.value)
     const stock = plantOut(terrain.land, terrain.heightAt, ink, game, village)
+    const eyes = told?.word ? [] : Object.keys(game.buildings).map((vertexId) => {
+      const door = doorLane(terrain!.land, terrain!.heightAt, game.roadOwners, vertexId)
+      return { x: door.near.x + Math.sin(door.yaw) * 14, z: door.near.z + Math.cos(door.yaw) * 14 }
+    })
+    const apart = (reach: number) => (item: { x: number; z: number }) => eyes.every((eye) => Math.hypot(eye.x - item.x, eye.z - item.z) > reach)
+    stock.trees = stock.trees.filter(apart(7))
+    stock.pines = stock.pines.filter(apart(6))
+    stock.shrubs = stock.shrubs.filter(apart(3))
     plants.sync(stock)
     for (const kind of Object.keys(props) as Prop[]) props[kind].fill(stock.props.get(kind) ?? [])
     signs.fill([...life.sync(terrain.land, terrain.heightAt, ink, game, village, stock.trees), ...(told?.word ? [] : [...gateSigns(terrain.land, terrain.heightAt, stock.gates), ...fieldFlags(terrain.land, terrain.heightAt)])])
@@ -169,18 +179,37 @@ export const createWorld = (host: HTMLElement) => {
 
   const doorstep = (vertexId: string) => {
     if (!terrain || !told) return undefined
-    const board = terrain.land.board
-    const pivot = vertexPoint(board, vertexId)
-    const lanes = board.vertices[vertexId].edges.map((edgeId) => {
-      const start = vertexPoint(board, board.edges[edgeId].vertices[0])
-      const forward = Math.hypot(start.x - pivot.x, start.z - pivot.z) < 1
-      const at = (metres: number) => lanePoint(board, edgeId, forward ? metres / 72 : 1 - metres / 72)
-      const near = at(7)
-      const far = at(23)
-      const yaw = Math.atan2(far.x - near.x, far.z - near.z)
-      return { near, yaw, score: (told!.game.roadOwners[edgeId] ? 2 : 0) + Math.cos(yaw) }
-    }).sort((left, right) => right.score - left.score)
-    return { x: lanes[0].near.x, z: lanes[0].near.z, yaw: lanes[0].yaw, d: 16, look: 0 }
+    const door = doorLane(terrain.land, terrain.heightAt, told.game.roadOwners, vertexId)
+    return { x: door.near.x, z: door.near.z, yaw: door.yaw, d: 14, look: 0 }
+  }
+
+  const rest = (x: number, z: number, yaw: number) => {
+    if (!terrain) return undefined
+    const { board } = terrain.land
+    const home = village.map((item) => ({ item, away: Math.hypot(item.x - x, item.z - z) })).sort((left, right) => left.away - right.away)[0]
+    if (home && home.away < 26) return doorstep(home.item.vertexId)
+    let best: { x: number; z: number; yaw: number; away: number } | undefined
+    for (const edgeId of Object.keys(board.edges)) for (const t of [0.25, 0.4, 0.5, 0.6, 0.75]) {
+      const spot = lanePoint(board, edgeId, t)
+      const away = Math.hypot(spot.x - x, spot.z - z)
+      if (best && best.away <= away) continue
+      const on = lanePoint(board, edgeId, t + 0.15)
+      const along = Math.atan2(on.x - spot.x, on.z - spot.z)
+      best = { ...spot, away, yaw: Math.cos(along - yaw) >= 0 ? along : along + Math.PI }
+    }
+    return best && { x: best.x, z: best.z, yaw: best.yaw }
+  }
+
+  const visit = (playerId: string, inside: boolean) => {
+    const steps = village.filter((home) => home.playerId === playerId).map((home) => home.vertexId).filter((id, index, all) => all.indexOf(id) === index).map(doorstep).filter((step) => step !== undefined).reverse()
+    if (!steps.length) return
+    const away = (step: { x: number; z: number }) => Math.hypot(step.x - view.goal.x, step.z - view.goal.z)
+    const nearest = steps.reduce((best, step) => away(step) < away(best) ? step : best)
+    const near = view.goal.d < 170 && away(nearest) < 70
+    const step = near ? nearest : steps[0]
+    const there = near && away(step) < 1.5 && view.goal.d < 20
+    const chosen = there ? steps[(steps.indexOf(step) + 1) % steps.length] : step
+    view.fly(inside || near ? chosen : view.clear({ ...chosen, d: 80 }), 2.6)
   }
 
   let standing = 0
@@ -259,7 +288,7 @@ export const createWorld = (host: HTMLElement) => {
     air.uTime.value += dt
     if (terrain && air.uTime.value > 0.15) scans.start()
     scans.step(dt)
-    if (terrain && clouds.bake()) sky.cloudy.value = Math.min(1, sky.cloudy.value + dt * 0.8)
+    if (terrain && clouds.bake()) sky.cloudy.value = Math.min(1, sky.cloudy.value + dt * (open ? 0.8 : 6))
     hands.step(dt)
     if (told?.cinematic && !reducing.matches) view.steer({ yaw: Math.sin(air.uTime.value * 0.07) * 0.10 }, 2)
     view.calm(reducing.matches)
@@ -295,6 +324,22 @@ export const createWorld = (host: HTMLElement) => {
     if (strain > 0.027 && easing > 0.5) { easing = Math.max(0.5, easing * 0.86); strain = 0.018; resize() }
   }
 
+  let open = false
+  let steady = 0
+  const unveil = (dt: number) => {
+    if (open) return
+    const { trees, surfaces, sprays } = scans.ready
+    const done = Boolean(terrain && told) && trees && surfaces && sprays && sky.cloudy.value > 0.98
+    scans.surfaces.uReal.value = surfaces ? 1 : 0
+    steady = done && dt < 0.12 ? steady + 1 : 0
+    if (steady < 6 && performance.now() - born < 14000) return
+    open = true
+    const veil = document.getElementById('veil')
+    veil?.classList.add('lifted')
+    shell?.setAttribute('data-open', '')
+    setTimeout(() => veil?.remove(), 1400)
+  }
+
   const tick = (at: number) => {
     if (!alive) return
     frame = requestAnimationFrame(tick)
@@ -305,6 +350,7 @@ export const createWorld = (host: HTMLElement) => {
     times.push(at)
     if (times.length > 240) times.shift()
     govern(dt)
+    unveil(dt)
   }
 
   const say = (name: string, value: string) => { if (shell?.style.getPropertyValue(name) !== value) shell?.style.setProperty(name, value) }
@@ -312,13 +358,8 @@ export const createWorld = (host: HTMLElement) => {
   const serve = (dt: number) => {
     if (!told) return
     measure()
-    if (table.visit) {
-      const mine = village.filter((home) => home.playerId === table.visit)
-      table.visit = undefined
-      const home = mine[mine.length - 1]
-      const step = home && doorstep(home.vertexId)
-      if (step) view.fly(view.now.d < 40 ? { ...step, d: 14 } : view.clear({ ...step, d: 80 }), 2.6)
-    }
+    if (table.visit) { visit(table.visit, false); table.visit = undefined }
+    if (table.enter) { visit(table.enter, true); table.enter = undefined }
     if (table.home) { table.home = false; view.fly({ x: 0, z: 0, d: view.home(), yaw: 0, look: 0 }, 2.8) }
     shown += ((told.cinematic ? 0 : 1) - shown) * (1 - Math.exp(-dt * 4))
     const mine = currentActorId(told.game) === told.viewerPlayerId
@@ -421,6 +462,7 @@ export const createWorld = (host: HTMLElement) => {
   const hands = createHands(host, view, {
     heightAt: (x, z) => ground(x, z),
     awake: () => !told?.cinematic,
+    rest,
     hover: (x, y, touch) => {
       const spot = hands.under(x, y)
       const goal = play.nearest(x, y, width, height, touch ? 46 : 34) ?? play.hexAt(spot)

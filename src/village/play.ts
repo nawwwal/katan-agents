@@ -12,6 +12,8 @@ import * as models from './things'
 import type { Stand, Things } from './things'
 import type { VillageProps } from './world'
 
+const CHALK: [number, number, number] = [0.93, 0.92, 0.88]
+
 type Goal = { id: string; action: GameAction; x: number; y: number; z: number; hex: boolean; yaw?: number }
 type Parcel = { resource: Resource; from: THREE.Vector3; to: THREE.Vector3; at: number; long: number }
 
@@ -78,7 +80,7 @@ export const createPlay = (air: Air, things: Things, giant: Giant, camera: THREE
     heard = props?.presentation?.revision ?? -1
   }
 
-  const place = (action: GameAction): Goal | undefined => {
+  const place = (action: GameAction, buildings: GameDisplayState['buildings']): Goal | undefined => {
     if (!land) return undefined
     const id = idOf(action)
     if ('vertexId' in action) {
@@ -86,7 +88,9 @@ export const createPlay = (air: Air, things: Things, giant: Giant, camera: THREE
       return { id, action, x: at.x, y: heightAt(at.x, at.z), z: at.z, hex: false }
     }
     if ('edgeId' in action) {
-      const at = lanePoint(land.board, action.edgeId, 0.5)
+      const [first, second] = land.board.edges[action.edgeId].vertices
+      const middle = 0.5 + (buildings[first] ? 0.07 : 0) - (buildings[second] ? 0.07 : 0)
+      const at = lanePoint(land.board, action.edgeId, middle)
       const a = lanePoint(land.board, action.edgeId, 0.35)
       const b = lanePoint(land.board, action.edgeId, 0.65)
       return { id, action, x: at.x, y: heightAt(at.x, at.z), z: at.z, hex: false, yaw: Math.atan2(b.x - a.x, b.z - a.z) }
@@ -154,7 +158,7 @@ export const createPlay = (air: Air, things: Things, giant: Giant, camera: THREE
     props = next
     const actor = next.game.players.find((player) => player.id === next.viewerPlayerId) ?? next.game.players[0]
     tint = actor?.color ?? 'coral'
-    goals = goalsFor(next).flatMap((action) => place(action) ?? [])
+    goals = goalsFor(next).flatMap((action) => place(action, next.game.buildings) ?? [])
     if (hovered && !goals.some((goal) => goal.id === hovered)) hovered = undefined
     if (next.game.board.robberHexId !== robberHex) {
       robberHex = next.game.board.robberHexId
@@ -223,15 +227,15 @@ export const createPlay = (air: Air, things: Things, giant: Giant, camera: THREE
       const now = was + (wish - was) * (1 - Math.exp(-dt * 13))
       grown.set(goal.id, now)
       const size = Math.max(0.35, away * 0.0082) * now
-      flags.push({ x: goal.x, y: goal.y - 0.1, z: goal.z, yaw: 0, size, tint: BLOSSOM[tint], seed: (goal.x * 0.013 + goal.z * 0.017) % 1 < 0 ? 0.4 : (goal.x * 0.013 + goal.z * 0.017) % 1 })
+      flags.push({ x: goal.x, y: goal.y - 0.1, z: goal.z, yaw: 0, size, tint: CHALK, seed: (goal.x * 0.013 + goal.z * 0.017) % 1 < 0 ? 0.4 : (goal.x * 0.013 + goal.z * 0.017) % 1 })
     }
     for (const goal of goals) {
       if (goal.hex) continue
       const now = grown.get(goal.id) ?? 0
       const strength = goal.id === focus ? 1 : pending ? 0.35 : 0.86
       const away = camera.position.distanceTo(probe.set(goal.x, goal.y, goal.z))
-      const wide = goal.yaw === undefined ? Math.max(5, Math.min(21, away * 0.036)) * now : Math.max(4.4, Math.min(11, away * 0.02)) * now
-      rings.push({ x: goal.x, y: goal.y + 0.35, z: goal.z, yaw: goal.yaw ?? 0, wide, long: goal.yaw === undefined ? wide : 44, strength: strength * Math.min(1, now), tint: BLOSSOM[tint] })
+      const wide = goal.yaw === undefined ? Math.max(5, Math.min(21, away * 0.036)) * now : Math.max(4.4, Math.min(12, away * 0.021)) * now
+      rings.push({ x: goal.x, y: goal.y + 0.35, z: goal.z, yaw: goal.yaw ?? 0, wide, long: goal.yaw === undefined ? wide : 38, solid: goal.yaw === undefined ? 0 : 1, strength: strength * Math.min(1, now), tint: BLOSSOM[tint] })
     }
     if (!goals.length) grown.clear()
     const winner = props.game.phase === 'game-over' ? props.game.winnerId : undefined

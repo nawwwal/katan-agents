@@ -96,6 +96,13 @@ void main() {
 
   vec3 n = normalize(vNormalW);
   float steep = 1.0 - n.y;
+  float upright = smoothstep(0.14, 0.34, steep);
+  float facing = smoothstep(0.35, 0.65, abs(n.x) / (abs(n.x) + abs(n.z) + 0.001));
+  vec2 eastWall = vec2(vWorld.x, vWorld.y * 1.15);
+  vec2 northWall = vec2(vWorld.z + 31.0, vWorld.y * 1.15);
+  float broad = mix(texture2D(uNoise, q * 0.052).g, mix(texture2D(uNoise, eastWall * 0.052).g, texture2D(uNoise, northWall * 0.052).g, facing), upright);
+  float small = mix(texture2D(uNoise, q * 0.21 + 0.37).r, mix(texture2D(uNoise, eastWall * 0.21 + 0.37).r, texture2D(uNoise, northWall * 0.21 + 0.37).r, facing), upright);
+  float torn = (broad - 0.5) * 0.62 + (small - 0.5) * 0.44 * (1.0 - smoothstep(140.0, 420.0, dist) * 0.8);
 
   vec3 turf = turfColour(q, far);
   turf *= mix(1.0, 0.88 + 0.24 * fine.g, close * 0.5) * stuff(0, q, 0.4);
@@ -137,7 +144,7 @@ void main() {
   float beds = texture2D(uNoise, vec2((q.x - q.y * 0.4) * 0.021, vWorld.y * 0.009 + q.y * 0.006)).r * 0.6 + texture2D(uNoise, vec2((q.x + q.y) * 0.07, vWorld.y * 0.028)).g * 0.4;
   vec3 crag = mix(vec3(0.200, 0.205, 0.225), vec3(0.440, 0.430, 0.415), smoothstep(0.32, 0.66, beds));
   crag *= (0.86 + 0.28 * mid.g);
-  float stony = rock * (1.0 - smoothstep(0.80, 0.92, n.y + (mid.r - 0.5) * 0.08) * smoothstep(82.0, 52.0, vWorld.y) * 0.9);
+  float stony = rock * (1.0 - smoothstep(0.835, 0.885, n.y + torn * 0.30) * smoothstep(82.0, 52.0, vWorld.y) * 0.96);
   if (stony > 0.01) crag *= mix(vec3(1.0), wallStuff(2, n, 0.8, 0.15), 0.9);
   crag = mix(crag, turf * 0.92, 1.0 - stony / max(rock, 0.001));
   
@@ -153,7 +160,7 @@ void main() {
   c = mix(c, turf * 1.05, headland * (1.0 - rock) * (1.0 - wood * 0.4));
 
   vec3 chalk = vec3(0.800, 0.795, 0.775);
-  float cliff = vMore.z * smoothstep(0.32, 0.46, steep + (mid.g - 0.5) * 0.12);
+  float cliff = vMore.z * smoothstep(0.365, 0.415, steep - torn * 0.42);
   float fold = texture2D(uNoise, vec2((q.x - q.y) * 0.016, vWorld.y * 0.004)).r;
   vec3 face = vec3(0.930, 0.920, 0.890) * (0.86 + 0.18 * fold);
   if (cliff > 0.01) {
@@ -164,8 +171,9 @@ void main() {
     face = mix(face, vec3(0.36, 0.36, 0.38), seam * 0.62 * (1.0 - smoothstep(120.0, 700.0, dist) * 0.7));
     float weep = texture2D(uNoise, vec2((q.x - q.y) * 0.05, vWorld.y * 0.006)).g;
     face = mix(face, vec3(0.62, 0.60, 0.50), smoothstep(0.56, 0.78, weep) * 0.40);
-    float moss = smoothstep(23.0, 28.5, vWorld.y + (mid.g - 0.5) * 5.0 + (weep - 0.5) * 6.0);
-    face = mix(face, turf * 0.86, moss * 0.85);
+    float sod = vWorld.y + torn * 13.0 + (weep - 0.5) * 4.0;
+    face *= 1.0 - 0.34 * smoothstep(24.6, 26.6, sod);
+    face = mix(face, turf * 0.90, smoothstep(26.4, 27.0, sod));
   }
   face = mix(face, vec3(0.42, 0.47, 0.36), smoothstep(3.4, 0.6, vWorld.y + (mid.g - 0.5) * 1.8) * 0.72);
   c = mix(c, face, cliff);

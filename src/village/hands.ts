@@ -16,6 +16,7 @@ export const createHands = (host: HTMLElement, view: View, ask: {
   grab: (x: number, y: number) => boolean
   drop: (x: number, y: number) => void
   awake: () => boolean
+  rest: (x: number, z: number, yaw: number) => { x: number; z: number; yaw: number } | undefined
 }) => {
   const touches = new Map<number, Touch>()
   const ray = new THREE.Raycaster()
@@ -26,12 +27,13 @@ export const createHands = (host: HTMLElement, view: View, ask: {
   let moved = false
   let carrying = false
   let held = new THREE.Vector3()
-  let level = 20
+  let grip = 20
+  let middle: Touch = { x: 0, y: 0 }
   let pinch: { gap: number; angle: number; d: number; yaw: number } | undefined
   let trail: Array<{ x: number; y: number; at: number }> = []
   let lastTap = { at: 0, x: 0, y: 0 }
   let turning = false
-  let glide: { x: number; z: number; yaw: number } | undefined
+  let glide: { x: number; y: number; kind: 'look' | 'turn' | 'slide' } | undefined
   const keys = new Set<string>()
 
   const local = (event: { clientX: number; clientY: number }) => {
@@ -60,6 +62,17 @@ export const createHands = (host: HTMLElement, view: View, ask: {
     return undefined
   }
 
+  const steepAt = (x: number, z: number) => Math.hypot(ask.heightAt(x + 1, z) - ask.heightAt(x - 1, z), ask.heightAt(x, z + 1) - ask.heightAt(x, z - 1)) / 2
+  const stroll = (dx: number, dz: number) => {
+    const goal = view.goal
+    if (goal.d < 32) {
+      const feet = view.stance(goal)
+      if (steepAt(feet.x + dx, feet.z + dz) > 0.75 && ask.heightAt(feet.x + dx, feet.z + dz) > ask.heightAt(feet.x, feet.z)) return
+    }
+    goal.x += dx
+    goal.z += dz
+  }
+
   const inLane = () => 1 - smooth(18, 46, view.now.d)
 
   const zoomAt = (px: number, py: number, factor: number, quick = 13) => {
@@ -77,7 +90,28 @@ export const createHands = (host: HTMLElement, view: View, ask: {
       change.z = goal.z * (1 - out * 0.5)
       if (out > 0.2) change.yaw = goal.yaw * (1 - out * 0.6)
     }
-    change.look = goal.look * smooth(60, 16, next)
+    change.look = goal.look * (1 - smooth(16, 60, next))
+    if (factor > 1 && goal.d < 80) {
+      const feet = goal.d < 32 ? view.stance(goal) : goal
+      const rest = ask.rest(feet.x, feet.z, goal.yaw)
+      if (rest) {
+        const open = view.clear({ ...rest, d: 80, look: 0 })
+        const pull = Math.min(1, (factor - 1) * 2.2) * (1 - smooth(48, 80, goal.d))
+        change.x = goal.x + (open.x - goal.x) * pull
+        change.z = goal.z + (open.z - goal.z) * pull
+        change.yaw = goal.yaw + Math.atan2(Math.sin(open.yaw - goal.yaw), Math.cos(open.yaw - goal.yaw)) * pull
+      }
+    }
+    if (factor < 1 && next < 64) {
+      const rest = ask.rest(change.x ?? goal.x, change.z ?? goal.z, goal.yaw)
+      if (rest) {
+        const pull = Math.min(1, (1 - factor) * 2.4) * (1 - smooth(18, 64, next))
+        const turn = Math.atan2(Math.sin(rest.yaw - goal.yaw), Math.cos(rest.yaw - goal.yaw))
+        change.x = (change.x ?? goal.x) + (rest.x - (change.x ?? goal.x)) * pull
+        change.z = (change.z ?? goal.z) + (rest.z - (change.z ?? goal.z)) * pull
+        change.yaw = goal.yaw + turn * pull
+      }
+    }
     view.steer(change, quick)
   }
 
@@ -94,30 +128,39 @@ export const createHands = (host: HTMLElement, view: View, ask: {
       turning = event.button === 2 || event.shiftKey
       trail = [{ x, y, at: began }]
       carrying = event.button === 0 && ask.grab(x, y)
-      const spot = under(x, y)
-      level = spot ? spot.y : ask.heightAt(view.now.x, view.now.z)
-      held = under(x, y, level) ?? new THREE.Vector3(view.now.x, level, view.now.z)
+      held = under(x, y) ?? new THREE.Vector3(view.now.x, ask.heightAt(view.now.x, view.now.z), view.now.z)
+      grip = reachOf()
       view.steer({ x: view.now.x, z: view.now.z, d: view.now.d, yaw: view.now.yaw, look: view.now.look }, 24)
     } else if (touches.size === 2) {
       moved = true
       const [a, b] = [...touches.values()]
       pinch = { gap: Math.hypot(a.x - b.x, a.y - b.y), angle: Math.atan2(b.y - a.y, b.x - a.x), d: view.now.d, yaw: view.now.yaw }
-      level = under((a.x + b.x) / 2, (a.y + b.y) / 2)?.y ?? level
-      held = under((a.x + b.x) / 2, (a.y + b.y) / 2, level) ?? held
+      middle = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
+      held = under(middle.x, middle.y) ?? held
     }
   }
 
-  const slide = (px: number, py: number) => {
-    const now = under(px, py, level)
-    if (!now) return
-    const dx = held.x - now.x
-    const dz = held.z - now.z
-    const most = view.now.d * 0.5
-    const far = Math.hypot(dx, dz)
-    const cut = far > most ? most / far : 1
-    view.goal.x = view.now.x + dx * cut
-    view.goal.z = view.now.z + dz * cut
+  const perPixel = () => {
+    const box = host.getBoundingClientRect()
+    return (Math.tan((view.camera.fov * Math.PI) / 360) * 2) / Math.max(1, box.height)
+  }
+
+  const reachOf = () => Math.min(1.35, Math.max(0.7, view.camera.position.distanceTo(held) / view.now.d)) * view.now.d
+
+  const slide = (dx: number, dy: number) => {
+    const scale = perPixel() * grip
+    const { yaw } = view.goal
+    const deep = scale * 1.7
+    stroll(-Math.cos(yaw) * dx * scale - Math.sin(yaw) * dy * deep, Math.sin(yaw) * dx * scale - Math.cos(yaw) * dy * deep)
     view.steer({}, 30)
+  }
+
+  const look = (dx: number, dy: number, quick = 26) => {
+    const feet = view.stance(view.goal)
+    const k = perPixel() * 1.35
+    view.goal.yaw += dx * k
+    const moved = view.stance(view.goal)
+    view.steer({ x: view.goal.x + feet.x - moved.x, z: view.goal.z + feet.z - moved.z, look: view.goal.look + dy * k * 0.8 }, quick)
   }
 
   const move = (event: PointerEvent) => {
@@ -134,7 +177,10 @@ export const createHands = (host: HTMLElement, view: View, ask: {
       let turn = Math.atan2(b.y - a.y, b.x - a.x) - pinch.angle
       turn = Math.atan2(Math.sin(turn), Math.cos(turn))
       view.steer({ d: pinch.d * (pinch.gap / gap), yaw: pinch.yaw + (Math.abs(turn) > 0.1 ? turn - Math.sign(turn) * 0.1 : 0) }, 30)
-      slide((a.x + b.x) / 2, (a.y + b.y) / 2)
+      const now = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
+      grip = view.now.d
+      slide(now.x - middle.x, now.y - middle.y)
+      middle = now
       return
     }
     if (!moved && Math.hypot(x - start.x, y - start.y) < TAP) return
@@ -143,11 +189,9 @@ export const createHands = (host: HTMLElement, view: View, ask: {
     if (trail.length > 6) trail.shift()
     if (carrying) { ask.hover(x, y, event.pointerType === 'touch'); return }
     const lane = inLane()
-    if (lane > 0.5 || turning) {
-      const k = 0.0042
-      view.steer({ yaw: view.goal.yaw + (x - before.x) * k * (turning && lane < 0.5 ? 1 : 0.9), look: view.goal.look + (y - before.y) * k * 0.8 * (lane > 0.5 ? 1 : 0) }, 26)
-      if (turning && lane < 0.5) view.steer({ d: view.goal.d * Math.exp((y - before.y) * 0.004) }, 26)
-    } else slide(x, y)
+    if (lane > 0.5) look(x - before.x, y - before.y)
+    else if (turning) view.steer({ yaw: view.goal.yaw + (x - before.x) * 0.0042, d: view.goal.d * Math.exp((y - before.y) * 0.004) }, 26)
+    else slide(x - before.x, y - before.y)
   }
 
   const up = (event: PointerEvent) => {
@@ -158,7 +202,7 @@ export const createHands = (host: HTMLElement, view: View, ask: {
       if (touches.size < 2) {
         pinch = undefined
         const rest = [...touches.values()][0]
-        if (rest) { start = rest; trail = []; held = under(rest.x, rest.y, level) ?? held }
+        if (rest) { start = rest; trail = []; grip = view.now.d }
       }
       return
     }
@@ -177,19 +221,16 @@ export const createHands = (host: HTMLElement, view: View, ask: {
     const vx = (x - oldest.x) / span
     const vy = (y - oldest.y) / span
     if (Math.hypot(vx, vy) < 120) return
-    if (inLane() > 0.5 || turning) glide = { x: 0, z: 0, yaw: vx * 0.0038 }
-    else {
-      const from = under(x, y, level)
-      const to = under(x + vx * 0.02, y + vy * 0.02, level)
-      if (from && to) glide = { x: (from.x - to.x) / 0.02, z: (from.z - to.z) / 0.02, yaw: 0 }
-    }
+    const calmed = Math.min(1, 520 / Math.hypot(vx, vy))
+    glide = { x: vx * calmed, y: vy * calmed, kind: inLane() > 0.5 ? 'look' : turning ? 'turn' : 'slide' }
   }
 
   const closer = (x: number, y: number) => {
     const spot = under(x, y)
     if (!spot || spot.y < 1) return
-    const d = view.now.d > 180 ? 88 : view.now.d > 40 ? 15 : 8
-    view.fly({ x: spot.x, z: spot.z, d, look: 0 }, 3)
+    if (view.now.d > 180) { view.fly(view.clear({ x: spot.x, z: spot.z, d: 88, look: 0, yaw: view.goal.yaw }), 3); return }
+    const rest = ask.rest(spot.x, spot.z, view.goal.yaw)
+    if (rest) view.fly({ ...rest, d: 15, look: 0 }, 3)
   }
 
   const wheel = (event: WheelEvent) => {
@@ -198,7 +239,7 @@ export const createHands = (host: HTMLElement, view: View, ask: {
     const { x, y } = local(event)
     glide = undefined
     const unit = event.deltaMode === 1 ? 18 : event.deltaMode === 2 ? 240 : 1
-    const push = Math.max(-160, Math.min(160, event.deltaY * unit))
+    const push = Math.max(-320, Math.min(320, event.deltaY * unit))
     if (Math.abs(event.deltaX) > Math.abs(event.deltaY) * 1.4) { view.steer({ yaw: view.goal.yaw + event.deltaX * unit * 0.0016 }, 14); return }
     zoomAt(x, y, Math.exp(push * (event.ctrlKey ? 0.011 : 0.0021)))
   }
@@ -231,10 +272,13 @@ export const createHands = (host: HTMLElement, view: View, ask: {
 
   const step = (dt: number) => {
     if (glide) {
-      const decay = Math.exp(-dt * 3.4)
-      view.steer({ x: view.goal.x + glide.x * dt, z: view.goal.z + glide.z * dt, yaw: view.goal.yaw + glide.yaw * dt }, 18)
-      glide = { x: glide.x * decay, z: glide.z * decay, yaw: glide.yaw * decay }
-      if (Math.hypot(glide.x, glide.z) < view.now.d * 0.004 && Math.abs(glide.yaw) < 0.01) glide = undefined
+      const fade = Math.exp(-dt * 6)
+      if (glide.kind === 'look') look(glide.x * dt, glide.y * dt, 18)
+      else if (glide.kind === 'turn') view.steer({ yaw: view.goal.yaw + glide.x * dt * 0.0038 }, 18)
+      else slide(glide.x * dt, glide.y * dt)
+      glide.x *= fade
+      glide.y *= fade
+      if (Math.hypot(glide.x, glide.y) < 14) glide = undefined
     }
     if (!keys.size) return
     const has = (...names: string[]) => names.some((name) => keys.has(name))
@@ -243,14 +287,15 @@ export const createHands = (host: HTMLElement, view: View, ask: {
     const ahead = (has('arrowup', 'w') ? 1 : 0) - (has('arrowdown', 's') ? 1 : 0)
     const side = (has('arrowright', 'd') ? 1 : 0) - (has('arrowleft', 'a') ? 1 : 0)
     const turn = (has('.', ']') ? 1 : 0) - (has(',', '[') ? 1 : 0)
-    const yaw = view.goal.yaw
+    const { yaw } = view.goal
     const swing = lane > 0.5 && has('arrowleft', 'arrowright') ? side : 0
     const strafe = swing ? 0 : side
     const zoom = (has('-', '_') ? 1 : 0) - (has('=', '+') ? 1 : 0)
+    if (ahead || strafe) stroll((-Math.sin(yaw) * ahead + Math.cos(yaw) * strafe) * pace, (-Math.cos(yaw) * ahead - Math.sin(yaw) * strafe) * pace)
+    const spin = (turn + swing) * dt * 1.5
+    if (spin && lane > 0.5) look(-spin / (perPixel() * 1.35), 0, 12)
     view.steer({
-      x: view.goal.x + (-Math.sin(yaw) * ahead + Math.cos(yaw) * strafe) * pace,
-      z: view.goal.z + (-Math.cos(yaw) * ahead - Math.sin(yaw) * strafe) * pace,
-      yaw: yaw - (turn + swing) * dt * 1.5,
+      yaw: lane > 0.5 ? view.goal.yaw : yaw - spin,
       d: view.goal.d * Math.exp(zoom * dt * 1.8),
     }, 12)
   }
