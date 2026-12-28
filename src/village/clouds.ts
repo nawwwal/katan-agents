@@ -5,6 +5,9 @@ const BAKE = `
 precision highp float;
 uniform sampler2D uNoise;
 uniform vec3 uSun;
+uniform vec3 uCloudLit;
+uniform vec3 uCloudShade;
+uniform vec3 uCloudCrown;
 varying vec2 vAt;
 float hash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float lump(vec3 x) {
@@ -44,7 +47,7 @@ void main() {
       for (int k = 1; k <= 5; k++) shade += body(p + uSun * float(k * k) * 30.0, 0) * float(k);
       float lit = exp(-shade * 0.17);
       float h = clamp((p.y - 900.0) / 1500.0, 0.0, 1.0);
-      vec3 tone = mix(mix(vec3(0.545, 0.655, 0.830), vec3(0.720, 0.810, 0.930), h), vec3(1.14, 1.12, 1.08), lit);
+      vec3 tone = mix(mix(uCloudShade, uCloudCrown, h), uCloudLit, lit);
       float a = 1.0 - exp(-d * leap * 0.0085);
       glow += tone * a * clear;
       clear *= 1.0 - a;
@@ -53,12 +56,12 @@ void main() {
     t += leap;
   }
   float cover = 1.0 - clear;
-  gl_FragColor = vec4(cover > 0.001 ? glow / cover * 0.9 : vec3(0.0), cover);
+  gl_FragColor = vec4(cover > 0.001 ? glow / cover : vec3(0.0), cover);
 }`
 
 export const createClouds = (renderer: THREE.WebGLRenderer, air: Air, wide: number) => {
   const tall = wide / 4
-  const target = new THREE.WebGLRenderTarget(wide, tall, { depthBuffer: false, magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping })
+  const target = new THREE.WebGLRenderTarget(wide, tall, { type: THREE.HalfFloatType, depthBuffer: false, magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping })
   const material = new THREE.ShaderMaterial({ uniforms: air, vertexShader: 'varying vec2 vAt; void main() { vAt = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: BAKE, depthTest: false, depthWrite: false })
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material)
   quad.frustumCulled = false

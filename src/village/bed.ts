@@ -5,6 +5,7 @@ import { RESOURCES } from '../game/types'
 import { WASH } from './homes'
 import { paint, POOLS, type Air } from './light'
 import { noise2, seeded } from './noise'
+import { slice } from './picture'
 import { createRig } from './rig'
 import { bind, createThings, type Piece, type Stand } from './things'
 
@@ -278,7 +279,7 @@ void main() {
     lit += mix(c, vec3(1.0), 0.35) * uSunCol * metal * open * (pow(max(dot(n, h), 0.0), tight * 3.0) * 1.5 + pow(max(dot(n, h), 0.0), tight * 0.35) * 0.12);
   }
   if (gloss > 0.01) lit += uSunCol * gloss * open * pow(max(dot(n, h), 0.0), tight) * 0.55 + uSkyCol * gloss * pow(1.0 - max(dot(n, v), 0.0), 4.0) * 0.5;
-  gl_FragColor = vec4(develop(lit), 1.0);
+  gl_FragColor = vec4(lit, 1.0);
 }`
 
 const DECK_VERTEX = `
@@ -367,7 +368,7 @@ void main() {
   }
   vec3 lit = light(c, n, ao, 0.15, 0.0);
   if (glint > 0.0) lit += c * glint * (uSkyCol * 0.9 + uSunCol * 0.8 * castShadow(vWorld, n) * pow(max(dot(n, normalize(v + uSun)), 0.0), 9.0));
-  gl_FragColor = vec4(develop(lit), 1.0);
+  gl_FragColor = vec4(lit, 1.0);
 }`
 
 const FLAG_VERTEX = `
@@ -396,7 +397,7 @@ void main() {
   vec4 cloth = texture2D(uCloth, vUv);
   if (cloth.a < 0.5) discard;
   vec3 c = cloth.rgb * mix(0.86, 1.0, uLift);
-  gl_FragColor = vec4(develop(light(c, normalize(vNormalW), 1.0, 0.6, 0.3)), 1.0);
+  gl_FragColor = vec4(light(c, normalize(vNormalW), 1.0, 0.6, 0.3), 1.0);
 }`
 
 const placed = (geometry: THREE.BufferGeometry, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => geometry.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz)).setPosition(x, y, z))
@@ -873,8 +874,6 @@ export const createBed = (world: Air, shell: Element | null) => {
   const scene = new THREE.Scene()
   const air: Air = {
     ...world,
-    uSun: { value: new THREE.Vector3(-0.46, 0.78, 0.42).normalize() },
-    uFog: { value: new THREE.Vector4(0, 0, 0, 0) },
     uCloud: { value: 0 },
     uHush: { value: 0 },
     uRise: { value: 0 },
@@ -1169,11 +1168,9 @@ export const createBed = (world: Air, shell: Element | null) => {
     const shadow = sun.shadow.camera
     shadow.left = -half; shadow.right = half; shadow.top = 26; shadow.bottom = -16; shadow.near = 20; shadow.far = 90
     shadow.updateProjectionMatrix()
+    slice(camera, true)
     renderer.shadowMap.needsUpdate = true
-    renderer.autoClear = false
-    renderer.clearDepth()
     renderer.render(scene, camera)
-    renderer.autoClear = true
     if (sun.shadow.map) {
       air.uShadowMap.value = sun.shadow.map.texture
       air.uShadowMatrix.value.copy(sun.shadow.matrix)
@@ -1183,7 +1180,7 @@ export const createBed = (world: Air, shell: Element | null) => {
   document.fonts?.load('800 60px Besley').then(() => { for (const banner of banners) banner.drawn = ''; news?.flags.forEach((flag, seat) => draw(seat, flag)) }, () => undefined)
 
   return {
-    fit, sync, step, follow, render, shine,
+    fit, sync, step, follow, render, shine, camera,
     clear: () => clear,
     layout: () => layout,
     sink: (value: number) => { sunk = value },

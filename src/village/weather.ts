@@ -11,7 +11,7 @@ void main() {
   float h = rd.y + uDip;
   float turn = atan(rd.x, -rd.z);
   vec3 low = airGlow(rd);
-  vec3 c = mix(vec3(0.400, 0.665, 0.960), vec3(0.120, 0.330, 0.780), smoothstep(0.04, 0.72, h));
+  vec3 c = mix(uBlue, uZenith, smoothstep(0.03, 0.62, h));
   c = mix(low, c, smoothstep(-0.01, 0.17, h));
   float s = max(dot(rd, uSun), 0.0);
   c += vec3(0.22, 0.21, 0.18) * pow(s, 14.0) + vec3(0.34, 0.33, 0.29) * pow(s, 70.0) + vec3(0.75, 0.71, 0.62) * pow(s, 420.0) + vec3(2.4, 2.25, 1.95) * pow(s, 2600.0) + vec3(5.0, 4.7, 4.1) * smoothstep(0.99962, 0.99992, s);
@@ -26,7 +26,7 @@ void main() {
   float ridge2 = (texture2D(uNoise, vec2(turn * 0.34 + 0.4, 0.71)).r - 0.62) * 0.062 + (texture2D(uNoise, vec2(turn * 3.1, 0.27)).g - 0.5) * 0.004;
   c = mix(c, mix(vec3(0.200, 0.360, 0.400), low, 0.34 + 0.3 * smoothstep(0.009, 0.0, h)), smoothstep(0.0008, -0.0008, h - ridge2) * step(-0.004, h));
   c = mix(c, vec3(0.62, 0.64, 0.66), uClay * 0.9);
-  gl_FragColor = vec4(develop(c), 1.0);
+  gl_FragColor = vec4(c, 1.0);
 }`
 
 const SKY_VERTEX = `
@@ -88,10 +88,10 @@ void main() {
   float f = 0.02 + 0.98 * pow(1.0 - facing, 5.0);
   f = min(f, 0.62);
   vec3 r = reflect(-v, n); r.y = abs(r.y);
-  vec3 sky = mix(uFogCol, vec3(0.22, 0.46, 0.84), smoothstep(0.03, 0.55, r.y));
+  vec3 sky = mix(uFogCol, uBlue, smoothstep(0.02, 0.45, r.y));
   float sunny = mix(1.0, cloudShade(vWorld), 0.8);
   float ragged = off + (b.r - 0.5) * 34.0 + (a.r - 0.5) * 10.0;
-  vec3 body = mix(vec3(0.012, 0.115, 0.290), vec3(0.020, 0.250, 0.420), exp(-max(ragged - 34.0, 0.0) * 0.022));
+  vec3 body = mix(vec3(0.006, 0.120, 0.330), vec3(0.010, 0.230, 0.430), exp(-max(ragged - 34.0, 0.0) * 0.022));
   body = mix(body, vec3(0.085, 0.480, 0.520), exp(-max(ragged, 0.0) * 0.050));
   body *= 0.70 + 0.42 * sunny;
   body *= 0.90 + 0.12 * b.r + 0.10 * wide2.r;
@@ -110,8 +110,6 @@ void main() {
   foam = clamp(foam + caps, 0.0, 1.0);
   c = mix(c, vec3(0.94, 0.97, 0.98) * (0.72 + 0.34 * sunny * shadow), foam);
   c = mix(c, vec3(0.42, 0.45, 0.48) * (0.8 + 0.2 * shadow), uClay);
-  float haze = smoothstep(1500.0, 7000.0, vFar);
-  c = mix(c, airGlow(-v), haze * 0.9);
   gl_FragColor = finish(c);
 }`
 

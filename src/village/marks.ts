@@ -45,7 +45,7 @@ void main() {
   c = mix(c, mix(vec3(0.95, 0.94, 0.90), vTint, edge), bold);
   float a = max(rim, inner * mix(0.34 * beat, 0.80 + 0.14 * beat, bold)) * vSize.z;
   if (a < 0.01) discard;
-  gl_FragColor = vec4(develop(breathe(c * 0.96, vWorld)), a);
+  gl_FragColor = vec4(c * 0.96, a);
 }`
 
 export const createMarks = (air: Air, capacity = 80) => {

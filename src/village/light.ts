@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { colour, DAYLIGHT, vector } from './daylight'
 
 const NOISE_SIZE = 256
 
@@ -60,20 +61,25 @@ export type Air = ReturnType<typeof createAir>
 
 export const createAir = () => ({
   uTime: { value: 0 },
-  uSun: { value: new THREE.Vector3(-0.62, 0.58, 0.50).normalize() },
-  uSunCol: { value: new THREE.Color(2.55, 2.28, 1.88) },
-  uSkyCol: { value: new THREE.Color(0.345, 0.445, 0.61) },
-  uBounceCol: { value: new THREE.Color(0.46, 0.43, 0.32) },
-  uFogCol: { value: new THREE.Color(0.52, 0.72, 0.93) },
-  uGlowCol: { value: new THREE.Color(0.74, 0.82, 0.92) },
-  uFog: { value: new THREE.Vector4(0.00058, 0.0030, 0.00009, 0) },
+  uSun: { value: vector(DAYLIGHT.sun.from).normalize() },
+  uSunCol: { value: colour(DAYLIGHT.sun.colour) },
+  uSkyCol: { value: colour(DAYLIGHT.fill.sky) },
+  uBounceCol: { value: colour(DAYLIGHT.fill.bounce) },
+  uZenith: { value: colour(DAYLIGHT.sky.zenith) },
+  uBlue: { value: colour(DAYLIGHT.sky.middle) },
+  uFogCol: { value: colour(DAYLIGHT.sky.horizon) },
+  uGlowCol: { value: colour(DAYLIGHT.sky.sunward) },
+  uCloudLit: { value: colour(DAYLIGHT.cloud.lit) },
+  uCloudShade: { value: colour(DAYLIGHT.cloud.shade) },
+  uCloudCrown: { value: colour(DAYLIGHT.cloud.crown) },
+  uClear: { value: 0 },
   uNoise: { value: buildNoise() },
   uWind: { value: new THREE.Vector3(0.86, 0.5, 1) },
-  uCloud: { value: 0.66 },
+  uCloud: { value: DAYLIGHT.cloud.cover },
   uHush: { value: 0 },
   uRise: { value: 0 },
   uClay: { value: 0 },
-  uExposure: { value: 1 },
+  uExposure: { value: DAYLIGHT.grade.exposure },
   uPool: { value: Array.from({ length: POOLS }, () => new THREE.Vector4(0, 0, 1, 0)) },
   uGloom: { value: new THREE.Vector4(0, 0, 1, 0) },
   uLay: { value: new THREE.Vector4(0, 0, 0, 0) },
@@ -119,7 +125,8 @@ uniform vec3 uSkyCol;
 uniform vec3 uBounceCol;
 uniform vec3 uFogCol;
 uniform vec3 uGlowCol;
-uniform vec4 uFog;
+uniform vec3 uZenith;
+uniform vec3 uBlue;
 uniform sampler2D uNoise;
 uniform vec3 uWind;
 uniform float uCloud;
@@ -127,7 +134,6 @@ uniform float uHush;
 uniform float uRise;
 uniform float uClay;
 uniform float uDip;
-uniform float uExposure;
 uniform vec4 uPool[${POOLS}];
 uniform vec4 uGloom;
 uniform sampler2D uShadowMap;
@@ -189,31 +195,6 @@ vec3 airGlow(vec3 rd) {
   return mix(uFogCol, uGlowCol, clamp(pow(s, 6.0) * 0.55 + pow(s2, 3.0) * 0.45, 0.0, 1.0));
 }
 
-vec3 breathe(vec3 c, vec3 world) {
-  vec3 d = world - cameraPosition;
-  float t = length(d);
-  vec3 rd = d / max(t, 1e-4);
-  float rise = t * rd.y * uFog.y;
-  float x = abs(rise);
-  float mean = x < 0.01 ? 1.0 - 0.5 * x : (1.0 - exp(-x)) / x;
-  float base = max(cameraPosition.y, 0.0);
-  float far = max(t - uFog.w, 0.0);
-  float od = uFog.x * exp(-base * uFog.y - min(rise, 0.0)) * far * mean + uFog.z * far;
-  float keep = exp(-min(od, 6.0));
-  return mix(airGlow(rd), c, keep);
-}
-
-vec3 develop(vec3 c) {
-  c = max(c * uExposure, 0.0);
-  float l = max(max(c.r, c.g), c.b) * 0.6 + dot(c, vec3(0.2126, 0.7152, 0.0722)) * 0.4;
-  float k = l < 0.55 ? l : 0.55 + 0.45 * (1.0 - exp(-(l - 0.55) / 0.45));
-  c *= k / max(l, 1e-4);
-  c = mix(c, vec3(k), smoothstep(0.86, 1.0, k) * 0.35);
-  c = clamp(c, 0.0, 1.0);
-  c = mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
-  return c + (ign(gl_FragCoord.xy) - 0.5) / 255.0;
-}
-
 vec3 light(vec3 albedo, vec3 n, float ao, float soft, float through) {
   albedo = mix(albedo, vec3(0.50, 0.49, 0.47), uClay);
   vec3 v = normalize(cameraPosition - vWorld);
@@ -235,7 +216,7 @@ vec3 light(vec3 albedo, vec3 n, float ao, float soft, float through) {
   return c;
 }
 
-vec4 finish(vec3 c) { return vec4(develop(breathe(c, vWorld)), 1.0); }
+vec4 finish(vec3 c) { return vec4(max(c, 0.0), 1.0); }
 `
 
 type Recipe = {

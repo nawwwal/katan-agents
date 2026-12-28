@@ -81,7 +81,7 @@ void main() {
   vec3 c = aim * mix(vec3(dot(ratio, vec3(0.3, 0.5, 0.2))), ratio, 0.8);
   float ao = m.b * mix(0.55, 1.0, smoothstep(0.0, 0.62, vHigh));
   vec3 lit = light(c, n, ao, 0.45, 0.8);
-  gl_FragColor = vec4(develop(breathe(lit, vWorld)), alpha);
+  gl_FragColor = vec4(lit, alpha);
 }`
 
 const NEAR_VERTEX = `
@@ -146,7 +146,7 @@ void main() {
     n = normalize(n + vec3(furrow - 0.5, 0.0, lichen - 0.5) * 0.8);
   }
   vec3 lit = light(c, n, mix(0.35, 1.0, vTree.x), 0.42, through);
-  gl_FragColor = vec4(develop(breathe(lit, vWorld)), alpha);
+  gl_FragColor = vec4(lit, alpha);
 }`
 
 const crowd = (source: THREE.BufferGeometry, size: number) => {

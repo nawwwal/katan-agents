@@ -20,6 +20,16 @@ Variety comes from the board seed plus the name of the part, such as `<seed>/fie
 
 To add a kind of field, write one file that exports a `Block` and list it in `blocks/index.ts`. Nothing else should need to change.
 
+## The bar
+
+The painted concepts in `art/reference/chalk-country/` are the reference for every moment, and `moments.json` there names the view that shows each one. Capture the views and compare:
+
+```bash
+npm run look -- <folder of captures>
+```
+
+It puts each capture beside its concept and prints the brightness of both. The numbers can only fail a picture. To pass, someone who did not build it looks at the two pictures and says what is worse in the game.
+
 ## Choices, and what was turned down
 
 These are the choices that shaped the look, with what was turned down.
@@ -39,7 +49,8 @@ These are the choices that shaped the look, with what was turned down.
 | Fields tilt a little to the south | Flat fields | Numbers face the player |
 | Green number boards on gates and poles when low down | Numbers only in the turf | Turf numbers stop reading near the ground |
 | Trees and grass from scanned photographs, everything else modelled in code | Downloaded models | One hand drew the houses, so they belong together |
-| One drawing pass, tone in the material | Post effects | Keeps the lane at the display's own rate |
+| Materials give plain light and `picture.ts` prints the whole frame: contact shadow, distance haze, glow, sun shafts, one grade | One drawing pass with tone in each material, which is what this used to be | A material only sees itself, so nothing could make a shadow deep or hold the eye. Beside the concepts it was flat |
+| One daylight in `daylight.ts`: sun, sky, bounce, haze, exposure and grade | Light colours spread through the materials | The island, the lane and the truck have to stand in the same sun |
 | Plain three.js mounted once by React | Every object as a React component | The world changes every frame and the interface does not |
 | Six houses to a settlement | One house | A place, not a playing piece |
 | Steeper camera on phones | The same angle as desktop | The island fills a tall screen |

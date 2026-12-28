@@ -152,7 +152,7 @@ void main() {
     soft = 0.55;
   }
   c *= 1.0 + 0.10 * vLook.y;
-  gl_FragColor = vec4(develop(light(c, n, ao, soft, 0.0) * 1.06), 1.0);
+  gl_FragColor = vec4(light(c, n, ao, soft, 0.0), 1.0);
 }`
 
 const boxy = () => {

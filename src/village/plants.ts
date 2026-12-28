@@ -485,7 +485,7 @@ void main() {
     }
   }
   vec3 lit = light(c, n, ao, 0.42, through);
-  gl_FragColor = vec4(develop(breathe(lit, vWorld)), alpha);
+  gl_FragColor = vec4(lit, alpha);
 }`
 
 export const BLOSSOM: Record<PlayerColor, [number, number, number]> = {

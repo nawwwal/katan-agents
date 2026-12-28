@@ -21,6 +21,7 @@ import { createView, type Pose } from './view'
 import { createSea, createSky } from './weather'
 import { bedLayout, createBed, type BedNews } from './bed'
 import { createHands } from './hands'
+import { createPicture, slice, type Finish } from './picture'
 import { createPlay } from './play'
 import { table } from './table'
 import { currentActorId } from '../game/engine'
@@ -43,13 +44,13 @@ export type VillageProps = {
   viewerPlayerId?: string
 }
 
-export type Tier = { name: string; step: number; shadow: number; ratio: number; antialias: boolean }
+export type Tier = { name: string; step: number; shadow: number; ratio: number; finish: Finish }
 
 const tierFor = (): Tier => {
   const touch = matchMedia('(pointer: coarse)').matches
   return touch
-    ? { name: 'phone', step: 3.2, shadow: 1024, ratio: 1.5, antialias: true }
-    : { name: 'desk', step: 2.05, shadow: 2048, ratio: 2, antialias: true }
+    ? { name: 'phone', step: 3.2, shadow: 1024, ratio: 1.5, finish: { samples: 4, contact: false, levels: 4 } }
+    : { name: 'desk', step: 2.05, shadow: 2048, ratio: 2, finish: { samples: 4, contact: true, levels: 6 } }
 }
 
 type Terrain = { land: Land; group: THREE.Group; heightAt: (x: number, z: number) => number; dispose: () => void }
@@ -60,7 +61,7 @@ export const createWorld = (host: HTMLElement) => {
   const canvas = document.createElement('canvas')
   host.appendChild(canvas)
   const tier = tierFor()
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: tier.antialias, alpha: false, powerPreference: 'high-performance', stencil: false })
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance', stencil: false })
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace
   renderer.toneMapping = THREE.NoToneMapping
   renderer.shadowMap.enabled = true
@@ -96,6 +97,7 @@ export const createWorld = (host: HTMLElement) => {
   const ink = createInk(2048)
   const meadow = createMeadow(air, ink.texture, tier.name === 'phone' ? 0.6 : 1)
   if (!only || only.includes('m')) scene.add(meadow.group)
+  const picture = createPicture(renderer, air, tier.finish)
   const clouds = createClouds(renderer, air, tier.name === 'phone' ? 1024 : 2048)
 
   const sun = new THREE.DirectionalLight(0xffffff, 1)
@@ -270,6 +272,7 @@ export const createWorld = (host: HTMLElement) => {
     ratio = Math.min(devicePixelRatio, tier.ratio, Math.sqrt((tier.name === 'phone' ? 1_500_000 : 5_200_000) / (width * height))) * easing
     renderer.setPixelRatio(ratio)
     renderer.setSize(width, height, false)
+    picture.fit(width * ratio, height * ratio)
     frameUp()
     bed.fit(width, height)
   }
@@ -305,7 +308,7 @@ export const createWorld = (host: HTMLElement) => {
 
   const paint = () => {
     air.uRise.value = smooth(90, 460, view.now.d)
-    air.uFog.value.w = 20 + view.now.d * 0.86
+    air.uClear.value = 24 + smooth(30, 300, view.now.d) * (Math.hypot(view.camera.position.x, view.camera.position.z) + 300)
     air.uFocus.value.set(view.camera.position.x, 0, view.camera.position.z)
     const reachOut = Math.hypot(view.camera.position.x, view.camera.position.z) + 460
     const rim = Math.sqrt(Math.max(1, view.camera.position.y) / air.uGlobe.value + reachOut * reachOut)
@@ -314,12 +317,19 @@ export const createWorld = (host: HTMLElement) => {
     meadow.follow(view.camera.position, view.now.yaw, view.now.d)
     plants.focus(view.camera.position, view.now.d)
     renderer.info.reset()
+    renderer.setRenderTarget(picture.target)
+    const stale = renderer.shadowMap.needsUpdate
+    renderer.autoClear = true
+    bed.render(renderer, shown)
+    renderer.autoClear = false
+    renderer.shadowMap.needsUpdate = stale
+    slice(view.camera, false)
     renderer.render(scene, view.camera)
     if (sun.shadow.map) {
       air.uShadowMap.value = sun.shadow.map.texture
       air.uShadowMatrix.value.copy(sun.shadow.matrix)
     }
-    bed.render(renderer, shown)
+    picture.develop(view.camera, { inverse: bed.camera.projectionMatrixInverse, reach: 1.4 })
   }
 
   const step = (dt: number) => {
@@ -372,10 +382,21 @@ export const createWorld = (host: HTMLElement) => {
     steady = done && dt < 0.12 ? steady + 1 : 0
     if (steady < 6 && performance.now() - born < 14000) return
     open = true
+    if (import.meta.env.DEV) stand(new URLSearchParams(location.search).get('look'))
     const veil = document.getElementById('veil')
     veil?.classList.add('lifted')
     shell?.setAttribute('data-open', '')
     setTimeout(() => veil?.remove(), 1400)
+  }
+
+  const stand = (name: string | null) => {
+    const mine = village.filter((home) => home.playerId === told?.viewerPlayerId)
+    if (!name || !mine.length) return
+    const door = doorstep(mine[0].vertexId)
+    if (name === 'lane' && door) view.fly(door)
+    if ((name === 'rooftops' || name === 'build') && door) view.fly(view.clear({ ...door, d: name === 'build' ? 190 : 62 }))
+    if (name === 'town' && door) view.fly(view.clear({ ...door, d: 110 }))
+    view.settle()
   }
 
   const tick = (at: number) => {
@@ -564,14 +585,15 @@ export const createWorld = (host: HTMLElement) => {
   if (import.meta.env.DEV) {
     Object.assign(window, {
       village: {
-        doorstep, air, view, play, bed, table, props: () => told, renderer, scene, tier, homes: () => village, ground: (x: number, z: number) => ground(x, z), land: () => terrain?.land,
+        picture, doorstep, air, view, play, bed, table, props: () => told, renderer, scene, tier, homes: () => village, ground: (x: number, z: number) => ground(x, z), land: () => terrain?.land,
         look: (pose: Parameters<typeof view.fly>[0]) => { view.fly(pose); view.settle() },
         shoot: (seconds = 0) => { for (let index = 0; index < seconds * 30; index += 1) step(1 / 30); shadowFit.x = 1e9; paint(); paint(); return canvas.toDataURL('image/jpeg', 0.9) },
-        size: (w: number, h: number, dpr = 1) => { renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); view.fit(w, h, bedLayout(w, h).height); view.settle() },
+        size: (w: number, h: number, dpr = 1) => { renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); picture.fit(w * dpr, h * dpr); view.fit(w, h, bedLayout(w, h).height); view.settle() },
         snap: async (name: string, pose: Parameters<typeof view.fly>[0], clay = 0, w = 1440, h = 900, seconds = 0.5) => {
           air.uClay.value = clay
           renderer.setPixelRatio(1)
           renderer.setSize(w, h, false)
+          picture.fit(w, h)
           view.fit(w, h, bedLayout(w, h).height)
           clouds.bake(99)
           sky.cloudy.value = 1
@@ -610,6 +632,7 @@ export const createWorld = (host: HTMLElement) => {
       signs.dispose()
       sky.dispose()
       clouds.dispose()
+      picture.dispose()
       meadow.dispose()
       ink.dispose()
       renderer.dispose()
