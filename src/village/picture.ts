@@ -208,15 +208,15 @@ void main() {
   vec3 soft = texture(uSoft, vAt).rgb, broad = texture(uBroad, vAt).rgb;
   float lc = log2(bright(c) + 0.02), ls = log2(bright(soft) + 0.02), lb = log2(bright(broad) + 0.02);
   c *= exp2(clamp(lc - ls, -0.8, 0.8) * uCrisp.x + clamp(ls - lb, -1.2, 1.2) * uCrisp.y);
-  c += uGlowTint * texture(uGlow, vAt).a * uGlowGain;
+  c += uGlowTint * texture(uGlow, vAt).a * uGlowGain * (sky ? 0.2 : 1.0);
   c += uShaftTint * texture(uShafts, vAt).r * uShaftGain * (truck ? 0.3 : 1.0);
   c = curve(c * uExposure);
   float l = bright(c);
   c = mix(vec3(l), c, uSaturation);
   c *= mix(uCool, vec3(1.0), smoothstep(0.0, 0.34, l));
-  c *= mix(vec3(1.0), uWarm, smoothstep(0.30, 0.85, l));
+  if (!sky) c *= mix(vec3(1.0), uWarm, smoothstep(0.30, 0.85, l));
   vec2 away = (vAt - vec2(0.5, 0.54)) * vec2(1.0, 0.92);
-  c *= 1.0 - uCorners * smoothstep(0.10, 0.52, dot(away, away));
+  c *= 1.0 - uCorners * (sky ? 0.35 : 1.0) * smoothstep(0.10, 0.52, dot(away, away));
   c = clamp(c, 0.0, 1.0);
   c = mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
   oPicture = vec4(c + (ign(gl_FragCoord.xy) - 0.5) / 255.0, 1.0);

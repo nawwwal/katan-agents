@@ -96,8 +96,10 @@
 .spread { position: relative; width: 400px; flex: 1 1 400px; max-width: 460px; min-width: 0; pointer-events: auto; padding: 0 14px 10px; margin-bottom: 4px; }
 .place .tailboard:not(.trading) .spread { width: 560px; }
 .spread legend { float: left; width: 100%; padding: 11px 34px 0; font-size: 16px; font-weight: 750; }
-.spread-goods { clear: both; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); min-height: 142px; }
-.good { position: relative; display: grid; align-items: end; }
+.spread-goods { clear: both; display: flex; align-items: stretch; min-height: 158px; }
+.good { position: relative; display: grid; align-items: end; flex: 1 1 0; min-width: 0; }
+.good.chosen { flex-grow: 1.9; }
+.good.chosen .heap { height: 112px; }
 .good-face { display: grid; justify-items: center; align-content: end; width: 100%; height: calc(100% - 14px); padding: 0 0 6px; border: 0; background: none; font-size: 15px; font-weight: 600; line-height: 1.25; }
 .good-face:disabled { opacity: .62; }
 .good-face b { font-weight: 850; font-size: 19px; font-variant-numeric: lining-nums; }
