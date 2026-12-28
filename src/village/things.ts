@@ -773,6 +773,9 @@ export const bicycle = () => {
     { geometry: torus(0.155, 0.014, 0, 1.0, 0.60, Math.PI / 2, 0, 0, 3, 8), tone: [0.38, 0.22, 0.08] },
     { geometry: nub(0.09, 0.06, 0.09, -0.04, 0.99, 0.59, 1), tone: [0.62, 0.34, 0.10] },
     { geometry: nub(0.07, 0.075, 0.07, 0.07, 0.99, 0.63, 1), tone: LEAF },
+    { geometry: box(0.30, 0.02, 0.44, 0, 0.76, -0.56), tone: STEEL },
+    { geometry: slab([[-0.80, 0.77], [-0.32, 0.77], [-0.29, 0.99], [-0.83, 0.99]], 0.42, 0.02), tone: [0.50, 0.31, 0.13] },
+    ...[[-0.10, -0.68, 0.4], [0.08, -0.54, -0.3], [-0.06, -0.42, 0.2]].map(([x, z, turn], index): Piece => ({ geometry: place(egg(0.075, 0.062, 0.17), x, 1.01 + index * 0.012, z, 0, Math.PI / 2 + turn), tone: [0.66, 0.38, 0.13] })),
     { geometry: torus(0.085, 0.009, 0.045, 0.34, -0.02, 0, Math.PI / 2, 0, 3, 10), tone: STEEL },
     ...[-1, 1].map((side): Piece => ({ geometry: box(0.09, 0.03, 0.07, side * 0.11, 0.34, -0.02), tone: DARK, limb: side < 0 ? 26 : 27 })),
   ])
@@ -1453,6 +1456,7 @@ void main() {
     vec3 q = p - aJoint;
     if (aLimb < 2.5) { a = aLimb < 1.5 ? -swing * 0.62 : swing * 0.62; q = turnX(q, a); n = turnX(n, a); }
     else if (aLimb < 5.5) {
+      if (outfit > 127.5) q *= 1.12;
       float look = sin(uTime * 0.43 + seed * 40.0) * 0.4 * quiet;
       float graze = pose > 2.5 && pose < 3.5 ? 0.55 + 0.45 * smoothstep(-0.2, 0.4, sin(uTime * 0.21 + seed * 30.0)) : 0.0;
       q = turnX(turnY(q, look), graze); n = turnX(turnY(n, look), graze);
@@ -1480,6 +1484,7 @@ void main() {
     p = turnZ(p, sin(uTime * 0.7 + seed * 6.0) * 0.045);
     p.y += sin(uTime * 0.9 + seed * 6.0) * 0.12;
   }
+  if (outfit > 127.5) p *= vec3(1.10, 0.97, 1.08);
   float grow = aMove.x * (1.0 + uRise * uSwell);
   vHigh = p.y;
   p *= grow;

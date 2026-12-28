@@ -32,6 +32,7 @@ uniform vec2 uTexel;
 uniform vec2 uScale;
 uniform float uReach;
 uniform float uTruckReach;
+uniform float uTruckSide;
 vec3 at(vec2 uv) { return seen(uv, texture(uDepth, uv).r); }
 float dusk(vec3 p, vec3 n, float radius, float turn, float side) {
   float wide = clamp(radius * side / -p.z, 0.002, 0.16);
@@ -58,8 +59,9 @@ void main() {
   float turn = ign(gl_FragCoord.xy) * 6.2831853;
   float z = -p.z;
   float small = truck ? uTruckReach : clamp(z * uReach, 0.30, 24.0);
-  float near = dusk(p, n, small, turn, uScale.y);
-  float wide = dusk(p, n, small * 3.6, turn + 1.7, uScale.y);
+  float side = truck ? uTruckSide : uScale.y;
+  float near = dusk(p, n, small, turn, side);
+  float wide = dusk(p, n, small * 3.6, turn + 1.7, side);
   float open = clamp(1.0 - near * 1.75 - wide * 1.25, 0.0, 1.0);
   oShade = vec4(open, truck ? 0.0 : min(log2(z + 1.0) / 14.0, 1.0), 0.0, 1.0);
 }`
@@ -264,7 +266,7 @@ export const createPicture = (renderer: THREE.WebGLRenderer, air: Air, finish: F
   const map = () => ({ value: null as THREE.Texture | null })
   const pair = () => ({ value: new THREE.Vector2() })
   const { b, c } = lottes(day.grade)
-  const contact = pass(CONTACT, { uDepth: { value: depth }, uBack: back, uTexel: pair(), uScale: pair(), uReach: { value: day.shade.reach }, uTruckReach: { value: 1 } })
+  const contact = pass(CONTACT, { uDepth: { value: depth }, uBack: back, uTexel: pair(), uScale: pair(), uReach: { value: day.shade.reach }, uTruckReach: { value: 1 }, uTruckSide: { value: 1 } })
   const smooth = pass(SMOOTH, { uShade: map(), uStride: pair() })
   const down = pass(DOWN, { uFrom: map(), uTexel: pair(), uFirst: { value: 1 }, uBright: { value: day.glow.from } })
   const up = pass(UP, { uFrom: map(), uUnder: map(), uTexel: pair() })
@@ -307,7 +309,7 @@ export const createPicture = (renderer: THREE.WebGLRenderer, air: Air, finish: F
   }
 
   const sunward = new THREE.Vector3()
-  const develop = (camera: THREE.PerspectiveCamera, truck: { inverse: THREE.Matrix4; reach: number }) => {
+  const develop = (camera: THREE.PerspectiveCamera, truck: { inverse: THREE.Matrix4; reach: number; side: number }) => {
     const auto = renderer.shadowMap.autoUpdate
     const wanted = renderer.shadowMap.needsUpdate
     renderer.shadowMap.needsUpdate = false
@@ -317,6 +319,7 @@ export const createPicture = (renderer: THREE.WebGLRenderer, air: Air, finish: F
       texel(contact.uniforms.uTexel.value, scene)
       contact.uniforms.uScale.value.set(size.y / size.x, camera.projectionMatrix.elements[5] * 0.5)
       contact.uniforms.uTruckReach.value = truck.reach
+      contact.uniforms.uTruckSide.value = truck.side
       lay(contact, shade[0])
       for (const [from, to, x, y] of [[0, 1, 1, 0], [1, 0, 0, 1]]) {
         smooth.uniforms.uShade.value = shade[from].texture

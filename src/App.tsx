@@ -378,7 +378,6 @@ export default function App() {
       thinkingPlayerId={thinkingPlayerId}
       agentStatuses={agentStatuses}
       presentation={presentation}
-      muted={muted}
       placementMode={placementMode}
       dialog={dialog}
       pendingAction={pendingAction}
@@ -392,10 +391,8 @@ export default function App() {
         setPendingAction(undefined)
         if (document.activeElement?.matches(':focus-visible')) requestAnimationFrame(() => document.querySelector<HTMLElement>(`.board-targets [data-target="${target}"]`)?.focus())
       }}
-      onMuted={setMuted}
-      onExitMatch={returnToTitle}
     />
-    <Dialogs game={(game ?? previewState!.game)} humanId={(viewerPlayerId ?? previewState!.viewerPlayerId)} dialog={dialog} agentStatuses={agentStatuses} onClose={() => setDialog(null)} onAction={act} /></> : null}
+    <Dialogs game={(game ?? previewState!.game)} humanId={(viewerPlayerId ?? previewState!.viewerPlayerId)} dialog={dialog} agentStatuses={agentStatuses} muted={muted} onMuted={setMuted} onLeave={returnToTitle} onDialog={setDialog} onClose={() => setDialog(null)} onAction={act} /></> : null}
     {yourMove ? <div className="sr-only board-targets" role="group" aria-label="Board targets">
       {boardActions.map((action, index) => {
         const target = targetOf(action) ?? index

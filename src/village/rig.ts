@@ -3,14 +3,17 @@ import type { PlayerColor, Resource } from '../game/types'
 import { RESOURCES } from '../game/types'
 import { paint, type Air } from './light'
 import type { Stand } from './things'
+import { COS, lens, onDeck, PX, SIN } from './truck'
 
-const KINDS = ['tag', 'slate', 'cloth', 'sheet', 'plank', 'finger', 'cord', 'peg', 'banner', 'rail', 'panel'] as const
+const KINDS = ['tag', 'slate', 'cloth', 'sheet', 'plank', 'finger', 'cord', 'peg', 'banner', 'rail'] as const
 type Kind = (typeof KINDS)[number]
 type Piece = { kind: Kind; x: number; y: number; z: number; angle: number; w: number; h: number; thick: number; round: number; press: number; seed: number; flat: boolean; mute?: boolean; tint: [number, number, number] }
 type Life = { control: HTMLElement;  angle: number; spin: number; press: number; lift: number; x: number; y: number; seen: number; seed: number }
 
+export type Guest = { seat: PlayerColor; x: number; y: number; w: number; h: number }
+
 const TINT: Record<string, [number, number, number]> = {
-  plain: [0.80, 0.755, 0.645], bright: [0.90, 0.875, 0.80], berry: [0.60, 0.085, 0.045], dim: [0.56, 0.52, 0.43],
+  plain: [0.72, 0.62, 0.50], bright: [0.86, 0.80, 0.69], berry: [0.60, 0.085, 0.045], dim: [0.56, 0.52, 0.43],
   coral: [0.52, 0.085, 0.048], blue: [0.060, 0.165, 0.46], amber: [0.80, 0.47, 0.045], ivory: [0.84, 0.81, 0.72],
 }
 const asleep = (tint: string) => TINT.dim.map((dim, index) => dim * 0.72 + TINT[tint][index] * 0.28) as [number, number, number]
@@ -50,15 +53,20 @@ void main() {
     n = normalize(n + vec3(-cos(a) * span * 0.6 * down, 0.0, 0.0));
   }
   if (iLook.w > 0.5) {
-    float fold = texture2D(uNoise, p.xy * 0.018 + iLook.z).r - 0.5;
-    p.z += fold * 0.18;
+    float fold = texture2D(uNoise, p.xy * 0.020 + iLook.z).r - 0.5;
+    float crease = texture2D(uNoise, p.xy * vec2(0.012, 0.045) + iLook.z).g - 0.5;
+    float hem = 1.0 - smoothstep(0.0, 1.6, min(h.x - abs(p.x), h.y - abs(p.y)));
+    p.z += (fold + 0.5) * 0.42 + (crease + 0.5) * 0.24 + hem * 0.05;
+    p.x += (texture2D(uNoise, vec2(p.y * 0.012, iLook.z)).r - 0.5) * 1.5 * step(h.x - 0.2, abs(p.x));
+    p.y += (texture2D(uNoise, vec2(iLook.z, p.x * 0.010)).r - 0.5) * 1.1 * step(h.y - 0.2, abs(p.y));
+    n = normalize(n + vec3(crease * 1.1 + fold, fold * 0.9 - crease * 0.7, 0.0));
   }
   float c = cos(iPos.w);
   float s = sin(iPos.w);
   p.xy = mat2(c, s, -s, c) * p.xy;
   n.xy = mat2(c, s, -s, c) * n.xy;
   p += iPos.xyz;
-  vec3 world = iLook.w > 0.5 ? vec3(p.x, p.z, -p.y / uTilt.x) : vec3(p.x, p.y * uTilt.y + p.z * uTilt.x, -p.y * uTilt.x + p.z * uTilt.y);
+  vec3 world = iLook.w > 0.5 ? vec3(p.x, p.z, -p.y) : vec3(p.x, p.y * uTilt.y + p.z * uTilt.x, -p.y * uTilt.x + p.z * uTilt.y);
   vNormalW = iLook.w > 0.5 ? vec3(n.x, n.z, -n.y) : vec3(n.x, n.y * uTilt.y + n.z * uTilt.x, -n.y * uTilt.x + n.z * uTilt.y);
   vWorld = world;
   gl_Position = projectionMatrix * viewMatrix * vec4(world, 1.0);
@@ -91,17 +99,15 @@ void main() {
   float weave = texture2D(uNoise, vP * vec2(0.9, 0.16) + seed).g * 0.5 + texture2D(uNoise, vP * vec2(0.16, 0.9) + seed).g * 0.5;
   float px = fwidth(vP.x) + 1e-4;
   if (kind == 1.0) {
-    float frame = 0.52;
-    float along = edge.x < edge.y ? 1.0 : 0.0;
-    float inside = smoothstep(frame - px, frame + px, in2);
+    float rough = (texture2D(uNoise, vP * 0.22 + seed).g - 0.5) * min(0.20, vHalf.y * 0.14);
+    if (in2 + rough < min(0.05, vHalf.y * 0.03)) discard;
     float dust = texture2D(uNoise, vP * 0.045 + seed).r;
     float swipe = texture2D(uNoise, vec2(vP.x * 0.02 + vP.y * 0.05, vP.y * 0.16 - vP.x * 0.03) + seed).g;
-    vec3 slate = vec3(0.040, 0.056, 0.062) + vec3(0.013, 0.014, 0.0145) * smoothstep(0.2, 0.9, dust * 0.6 + swipe * 0.4);
-    c = mix(oak(vP, along, seed), slate, inside);
-    float mitre = abs(edge.x - edge.y);
-    c *= 1.0 - 0.5 * (1.0 - inside) * (1.0 - smoothstep(0.0, 0.05, mitre));
-    ao = 1.0 - 0.45 * inside * (1.0 - smoothstep(frame, frame + 0.30, in2));
-    ao *= 1.0 - 0.25 * (1.0 - inside) * smoothstep(frame - 0.12, frame, in2);
+    c = vec3(0.036, 0.042, 0.048) + vec3(0.024, 0.026, 0.027) * smoothstep(0.2, 0.9, dust * 0.6 + swipe * 0.4);
+    float cleft = texture2D(uNoise, vP * vec2(0.13, 0.5) + seed).b;
+    float rim = 1.0 - smoothstep(0.0, min(0.26, vHalf.y * 0.2), in2 + rough);
+    c = mix(c, vec3(0.115, 0.125, 0.135) * (0.6 + 0.8 * cleft), rim);
+    n = normalize(n + vec3((cleft - 0.5) * 0.25 * rim, 0.0, 0.0));
   } else if (kind == 4.0 || kind == 9.0) {
     float plank = floor(vP.y / 1.5);
     float at = abs(fract(vP.y / 1.5) - 0.5);
@@ -114,15 +120,8 @@ void main() {
     float rim = smoothstep(0.10 - px, 0.10 + px, in2) * (1.0 - smoothstep(0.16 - px, 0.16 + px, in2));
     c = mix(vec3(0.84, 0.835, 0.80), vec3(0.075, 0.095, 0.105), rim * 0.8);
     c *= 0.96 + 0.08 * weave;
-  } else if (kind == 10.0) {
-    c = vec3(0.80, 0.765, 0.67);
-    float band = max(step(abs(vP.y - vHalf.y * 0.42), 0.55), step(abs(vP.y + vHalf.y * 0.42), 0.55));
-    c = mix(c, vec3(0.055, 0.062, 0.066), band);
-    float bolt = min(length(vP - vec2(0.0, vHalf.y * 0.42)), length(vP + vec2(0.0, vHalf.y * 0.42)));
-    c = mix(c, vec3(0.45, 0.46, 0.46), (1.0 - smoothstep(0.13, 0.13 + px, bolt)));
-    ao = 0.75 + 0.25 * smoothstep(0.0, 0.25, in2);
   } else if (kind == 6.0) {
-    c = vec3(0.50, 0.41, 0.27) * (0.82 + 0.3 * step(0.5, fract((vP.x + vP.y) * 5.0)));
+    c = vec3(0.44, 0.31, 0.17) * (0.55 + 0.6 * (0.5 + 0.5 * sin((vP.x * 1.3 + vP.y) * 22.0)));
   } else if (kind == 7.0) {
     c = vec3(0.62, 0.45, 0.27) * (0.9 + 0.2 * weave);
   } else {
@@ -138,6 +137,9 @@ void main() {
       c = mix(c, vec3(0.90, 0.885, 0.835), 0.86);
       c *= 1.0 - 0.10 * smoothstep(0.5, 0.0, in2) * weave;
     }
+    if (kind < 0.5 || kind == 8.0) {
+      if (length(edge) < 0.24) discard;
+    }
     if (kind < 0.5) {
       float eye = length(vP - vec2(0.0, vHalf.y - 0.26));
       c = mix(c, vec3(0.36, 0.25, 0.10), 1.0 - smoothstep(0.13, 0.13 + px, eye));
@@ -150,6 +152,7 @@ void main() {
       c *= 1.0 - 0.3 * (1.0 - smoothstep(0.10, 0.34, length(pin + vec2(-0.06, 0.12)))) * smoothstep(0.17, 0.19, d);
     }
     soft = 0.55;
+    if (kind == 2.0) c *= 0.86 + 0.28 * step(0.5, fract((vP.x + vP.y) * 2.6)) * (0.5 + weave);
   }
   c *= 1.0 + 0.10 * vLook.y;
   gl_FragColor = vec4(light(c, n, ao, soft, 0.0), 1.0);
@@ -179,12 +182,14 @@ const boxy = () => {
   return g
 }
 
-const ROUND: Record<Kind, number> = { tag: 0.14, slate: 0.16, cloth: 0.05, sheet: 0.05, plank: 0.16, finger: 0.12, cord: 0.04, peg: 0.05, banner: 0.06, rail: 0.12, panel: 0.34 }
-const THICK: Record<Kind, number> = { tag: 0.10, slate: 0.5, cloth: 0.08, sheet: 0.05, plank: 0.7, finger: 0.22, cord: 0.09, peg: 0.34, banner: 0.10, rail: 0.6, panel: 1.2 }
-const DEEP: Record<Kind, number> = { tag: 4.6, slate: 3.4, cloth: 0, sheet: 3.6, plank: 2.4, finger: 3.2, cord: 4.4, peg: 4.6, banner: 3.6, rail: 2.0, panel: 1.2 }
+const ROUND: Record<Kind, number> = { tag: 0.14, slate: 0.16, cloth: 0.05, sheet: 0.05, plank: 0.16, finger: 0.12, cord: 0.04, peg: 0.05, banner: 0.06, rail: 0.12 }
+const THICK: Record<Kind, number> = { tag: 0.10, slate: 0.5, cloth: 0.08, sheet: 0.05, plank: 0.7, finger: 0.22, cord: 0.09, peg: 0.34, banner: 0.10, rail: 0.6 }
+const OFF: Record<Kind, number> = { tag: 0.34, slate: 0.3, cloth: 0, sheet: 0.5, plank: 0.2, finger: 0.4, cord: 0.3, peg: 0.6, banner: 0.4, rail: 0.1 }
+const PLANK = 1.55
 
-export const createRig = (air: Air, tilt: { sin: number; cos: number }, px: number, capacity = 150) => {
-  const look = paint({ air, vertex: VERTEX, fragment: FRAGMENT, uniforms: { uTilt: { value: new THREE.Vector2(tilt.sin, tilt.cos) } }, side: THREE.DoubleSide })
+export const createRig = (air: Air, capacity = 150) => {
+  const px = PX
+  const look = paint({ air, vertex: VERTEX, fragment: FRAGMENT, uniforms: { uTilt: { value: new THREE.Vector2(SIN, COS) } }, side: THREE.DoubleSide })
   const source = boxy()
   const geometry = new THREE.InstancedBufferGeometry()
   geometry.index = source.index
@@ -209,22 +214,16 @@ export const createRig = (air: Air, tilt: { sin: number; cos: number }, px: numb
   const goods: Record<Resource, Stand[]> = { grain: [], wool: [], lumber: [], brick: [], ore: [] }
   let floor = 0
   let ledge = 0
+  let guest: Guest | undefined
 
   const put = (piece: Piece) => {
     if (count >= capacity) return
-    pos.setXYZW(count, piece.x, piece.y, piece.z, piece.angle)
-    size.setXYZW(count, piece.w, piece.h, piece.thick, Math.min(piece.round, piece.w / 2, piece.h / 2))
+    const near = piece.flat ? 1 : lens(piece.z)
+    pos.setXYZW(count, piece.x * near, piece.y * near, piece.z, piece.angle)
+    size.setXYZW(count, piece.w * near, piece.h * near, piece.thick, Math.min(piece.round, piece.w / 2, piece.h / 2))
     looks.setXYZW(count, KINDS.indexOf(piece.kind), piece.press, piece.seed, piece.flat ? 1 : piece.mute ? -1 : 0)
     tint.setXYZ(count, ...piece.tint)
     count += 1
-  }
-
-  const frame = ({ width, lip, floor: high, phone }: { width: number; lip: number; floor: number; phone: boolean }) => {
-    if (high < 4) return
-    const w = phone ? 0.5 : 1.7
-    const top = (Math.min(lip, high) + (phone ? 8 : 26)) / px
-    for (const side of [-1, 1]) put({ kind: 'panel', x: side * (width / 2 / px - w / 2 + 0.2), y: top / 2 - lip / px, z: DEEP.panel, angle: 0, w, h: top + 0.4, thick: THICK.panel, round: ROUND.panel, press: 0, seed: 0.3, flat: false, tint: TINT.plain })
-    flush()
   }
 
   const flush = () => {
@@ -233,11 +232,12 @@ export const createRig = (air: Air, tilt: { sin: number; cos: number }, px: numb
     pos.needsUpdate = size.needsUpdate = looks.needsUpdate = tint.needsUpdate = true
   }
 
-  const read = (root: Element | null, frame: { width: number; height: number; lip: number; travel: number }, dt: number, reduced: boolean) => {
+  const read = (root: Element | null, frame: { width: number; height: number; lip: number; travel: number; back: number }, dt: number, reduced: boolean) => {
     clock += dt
     count = 0
     floor = 0
     ledge = 0
+    guest = undefined
     const under = root?.querySelector('.hud[inert]')
     for (const resource of RESOURCES) goods[resource] = []
     found ??= root?.getElementsByClassName('prop')
@@ -245,6 +245,14 @@ export const createRig = (air: Air, tilt: { sin: number; cos: number }, px: numb
     const up = (y: number) => (frame.height - y - frame.lip) / px + frame.travel
     const across = (x: number) => (x - frame.width / 2) / px
     const writes: Array<() => void> = []
+    const onPlank = (high: number) => Math.max(-1.2, ((high + PLANK * SIN) / COS) * SIN + PLANK * COS)
+    const rests = (bottom: number, top: number, behind: boolean) => {
+      const low = up(bottom)
+      if (top > frame.height * 0.62 && low > 4) return 0
+      if (behind) return frame.back * COS - 0.9
+      if (low > -0.6) return Math.max(frame.back, onDeck(Math.max(0, low))) * COS
+      return onPlank((low + up(top)) / 2)
+    }
     for (let index = 0; index < found.length; index += 1) {
       const el = found[index] as HTMLElement
       const name = el.dataset.prop ?? 'tag'
@@ -255,6 +263,7 @@ export const createRig = (air: Air, tilt: { sin: number; cos: number }, px: numb
       if (pane && box.height < 6) continue
       if (box.width < 4 || el.dataset.target && !el.matches(':focus-visible') || box.right < -200 || box.left > frame.width + 200 || box.top > frame.height + 200 || box.bottom < -300) continue
       if (under?.contains(el)) continue
+      if (name === 'neighbour') { guest = { seat: el.dataset.seat as PlayerColor, x: across(box.left + box.width / 2), y: up(box.bottom), w: box.width / px, h: box.height / px }; continue }
       if (name === 'ledge') { ledge = frame.height - box.top; continue }
       if (name === 'deck') { floor = Math.max(floor, frame.height - box.top); continue }
       const cx = box.left + box.width / 2
@@ -270,16 +279,17 @@ export const createRig = (air: Air, tilt: { sin: number; cos: number }, px: numb
         const resource = el.dataset.good as Resource
         const amount = Number(el.dataset.count ?? 1)
         const base = up(box.bottom - (resource === 'lumber' ? 15 : 6) - (amount ? 9 : 4))
+        const deck = onDeck(Math.max(0, base))
         const unit = Math.min(box.width / 2.1, box.height / 1.75) / px
-        const wish = amount ? 1 : 0.70
-        state.lift += (wish + (hot ? 0.10 : 0) - (down ? 0.12 : 0) - state.lift) * (1 - Math.exp(-dt * 16))
+        const wish = amount ? 1.35 : 0.72
+        state.lift += (wish + (hot ? 0.14 : 0) - (down ? 0.12 : 0) - state.lift) * (1 - Math.exp(-dt * 16))
         const shown = Math.max(1, Math.min(6, amount))
-        const spread = shown > 1 ? 0.62 : 1
+        const spread = shown > 2 ? 0.66 : shown > 1 ? 0.80 : 1
         const SPOTS: Array<[number, number, number]> = [[-0.7, 0, 0.3], [0.7, 0, 0.3], [0, 0, 1.3], [0, resource === 'grain' ? 0 : 0.8, -0.6], [-1.25, 0, -0.9], [1.25, 0, -0.9]]
         for (let one = 0; one < shown; one += 1) {
           const [sx, sy, sz] = shown > 1 ? SPOTS[one] : [0, 0, 0.2]
           const s = unit * state.lift * spread
-          goods[resource].push({ x: across(cx) + sx * s * 1.1, y: 0.1 + sy * s, z: -base / tilt.sin + sz * s, yaw: one * 1.9 + state.seed, size: s * (resource === 'lumber' ? 0.86 : 1), seed: 0.5, tint: off ? [0.5, 0.5, 0.5] : undefined })
+          goods[resource].push({ x: across(cx) * lens(deck * COS) + sx * s * 1.1, y: 0.1 + sy * s, z: deck + sz * s, yaw: resource === 'lumber' ? 1.1 + one * 0.1 : resource === 'brick' ? 0.12 - one * 0.2 : one * 1.9 + state.seed, size: s * (resource === 'lumber' ? 0.86 : 1), seed: 0.5, tint: off ? [0.5, 0.5, 0.5] : undefined })
         }
         continue
       }
@@ -303,13 +313,22 @@ export const createRig = (air: Air, tilt: { sin: number; cos: number }, px: numb
       const h = (pane ? box.height : el.offsetHeight) / px
       const x = across(cx)
       const y = up(cy)
-      const z = DEEP[kind] + (el.dataset.lift ? Number(el.dataset.lift) : 0)
-      put({ kind, x, y, z: flat ? 0.14 : z + state.lift, angle: -angle, w, h, thick: THICK[kind], round: ROUND[kind], press: off ? -1.6 : state.press, seed: state.seed, flat, mute: el.dataset.shade === 'none', tint: off ? asleep(el.dataset.tint ?? 'dim') : TINT[el.dataset.tint ?? 'plain'] })
+      if (flat) {
+        const near = onDeck(Math.max(0.1, y - h / 2))
+        const far = onDeck(Math.max(0.2, y + h / 2))
+        put({ kind, x: x * lens(near * COS), y: -(near + far) / 2, z: 0.12, angle: 0, w: w * lens(near * COS) * 1.07, h: near - far, thick: THICK[kind], round: ROUND[kind], press: 0, seed: state.seed, flat, tint: TINT[el.dataset.tint ?? 'plain'] })
+        continue
+      }
+      const z = rests(box.bottom, box.top, Boolean(el.dataset.behind)) + OFF[kind] + (el.dataset.lift ? Number(el.dataset.lift) : 0)
+      put({ kind, x, y, z: z + state.lift, angle: -angle, w, h, thick: THICK[kind], round: ROUND[kind], press: off ? -1.6 : state.press, seed: state.seed, flat, mute: el.dataset.shade === 'none', tint: off ? asleep(el.dataset.tint ?? 'dim') : TINT[el.dataset.tint ?? 'plain'] })
       const cords = Number(el.dataset.cords ?? (kind === 'tag' ? 1 : 0))
       const reach = Number(el.dataset.cord ?? 16) / px
+      const hung = kind === 'tag' && box.top > frame.height * 0.5
       for (let cord = 0; cord < cords; cord += 1) {
         const side = cords === 1 ? 0 : cord ? w * 0.5 - 0.7 : 0.7 - w * 0.5
-        put({ kind: 'cord', x: x + side, y: y + h / 2 + reach / 2 - 0.28, z: z - 0.05, angle: 0, w: 0.11, h: reach + 0.1, thick: THICK.cord, round: 0.05, press: 0, seed: 0, flat: false, tint: TINT.plain })
+        const wide = kind === 'tag' ? 0.2 : 0.14
+        put({ kind: 'cord', x: x + side, y: y + h / 2 + reach / 2 - 0.3, z: hung ? onPlank(y + h / 2 + reach / 2) + 0.45 : z + 0.12, angle: 0, w: wide, h: reach + 0.3, thick: wide, round: wide / 2, press: 0, seed: 0, flat: false, tint: TINT.plain })
+        if (kind === 'tag') for (const [knot, turn] of [[-0.02, 0.5], [reach + 0.1, 0]]) put({ kind: 'cord', x: x + side, y: y + h / 2 + knot, z: hung ? onPlank(y + h / 2 + knot) + 0.6 : z + 0.2, angle: turn, w: 0.46, h: 0.36, thick: 0.38, round: 0.18, press: 0, seed: 0, flat: false, tint: TINT.plain })
       }
       if (el.dataset.peg) for (const side of [-0.32, 0.32]) put({ kind: 'peg', x: x + w * side, y: y + h / 2 + 0.1, z: z + 0.15, angle: 0, w: 0.32, h: 1.25, thick: THICK.peg, round: ROUND.peg, press: 0, seed: side, flat: false, tint: TINT.plain })
       if (swings) writes.push(() => { el.style.setProperty('rotate', `${angle.toFixed(4)}rad`) })
@@ -318,5 +337,5 @@ export const createRig = (air: Air, tilt: { sin: number; cos: number }, px: numb
     flush()
   }
 
-  return { mesh, read, frame, goods: () => goods, floor: () => floor, ledge: () => ledge, dispose: () => { source.dispose(); geometry.dispose(); look.surface.dispose(); look.depth.dispose() } }
+  return { mesh, read, goods: () => goods, guest: () => guest, floor: () => floor, ledge: () => ledge, dispose: () => { source.dispose(); geometry.dispose(); look.surface.dispose(); look.depth.dispose() } }
 }

@@ -16,14 +16,14 @@ export type Soul = { x: number; y: number; z: number; yaw: number; size: number;
 export type Beast = { kind: 'dog' | 'cat'; x: number; y: number; z: number; yaw: number; size: number; pose: number; seed: number; tint: Rgb }
 export type Line = { x: number; y: number; z: number; yaw: number; seed: number; tint: Rgb; cloth: Rgb }
 export type MoverKind = 'walk' | 'dog' | 'child' | 'cycle' | 'pram' | 'barrow' | 'wheel'
-export type Mover = { kind: MoverKind; route: string[]; start: number; pace: number; off: number; size: number; wear: number; top: Rgb; bottom: Rgb; paint: Rgb; seed: number }
+export type Mover = { kind: MoverKind; route: string[]; start: number; pace: number; off: number; size: number; wear: number; top: Rgb; bottom: Rgb; paint: Rgb; seed: number; span?: [number, number] }
 export type Wire = [number, number, number, number, number, number]
 export type Street = { stills: Still[]; souls: Soul[]; beasts: Beast[]; lines: Line[]; movers: Mover[]; wires: Wire[]; vans: Array<{ route: string[]; start: number; pace: number }> }
 export type Size = 'hamlet' | 'street' | 'town'
 
-const TOPS: Rgb[] = [[0.62, 0.57, 0.46], [0.045, 0.075, 0.17], [0.17, 0.24, 0.15], [0.38, 0.12, 0.06], [0.07, 0.075, 0.085], [0.14, 0.24, 0.38], [0.76, 0.75, 0.70], [0.14, 0.15, 0.06], [0.22, 0.05, 0.08], [0.33, 0.34, 0.34]]
+const TOPS: Rgb[] = [[0.80, 0.76, 0.66], [0.060, 0.115, 0.26], [0.27, 0.36, 0.22], [0.56, 0.20, 0.10], [0.82, 0.81, 0.77], [0.20, 0.36, 0.56], [0.84, 0.83, 0.79], [0.70, 0.47, 0.13], [0.62, 0.30, 0.24], [0.50, 0.58, 0.60]]
 const BRIGHT: Rgb[] = [[0.72, 0.42, 0.02], [0.62, 0.06, 0.04], [0.04, 0.17, 0.55], [0.72, 0.28, 0.34]]
-const LEGS: Rgb[] = [[0.045, 0.085, 0.20], [0.12, 0.21, 0.36], [0.45, 0.37, 0.23], [0.20, 0.18, 0.09], [0.030, 0.032, 0.040], [0.16, 0.16, 0.16]]
+const LEGS: Rgb[] = [[0.070, 0.140, 0.31], [0.15, 0.27, 0.45], [0.54, 0.44, 0.28], [0.30, 0.27, 0.15], [0.10, 0.18, 0.34], [0.60, 0.55, 0.44]]
 const PAINT: Rgb[] = [[0.03, 0.20, 0.16], [0.46, 0.05, 0.035], [0.05, 0.14, 0.36], [0.60, 0.62, 0.64]]
 const CARS: Rgb[] = [[0.42, 0.44, 0.46], [0.74, 0.75, 0.74], [0.020, 0.085, 0.055], [0.085, 0.14, 0.21], [0.22, 0.018, 0.022], [0.055, 0.060, 0.068]]
 const WHEELIES: Rgb[] = [[0.035, 0.13, 0.06], [0.04, 0.09, 0.30], [0.14, 0.075, 0.035], [0.10, 0.04, 0.16], [0.20, 0.22, 0.23]]
@@ -150,11 +150,11 @@ export const layStreet = (land: Land, heightAt: HeightAt, game: Pick<GameDisplay
     const child = (extra & WEAR.child) !== 0
     let wear = WEAR.folk | extra
     if (!(extra & (WEAR.work | WEAR.apron))) {
-      if (style < 0.36) wear |= WEAR.jacket
+      if (style < 0.22) wear |= WEAR.jacket
       else if (style < 0.50 && !child) wear |= WEAR.dress
     }
     if (roll() < 0.46) wear |= WEAR.hair
-    else if (!(wear & WEAR.work) && roll() < 0.3) wear |= WEAR.cap
+    else if (!(wear & WEAR.work) && roll() < 0.12) wear |= WEAR.cap
     street.souls.push({ x, y: ground(x, z) + lift, z, yaw, size: child ? 0.64 + roll() * 0.08 : size, pose, wear, top: shirt, bottom: pick(roll, LEGS), seed: roll() })
   }
   const beast = (roll: Roll, kind: Beast['kind'], x: number, z: number, yaw: number, pose = 0, lift = 0) =>
@@ -214,7 +214,7 @@ export const layStreet = (land: Land, heightAt: HeightAt, game: Pick<GameDisplay
       beast(roll, 'dog', d.x, d.z, d.camera + side * 0.3, roll() < 0.6 ? POSE.sit : POSE.stand)
     } else if (scene === 'gardener') {
       const a = frame(0, 0.35)
-      soul(roll, a.x, a.z, a.outward, hedged(lane, along) ? POSE.work : POSE.stand, roll() < 0.5 ? WEAR.cap : 0)
+      soul(roll, a.x, a.z, a.outward, hedged(lane, along) ? POSE.work : POSE.stand)
     } else if (scene === 'biker') {
       put('bike', 0.2, 0.5, 'along', pick(roll, PAINT), 0.06)
       const a = frame(-0.9, 0.2)
@@ -477,7 +477,7 @@ export const layStreet = (land: Land, heightAt: HeightAt, game: Pick<GameDisplay
     const x = home.x + lz * Math.sin(home.yaw)
     const z = home.z + lz * Math.cos(home.yaw)
     if (!sound(x, z, 0.2) || clear(x, z) < TRACK + 0.5 || !room(x, z, 0.8)) continue
-    if (!keep(() => soul(roll, x, z, home.yaw + 0.3, POSE.chat))) continue
+    if (!keep(() => soul(roll, x, z, home.yaw + (roll() < 0.6 ? Math.PI * 0.7 : 0.3), roll() < 0.6 ? POSE.work : POSE.chat))) continue
     taken.push({ x, z, r: 0.9 })
     if (roll() < 0.7) {
       const bx = x + Math.cos(home.yaw) * 0.8 + Math.sin(home.yaw) * 0.5
@@ -570,6 +570,20 @@ export const layStreet = (land: Land, heightAt: HeightAt, game: Pick<GameDisplay
       top: top(own), bottom: pick(own, LEGS), paint: pick(own, PAINT), seed: own(),
     })
   })
+  const chance = (own: Roll) => own() < 0.6 ? WEAR.folk | WEAR.hair : WEAR.folk
+  for (const vertexId of Object.keys(game.buildings)) {
+    const own = seeded(`${land.seed}/street/hero/${vertexId}`)
+    const door = doorLane(land, heightAt, game, vertexId)
+    const beyond = board.vertices[vertexId].edges.filter((id) => id !== door.edgeId).sort((left, right) => Number(Boolean(game.roadOwners[right])) - Number(Boolean(game.roadOwners[left])))[0]
+    if (beyond) street.movers.push({
+      kind: 'wheel', route: [beyond, door.edgeId], span: [44, 86], start: 24 + own() * 12, pace: 0.95, off: -0.85, size: 0.98, wear: chance(own),
+      top: own() < 0.5 ? TOPS[4] : top(own), bottom: LEGS[own() < 0.5 ? 0 : 1], paint: pick(own, PAINT), seed: own(),
+    })
+    street.movers.push({
+      kind: 'child', route: [door.edgeId], span: door.forward ? [2, 14] : [58, 70], start: own() * 20, pace: 2.1, off: -0.45, size: 0.66, wear: WEAR.folk | WEAR.child,
+      top: LEGS[0], bottom: LEGS[2], paint: PLAIN, seed: own(),
+    })
+  }
   const paths = Object.keys(board.edges).filter((id) => !game.roadOwners[id] && board.edges[id].vertices.some((vertex) => game.buildings[vertex]))
   for (const edgeId of shuffled(roll, paths).slice(0, 4)) {
     const own = seeded(`${land.seed}/street/path/${edgeId}`)

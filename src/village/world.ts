@@ -167,8 +167,9 @@ export const createWorld = (host: HTMLElement) => {
     const stock = plantOut(terrain.land, terrain.heightAt, ink, game, village)
     const eyes = told?.word ? [] : Object.keys(game.buildings).map((vertexId) => {
       const door = doorLane(terrain!.land, terrain!.heightAt, game, vertexId)
-      return { x: door.near.x + Math.sin(door.yaw) * 14, z: door.near.z + Math.cos(door.yaw) * 14 }
+      return { x: door.near.x + Math.sin(door.yaw) * 14, z: door.near.z + Math.cos(door.yaw) * 14, yaw: door.yaw }
     })
+    const clear = (item: { x: number; z: number }) => eyes.every((eye) => { const x = item.x - eye.x, z = item.z - eye.z, ahead = -x * Math.sin(eye.yaw) - z * Math.cos(eye.yaw); return ahead < 0 || ahead > 80 || Math.abs(x * Math.cos(eye.yaw) - z * Math.sin(eye.yaw)) > 3 + ahead * 0.14 })
     const apart = (reach: number) => (item: { x: number; z: number }) => eyes.every((eye) => Math.hypot(eye.x - item.x, eye.z - item.z) > reach)
     const inView = (tall: number) => (plant: Plant) => {
       let room = 1e9
@@ -180,8 +181,8 @@ export const createWorld = (host: HTMLElement) => {
       const size = Math.min(plant.size, room / tall)
       return size === plant.size ? plant : size < 0.3 ? [] : { ...plant, size }
     }
-    stock.trees = stock.trees.filter(apart(7)).flatMap(inView(8.5))
-    stock.pines = stock.pines.filter(apart(6)).flatMap(inView(14))
+    stock.trees = stock.trees.filter(apart(7)).filter(clear).flatMap(inView(8.5))
+    stock.pines = stock.pines.filter(apart(6)).filter(clear).flatMap(inView(14))
     stock.shrubs = stock.shrubs.filter(apart(3))
     plants.sync(stock)
     for (const kind of Object.keys(props) as Prop[]) props[kind].fill((stock.props.get(kind) ?? []).filter(apart(kind === 'terrace' || kind === 'bus' ? 6.5 : 3.2)))
@@ -254,7 +255,7 @@ export const createWorld = (host: HTMLElement) => {
 
   let standing = 0
   const frameUp = () => {
-    if (!told?.cinematic) return view.fit(width, height, bedLayout(width, height).height)
+    if (!told?.cinematic) return view.fit(width, height, bedLayout(width, height).high)
     view.fit(width, height, Math.max(214, standing), width < height ? 60 : standing > 230 ? 120 : 0)
   }
   const measure = () => {
@@ -327,7 +328,7 @@ export const createWorld = (host: HTMLElement) => {
       air.uShadowMap.value = sun.shadow.map.texture
       air.uShadowMatrix.value.copy(sun.shadow.matrix)
     }
-    picture.develop(view.camera, { inverse: bed.camera.projectionMatrixInverse, reach: 1.4 })
+    picture.develop(view.camera, { inverse: bed.camera.projectionMatrixInverse, reach: 1.5, side: bed.camera.projectionMatrix.elements[5] * 0.5 })
   }
 
   const step = (dt: number) => {
@@ -425,7 +426,7 @@ export const createWorld = (host: HTMLElement) => {
     settled = low
     const asked = mine && told.game.phase !== 'action'
     const leaving = low && !asked && !table.open && !told.pendingAction && bed.clear() < 0.05 && !resting && air.uTime.value - stirred > 5 && !document.activeElement?.matches('.hud button:focus-visible')
-    bed.sink(table.open || (!low && mine) || Boolean(told.pendingAction) || bed.clear() > 0.05 ? 0 : low ? (mine && !leaving ? 0 : leaving ? 1.9 : 1) : 0.45)
+    bed.sink(leaving ? 1.9 : 0)
     if (air.uTime.value >= holdUntil) lay()
     bed.step(dt)
     folded += ((leaving ? 1 : 0) - folded) * (1 - Math.exp(-dt * (leaving ? 2.4 : 7)))
@@ -433,15 +434,16 @@ export const createWorld = (host: HTMLElement) => {
     bed.fold(folded)
     signs.between(2 * (bed.depth() + 58) * shown / height - 1, 1 - 2 * (mine ? 162 - folded * 92 : 162 * (1 - folded)) * shown / height)
     bed.follow(dt, shown, reducing.matches)
+    if (shell && shell.dataset.low !== String(low)) shell.dataset.low = String(low)
     say('--fold', `${(folded * -170).toFixed(1)}px`)
     say('--clear', (1 - bed.clear()).toFixed(2))
-    say('--bed', `${(bed.depth() + (1 - shown) * 260).toFixed(1)}px`)
+    say('--bed', `${(bed.depth() + (1 - shown) * 340).toFixed(1)}px`)
     say('--lane', (1 - smooth(18, 70, view.now.d)).toFixed(3))
   }
 
   const lay = () => {
     if (!told) return
-    const { game, viewerPlayerId, placementMode, interactive } = told
+    const { game, viewerPlayerId, interactive } = told
     const viewer = game.players.find((player) => player.id === viewerPlayerId) ?? game.players[0]
     const actor = currentActorId(game)
     const held = viewer.resources
@@ -454,11 +456,6 @@ export const createWorld = (host: HTMLElement) => {
         note: [game.longestRoad?.playerId === player.id ? 'longest road' : '', game.largestArmy?.playerId === player.id ? 'largest army' : ''].filter(Boolean).join(', ') || undefined,
         active: player.id === actor,
       })),
-      tools: [
-        interactive && game.legalActions.some((action) => action.type === 'build-road'), interactive && game.legalActions.some((action) => action.type === 'build-settlement'),
-        interactive && game.legalActions.some((action) => action.type === 'build-city'), interactive && game.legalActions.some((action) => action.type === 'buy-development'), interactive && game.phase === 'action' && actor === viewerPlayerId,
-      ],
-      chosen: placementMode === 'road' ? 0 : placementMode === 'settlement' ? 1 : placementMode === 'city' ? 2 : undefined,
       ring: interactive && game.legalActions.some((action) => action.type === 'end-turn' || action.type === 'finish-road-building'),
       roll: interactive && game.legalActions.some((action) => action.type === 'roll-dice'),
       faces: game.lastRoll,
@@ -586,13 +583,13 @@ export const createWorld = (host: HTMLElement) => {
         picture, doorstep, air, view, play, bed, table, props: () => told, renderer, scene, tier, homes: () => village, ground: (x: number, z: number) => ground(x, z), land: () => terrain?.land,
         look: (pose: Parameters<typeof view.fly>[0]) => { view.fly(pose); view.settle() },
         shoot: (seconds = 0) => { for (let index = 0; index < seconds * 30; index += 1) step(1 / 30); shadowFit.x = 1e9; paint(); paint(); return canvas.toDataURL('image/jpeg', 0.9) },
-        size: (w: number, h: number, dpr = 1) => { renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); picture.fit(w * dpr, h * dpr); view.fit(w, h, bedLayout(w, h).height); view.settle() },
+        size: (w: number, h: number, dpr = 1) => { renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); picture.fit(w * dpr, h * dpr); view.fit(w, h, bedLayout(w, h).high); view.settle() },
         snap: async (name: string, pose: Parameters<typeof view.fly>[0], clay = 0, w = 1440, h = 900, seconds = 0.5) => {
           air.uClay.value = clay
           renderer.setPixelRatio(1)
           renderer.setSize(w, h, false)
           picture.fit(w, h)
-          view.fit(w, h, bedLayout(w, h).height)
+          view.fit(w, h, bedLayout(w, h).high)
           clouds.bake(99)
           sky.cloudy.value = 1
           view.fly(pose)

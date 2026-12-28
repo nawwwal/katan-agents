@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { noise2, smooth } from './land'
 
-export const PART = { wall: 0, thatch: 1, timber: 2, glass: 3, brick: 4, painted: 5, flint: 6, iron: 7, cloth: 8, tile: 9, plain: 10, solar: 11, sedge: 12, plate: 13, lamp: 14, leaf: 15, bloom: 16, grain: 17, stack: 18, lean: 19, zinc: 20 } as const
+export const PART = { wall: 0, thatch: 1, timber: 2, glass: 3, brick: 4, painted: 5, flint: 6, iron: 7, cloth: 8, tile: 9, plain: 10, solar: 11, sedge: 12, plate: 13, lamp: 14, leaf: 15, bloom: 16, grain: 17, stack: 18, lean: 19, zinc: 20, olive: 23 } as const
 export type Part = keyof typeof PART
 
 export const VARIANTS = { long: 3, small: 3, barn: 2, hall: 2, church: 1 } as const
@@ -184,6 +184,7 @@ type Block = Roofed & {
   body?: Part
   hood?: number
   ends?: End[]
+  roses?: Array<[number, number, number]>
   outshot?: Outshot
 }
 
@@ -386,6 +387,12 @@ const sill = (b: Builder, l: number, r: number, y: number) => {
   }
 }
 
+const architrave = (b: Builder, hole: Opening, wide: number, open: boolean) => {
+  const foot = open ? hole.base : hole.base - 0.06
+  for (const side of [-1, 1]) b.box(hole.at + side * (hole.width / 2 + wide / 2 - 0.005), (foot + hole.top) / 2, 0.012, wide, hole.top - foot, 0.076, 'painted', 0, true)
+  b.box(hole.at, hole.top + wide * 0.55, 0.018, hole.width + wide * 2 + 0.06, wide * 1.1, 0.095, 'painted', 0, true)
+}
+
 const joinery = (b: Builder, hole: Opening, seed: number) => {
   const l = hole.at - hole.width / 2
   const r = hole.at + hole.width / 2
@@ -397,7 +404,7 @@ const joinery = (b: Builder, hole: Opening, seed: number) => {
     for (const [y0, y1] of [[0.28, 0.82], [0.96, 1.28]]) surround(b, l + 0.17, r - 0.17, y0, y1, 0.045, DEEP + 0.045, DEEP + 0.025, 'cloth')
     b.box(r - 0.19, 1.05, DEEP + 0.07, 0.05, 0.16, 0.06, 'iron')
     b.box(hole.at, (FOOT + 0.09) / 2, 0.21, hole.width + 0.34, 0.09 - FOOT, 0.7, 'flint')
-    b.box(hole.at, hole.top + 0.1, 0.012, hole.width + 0.3, 0.17, 0.06, 'plain', 0, true)
+    architrave(b, hole, 0.19, true)
     return
   }
   const gable = hole.kind === 'gable'
@@ -430,34 +437,14 @@ const joinery = (b: Builder, hole: Opening, seed: number) => {
   if (hole.top - hole.base > 0.7) bar(b, l + wide, r - wide, transom - 0.025, transom + 0.025, zf - 0.016)
   if (french) b.box(hole.at, hole.base - 0.03, 0.02, hole.width + 0.12, 0.085, 0.3, 'plain')
   else sill(b, l, r, hole.base)
-  if (!gable) b.box(hole.at, hole.top + 0.095, 0.004, hole.width + 0.2, 0.16, 0.052, 'plain', 0, true)
-}
-
-const shutters = (b: Builder, hole: Opening, holes: Opening[], width: number, hood: number | undefined, far: boolean) => {
-  if (hole.kind !== 'window' || hole.width > 2) return
-  const wide = Math.min(0.42, hole.width * 0.45)
-  for (const side of [-1, 1]) {
-    const inner = hole.at + side * (hole.width / 2 + 0.09)
-    const outer = inner + side * wide
-    const l = Math.min(inner, outer)
-    const r = Math.max(inner, outer)
-    if (l < 0.12 || r > width - 0.12) continue
-    if (hood !== undefined && r > hood - 1.05 && l < hood + 1.05 && hole.base < 2.6) continue
-    if (holes.some((other) => other !== hole && r > other.at - other.width / 2 - 0.06 && l < other.at + other.width / 2 + 0.06 && hole.top > other.base && hole.base < other.top)) continue
-    if (far) {
-      slab(b, l, r, hole.base, hole.top, 0.1, 'cloth')
-      continue
-    }
-    b.box((l + r) / 2, (hole.base + hole.top) / 2, 0.045, r - l, hole.top - hole.base, 0.045, 'cloth', 0, true)
-    for (const y of [hole.base + 0.16, hole.top - 0.16]) slab(b, l + 0.02, r - 0.02, y - 0.035, y + 0.035, 0.074, 'cloth', 0.75)
-  }
+  if (!gable) architrave(b, hole, french ? 0.15 : 0.13, french)
 }
 
 const windowBox = (b: Builder, hole: Opening, hood: number | undefined) => {
   if (hole.kind !== 'window' || hole.width > 2.4 || hole.base > 1.4) return
   if (hood !== undefined && Math.abs(hole.at - hood) < 1.05 + hole.width / 2) return
   const y = hole.base - 0.17
-  b.box(hole.at, y, 0.12, hole.width + 0.04, 0.17, 0.17, 'cloth', 0, true)
+  b.box(hole.at, y, 0.13, hole.width + 0.1, 0.18, 0.2, 'timber', 0, true)
   const count = Math.max(3, Math.round(hole.width / 0.16))
   const top = y + 0.08
   const any = (seed: number) => noise2(seed * 7.13 + hole.at * 3.7, seed * 3.31 + hole.base * 5.9)
@@ -476,7 +463,7 @@ const windowBox = (b: Builder, hole: Opening, hood: number | undefined) => {
     }
     for (let bloom = 0; bloom < 2; bloom += 1) {
       const seed = index * 5.3 + bloom * 2.9 + 200
-      const size = 0.026 + any(seed) * 0.022
+      const size = 0.040 + any(seed) * 0.030
       const fx = x + (any(seed + 20) - 0.5) * 0.16
       const fy = top + 0.03 + any(seed + 60) * 0.13
       const fz = 0.21 + any(seed + 90) * 0.03
@@ -495,7 +482,7 @@ const stub = (b: Builder, hole: Opening, z: number) => {
     pts.push([l - grow, hole.top + grow, depth])
     return pts
   }
-  const frame = points(0.08, z)
+  const frame = points(0.15, z)
   b.face(frame, 'painted', frame.map((p): Pair => [p[0], p[1]]))
   const inner = points(-0.04, z + 0.03)
   if (hole.kind === 'door') return b.face(inner, 'cloth', inner.map((p): Pair => [p[0], p[1]]))
@@ -629,25 +616,18 @@ const seam = (b: Builder, spec: Block, far: boolean) => {
       if (end > 0) points.reverse()
       const out = Math.sign(end) * 0.035
       const moved = points.map((p): Vec => [p[0] + out, p[1], p[2]])
-      b.face(moved, 'cloth', moved.map((p): Pair => [p[2], p[1]]))
+      b.face(moved, 'timber', moved.map((p): Pair => [p[2], p[1]]))
       if (far) continue
       const inner = points.map((p): Vec => [p[0] - out, p[1], p[2]]).reverse()
-      b.face(inner, 'cloth', inner.map((p): Pair => [p[2], p[1]]), [0.6, 0.6, 0.6, 0.6])
+      b.face(inner, 'timber', inner.map((p): Pair => [p[2], p[1]]), [0.6, 0.6, 0.6, 0.6])
       const foot: Vec[] = [[end - Math.abs(out), low - thick - 0.05, halfW], [end - Math.abs(out), ridge - thick - 0.05, 0], [end + Math.abs(out), ridge - thick - 0.05, 0], [end + Math.abs(out), low - thick - 0.05, halfW]]
-      b.face(foot, 'cloth', foot.map((p): Pair => [p[0], p[2]]), [0.6, 0.6, 0.6, 0.6])
+      b.face(foot, 'timber', foot.map((p): Pair => [p[0], p[2]]), [0.6, 0.6, 0.6, 0.6])
       const cap: Vec[] = [[end - Math.abs(out), low - thick - 0.05, halfW], [end + Math.abs(out), low - thick - 0.05, halfW], [end + Math.abs(out), low + 0.03, halfW], [end - Math.abs(out), low + 0.03, halfW]]
-      b.face(cap, 'cloth', cap.map((p): Pair => [p[0], p[1]]))
+      b.face(cap, 'timber', cap.map((p): Pair => [p[0], p[1]]))
       const top: Vec[] = [[end - Math.abs(out), low + 0.03, halfW], [end + Math.abs(out), low + 0.03, halfW], [end + Math.abs(out), ridge + 0.03, 0], [end - Math.abs(out), ridge + 0.03, 0]]
       b.face(top, 'tile', top.map((p): Pair => [p[0], p[2]]))
     }
     if (!far) {
-      const count = Math.max(2, Math.round((halfL * 2) / 0.5))
-      for (let index = 1; index < count; index += 1) {
-        const x = -halfL + (index / count) * halfL * 2
-        b.quad([x - 0.028, low + 0.002, halfW], [x, low + 0.05, halfW], [x, ridge + 0.05, 0], [x - 0.028, ridge + 0.002, 0], 'tile', [x, 0, x + 0.03, slant])
-        b.quad([x, low + 0.05, halfW], [x + 0.028, low + 0.002, halfW], [x + 0.028, ridge + 0.002, 0], [x, ridge + 0.05, 0], 'tile', [x, 0, x + 0.03, slant])
-        b.face([[x - 0.028, low + 0.002, halfW], [x + 0.028, low + 0.002, halfW], [x, low + 0.05, halfW]], 'tile', [[0, 0], [0.05, 0], [0.02, 0.05]])
-      }
       const drop = (ridge - low) / halfW
       b.quad([-halfL - 0.04, ridge + 0.072 - 0.17 * drop, 0.17], [halfL + 0.04, ridge + 0.072 - 0.17 * drop, 0.17], [halfL + 0.04, ridge + 0.085, 0], [-halfL - 0.04, ridge + 0.085, 0], 'iron', [-halfL, 0, halfL, 0.18])
     }
@@ -670,8 +650,8 @@ const chimney = (b: Builder, x: number, base: number, top: number, heavy: number
   const d = 0.66 * heavy
   b.box(x, (base + top) / 2, 0.02, w, top - base, d, 'stack')
   if (far) return b.box(x, top + 0.2, 0.02, w * 0.5, 0.4, d * 0.4, 'brick')
-  b.box(x, top - 0.26, 0.02, w + 0.07, 0.09, d + 0.07, 'brick', 0, true)
-  b.box(x, top + 0.06, 0.02, w + 0.14, 0.12, d + 0.14, 'brick', 0, true)
+  b.box(x, top - 0.26, 0.02, w + 0.07, 0.09, d + 0.07, 'plain', 0, true)
+  b.box(x, top + 0.06, 0.02, w + 0.14, 0.12, d + 0.14, 'plain', 0, true)
   b.box(x, top + 0.15, 0.02, w - 0.08, 0.07, d - 0.08, 'plain', 0.08)
   for (const side of heavy > 0.9 ? [-0.2, 0.2] : [0]) {
     b.tube(x + side, 0.02, top + 0.17, top + 0.55, 0.13, 0.1, 8, 'brick')
@@ -748,10 +728,6 @@ const rose = (b: Builder, [from, to, high]: [number, number, number], holes: Ope
   const half = (to - from) / 2
   let seq = Math.floor(seed * 977) + 11
   const roll = () => ((seq = (seq * 16807) % 2147483647) / 2147483647)
-  if (!far) {
-    for (let u = from + 0.12; u < to; u += 0.34) for (let y = 0.5; y < high - 0.45; y += 0.3) if (clear(u, y + 0.15, 0.08)) b.quad([u - 0.014, y, 0.075], [u + 0.014, y, 0.075], [u + 0.014, y + 0.3, 0.075], [u - 0.014, y + 0.3, 0.075], 'painted')
-    for (let y = 0.75; y < high - 0.3; y += 0.42) for (let u = from + 0.12; u < to - 0.2; u += 0.34) if (clear(u + 0.17, y, 0.08)) b.quad([u, y - 0.012, 0.082], [u + 0.34, y - 0.012, 0.082], [u + 0.34, y + 0.012, 0.082], [u, y + 0.012, 0.082], 'painted')
-  }
   const leaf = (u: number, y: number, z: number, size: number) => {
     const turn = roll() * Math.PI * 2
     const c = Math.cos(turn) * size
@@ -776,17 +752,17 @@ const rose = (b: Builder, [from, to, high]: [number, number, number], holes: Ope
       if (clear(u, y, 0.15)) leaf(u, y, 0.1, radius)
       continue
     }
-    for (let k = 0; k < 22; k += 1) {
+    for (let k = 0; k < 17; k += 1) {
       const x = u + (roll() - 0.5) * radius * 2.4
       const v = y + (roll() - 0.5) * radius * 2
-      if (x > from - 0.15 && x < to + 0.15 && clear(x, v, 0.06)) leaf(x, v, 0.09 + roll() * 0.11, 0.042 + roll() * 0.032)
+      if (x > from - 0.15 && x < to + 0.15 && clear(x, v, 0.06)) leaf(x, v, 0.09 + roll() * 0.11, 0.060 + roll() * 0.040)
     }
-    for (let k = 0; k < 2; k += 1) {
-      const x = u + (roll() - 0.5) * radius * 2
+    for (let k = 0; k < 3; k += 1) {
+      const x = u + (roll() - 0.5) * radius * 2.2
       const v = y + (roll() - 0.5) * radius * 1.7
       if (!clear(x, v, 0.08)) continue
-      const size = 0.045 + roll() * 0.025
-      const z = 0.19 + roll() * 0.04
+      const size = 0.070 + roll() * 0.035
+      const z = 0.20 + roll() * 0.04
       const turn = roll() * 6
       for (const [reach, count, lift, cup] of [[1, 5, 0, 0.42], [0.66, 5, 0.12, 0.55], [0.34, 3, 0.30, 0.5]]) for (let i = 0; i < count; i += 1) {
         const angle = turn + lift * 5 + (i / count) * Math.PI * 2
@@ -856,8 +832,6 @@ const outshot = (b: Builder, spec: Block, shot: Outshot, far: boolean) => {
   b.quad([r, lo - t, zo], [l, lo - t, zo], [l, lo, zo], [r, lo, zo], thatched ? 'thatch' : 'iron', [r, 0, l, t], [0.6, 0.6, 0.85, 0.85])
   b.face([[r, hi - t, zi], [r, lo - t, zo], [r, lo, zo], [r, hi, zi]], thatched ? 'thatch' : 'painted', [[0, 0], [slope, 0], [slope, t], [0, t]])
   b.face([[l, lo - t, zo], [l, hi - t, zi], [l, hi, zi], [l, lo, zo]], thatched ? 'thatch' : 'painted', [[0, 0], [slope, 0], [slope, t], [0, t]])
-  if (far || thatched) return
-  for (let rib = l + 0.45; rib < r - 0.2; rib += 0.5) b.quad([rib + 0.025, lo + 0.025, zo], [rib - 0.025, lo + 0.025, zo], [rib - 0.025, hi + 0.025, zi], [rib + 0.025, hi + 0.025, zi], 'tile', [rib, 0, rib, slope])
 }
 
 const endWall = (b: Builder, spec: Block, end: End, width: number, holes: Opening[], far: boolean) => {
@@ -902,7 +876,6 @@ const block = (b: Builder, spec: Block, far: boolean) => {
       }
       for (const hole of side.holes) {
         stub(b, hole, 0.09)
-        if (index === 0) shutters(b, hole, side.holes, side.width, spec.hood !== undefined ? spec.hood + halfL : undefined, true)
       }
     } else {
       const pipes = spec.ends?.filter((item) => item.side === (index === 2 ? 'right' : 'left') && index > 1 && item.pipe !== undefined).map((item) => item.pipe!)
@@ -911,11 +884,11 @@ const block = (b: Builder, spec: Block, far: boolean) => {
       for (const hole of side.holes) {
         joinery(b, hole, spec.seed)
         if (index !== 0) continue
-        shutters(b, hole, side.holes, side.width, hood, false)
         windowBox(b, hole, hood)
       }
     }
     const end = spec.ends?.find((item) => item.side === (index === 2 ? 'right' : 'left'))
+    if (index === 0) (spec.roses ?? []).forEach((spray, slot) => rose(b, spray, side.holes, far, spec.seed * 0.31 + slot * 0.27))
     if (index > 1 && end) endWall(b, spec, end, side.width, side.holes, far)
     b.pop()
   })
@@ -928,37 +901,6 @@ const block = (b: Builder, spec: Block, far: boolean) => {
   const ridge = surface(0, 0)
   for (const stack of spec.chimneys ?? []) chimney(b, stack.at, ridge - 1.5, ridge + stack.height, stack.heavy, far)
   if (spec.solar) solar(b, spec, spec.solar.at, spec.solar.panels, far)
-}
-
-const porch = (b: Builder, at: number, face: number, roof: Part, far: boolean) => {
-  const half = 0.98
-  const out = 1.15
-  const eave = 2.34
-  const ridge = 2.92
-  const t = roof === 'thatch' ? 0.2 : 0.07
-  b.push(at, 0, face)
-  for (const side of [-1, 1]) {
-    const inner: Vec = [0, ridge, out]
-    const top: Vec[] = side > 0
-      ? [[half, eave, out], [half, eave, -0.05], [0, ridge, -0.05], inner]
-      : [[-half, eave, -0.05], [-half, eave, out], inner, [0, ridge, -0.05]]
-    b.face(top, roof, top.map((p): Pair => [p[2], (half - Math.abs(p[0])) * 1.2]))
-    const bottom = top.map((p): Vec => [p[0], p[1] - t, p[2]]).reverse()
-    b.face(bottom, 'timber', bottom.map((p): Pair => [p[0], p[2]]), [0.5, 0.5, 0.5, 0.5])
-    const front: Vec[] = side > 0
-      ? [[0, ridge - t, out], [half, eave - t, out], [half, eave, out], [0, ridge, out]]
-      : [[-half, eave - t, out], [0, ridge - t, out], [0, ridge, out], [-half, eave, out]]
-    b.face(front, roof, front.map((p): Pair => [p[0], p[1]]), [0.75, 0.75, 0.9, 0.9])
-    const edge: Vec[] = [[side * half, eave - t, out], [side * half, eave - t, -0.05], [side * half, eave, -0.05], [side * half, eave, out]]
-    if (side < 0) edge.reverse()
-    b.face(edge, roof, edge.map((p): Pair => [p[2], p[1]]), [0.6, 0.6, 0.8, 0.8])
-    b.box(side * (half - 0.14), (eave - t + FOOT) / 2, out - 0.16, 0.11, eave - t - FOOT, 0.11, 'cloth')
-    if (!far) b.beam([side * (half - 0.14), 1.75, out - 0.16], [side * (half - 0.45), eave - t - 0.02, out - 0.16], 0.07, 0.07, 'cloth')
-  }
-  const tie = eave - t * 0.6
-  b.face([[-half + 0.14, tie, out - 0.16], [half - 0.14, tie, out - 0.16], [0, ridge - t, out - 0.16]], 'wall', [[0, tie], [1.7, tie], [0.85, ridge - t]])
-  if (!far) b.box(0, tie, out - 0.135, half * 2 - 0.2, 0.09, 0.07, 'cloth', 0, true)
-  b.pop()
 }
 
 const conservatory = (b: Builder, wall: number, zc: number, deep: number, wide: number, far: boolean) => {
@@ -1006,8 +948,8 @@ const deck = (b: Builder, at: number, face: number, length: number, depth: numbe
   b.box(at, (FOOT - 0.06) / 2, face + depth / 2, length - 0.25, -0.06 - FOOT, depth - 0.25, 'flint')
   if (far) return
   const posts = Math.max(2, Math.round(length / 1.6))
-  for (let index = 0; index <= posts; index += 1) b.box(at - length / 2 + 0.08 + (index / posts) * (length - 0.16), 0.3, face + depth - 0.08, 0.07, 0.55, 0.07, 'cloth')
-  b.box(at, 0.6, face + depth - 0.08, length, 0.08, 0.09, 'cloth', 0, true)
+  for (let index = 0; index <= posts; index += 1) b.box(at - length / 2 + 0.08 + (index / posts) * (length - 0.16), 0.3, face + depth - 0.08, 0.07, 0.55, 0.07, 'timber')
+  b.box(at, 0.6, face + depth - 0.08, length, 0.08, 0.09, 'timber', 0, true)
 }
 
 const fittings = (b: Builder, doorAt: number, doorWidth: number, face: number, right: number, number = true) => {
@@ -1030,8 +972,36 @@ const fittings = (b: Builder, doorAt: number, doorWidth: number, face: number, r
   b.pop()
 }
 
+const olive = (b: Builder, x: number, z: number, size: number, far: boolean, seed: number) => {
+  const r = 0.27 * size
+  b.tube(x, z, FOOT, 0.02, r * 0.72, r * 0.72, far ? 5 : 10, 'brick', false)
+  b.tube(x, z, 0.02, 0.44 * size, r * 0.72, r, far ? 5 : 10, 'brick', false)
+  b.tube(x, z, 0.40 * size, 0.50 * size, r * 1.12, r * 1.12, far ? 5 : 10, 'brick')
+  b.tube(x, z, 0.45 * size, 1.05 * size, 0.035, 0.024, 5, 'timber', false)
+  const crown = 0.42 * size
+  const count = far ? 44 : 240
+  for (let index = 0; index < count; index += 1) {
+    const up = 1 - ((index + 0.5) / count) * 1.8
+    const ring = Math.sqrt(1 - up * up)
+    const angle = index * 2.39996 + seed
+    const deep = 0.55 + 0.52 * noise2(index * 3.7 + seed * 5, 1.3)
+    const out = new THREE.Vector3(Math.cos(angle) * ring, up, Math.sin(angle) * ring)
+    const at = out.clone().multiplyScalar(crown * deep).add(new THREE.Vector3(x, 1.32 * size, z))
+    const long = far ? 0.13 * size : 0.060 + 0.045 * noise2(index * 1.9, seed)
+    const along = new THREE.Vector3(-Math.sin(angle * 1.7), 0.5 + up * 0.4, Math.cos(angle * 1.7)).normalize()
+    const wide = new THREE.Vector3().crossVectors(along, out).normalize().multiplyScalar(long * (far ? 0.6 : 0.24))
+    const tip = (t: number, w: number): Vec => [at.x + along.x * long * t + wide.x * w, at.y + along.y * long * t + wide.y * w, at.z + along.z * long * t + wide.z * w]
+    const points = [tip(-1, 0), tip(0, 1), tip(1, 0), tip(0, -1)]
+    const n: Vec = [out.x, out.y * 0.8 + 0.2, out.z]
+    const shade = 0.55 + 0.45 * Math.min(1, deep) * (0.7 + 0.3 * up)
+    for (const side of [1, -1]) {
+      const slots = (side > 0 ? points : [...points].reverse()).map((point) => b.vertex(point, n, 'olive', point[0], point[1], shade))
+      b.indices.push(slots[0], slots[1], slots[2], slots[0], slots[2], slots[3])
+    }
+  }
+}
+
 type Extras = {
-  porch?: { at: number; roof: Part }
   annex?: Block & { x: number; z: number }
   sunroom?: { z: number; deep: number; wide: number }
   deck?: { at: number; length: number; depth: number }
@@ -1041,10 +1011,10 @@ type Extras = {
 export const cottage = (spec: Block, extras: Extras = {}, far = false, shift = 0, deep = spec.width) => {
   const b = new Builder()
   b.push(shift, 0, (deep - spec.width) / 2)
-  block(b, { ...spec, hood: extras.porch?.at }, far)
+  block(b, spec, far)
   const face = spec.width / 2
-  if (extras.porch) porch(b, extras.porch.at, face, extras.porch.roof, far)
   if (extras.deck) deck(b, extras.deck.at, face + PROUD + 0.01, extras.deck.length, extras.deck.depth, far)
+  if (extras.door) for (const side of far ? [-1] : [-1, 1]) olive(b, extras.door[0] + side * (extras.door[1] / 2 + 0.55), face + 0.62, side < 0 ? 1 : 0.72, far, spec.seed + side)
   if (extras.door && !far) fittings(b, extras.door[0], extras.door[1], face, spec.length / 2)
   if (extras.annex) {
     b.push(extras.annex.x, 0, extras.annex.z)
@@ -1065,14 +1035,14 @@ const gable = (width: number, half: number, peak: number, base = 0.15): Opening 
   return { at: width / 2, width: half * 2, base, top: shoulder, rise: peak - shoulder, kind: 'gable' }
 }
 
-const thatched = { hips: [1, 1] as [number, number], thickness: 0.36, overhang: 0.45 }
+const thatched = { hips: [1, 1] as [number, number], thickness: 0.52, overhang: 0.62 }
 const sheeted = { hips: [1, 1] as [number, number], thickness: 0.11, overhang: 0.3, roof: 'tile' as Part, eyebrows: [] as Eyebrow[] }
 
 export const longCottage = (variant = 0, far = false) => {
   if (variant === 1) {
     const length = 9.3
     return cottage({
-      ...thatched, length, width: 5.4, eaves: 3.5, pitch: 47, seed: 5.7, gutter: false,
+      ...thatched, length, width: 5.4, eaves: 3.5, pitch: 47, seed: 5.7, gutter: false, roses: [[2.7, 3.6, 2.9], [4.85, 5.8, 3.1]],
       outshot: { x: 0.9, length: 6.6, depth: 1.0, high: 3.0, low: 2.2, roof: 'thatch', back: [pane(1.7, 0.95, 1.85, 1.0), pane(4.6, 0.95, 1.85, 1.3)] },
       ends: [{ side: 'right', pipe: 5.22, bin: 4.85 }],
       eyebrows: [brow(1.9, 1, 1.4, 1.15), brow(-2.2, -1, 1.3, 1.1)],
@@ -1082,7 +1052,6 @@ export const longCottage = (variant = 0, far = false) => {
       chimneys: [{ at: -3.4, height: 0.95, heavy: 1 }, { at: 3.5, height: 0.8, heavy: 0.8 }],
     }, {
       door: [-0.45, 1.05],
-      porch: { at: -0.45, roof: 'thatch' },
       annex: { ...sheeted, x: -5.45, z: -0.45, length: 2.2, width: 4.5, eaves: 2.35, pitch: 32, overhang: 0.16, seed: 9.2, front: [pane(1.1, 0.95, 1.95, 1.0)], left: [pane(2.25, 0.95, 1.95, 1.3)], ends: [{ side: 'left', pipe: 0.16, butt: 0.45, logs: [0.8, 1.55], rose: [3.0, 4.35, 2.3] }] },
       deck: { at: 2.4, length: 4.2, depth: 1.9 },
     }, far, 1.15, 6)
@@ -1090,7 +1059,7 @@ export const longCottage = (variant = 0, far = false) => {
   if (variant === 2) {
     const length = 9.4
     return cottage({
-      ...sheeted, length, width: 5.4, eaves: 3.7, pitch: 42, seed: 7.9,
+      ...sheeted, length, width: 5.4, eaves: 3.7, pitch: 42, seed: 7.9, roses: [[5.3, 6.3, 2.9]],
       outshot: { x: 0.6, length: 7, depth: 1.0, high: 3.15, low: 2.35, roof: 'tile', back: [pane(1.8, 0.95, 1.95, 1.2), pane(5, 0.95, 1.95, 1.4)] },
       ends: [{ side: 'right', pipe: 5.22, bin: 4.85 }, { side: 'left', pipe: 0.16 }],
       front: [french(2, 2.2, 2.35), pane(2, 2.75, 3.45, 1.5), door(4.7), pane(7.3, 0.9, 2.1, 1.8), pane(7.3, 2.75, 3.45, 1.5)],
@@ -1101,13 +1070,12 @@ export const longCottage = (variant = 0, far = false) => {
       solar: { at: 1.4, panels: 5 },
     }, {
       door: [0, 1.05],
-      porch: { at: 0, roof: 'tile' },
       sunroom: { z: 0.1, deep: 2.25, wide: 4.2 },
       deck: { at: 2.4, length: 4.4, depth: 2.1 },
     }, far, 1.1, 6)
   }
   return cottage({
-    ...thatched, length: 11.2, width: 5.4, eaves: 3.5, pitch: 47, seed: 3.1,
+    ...thatched, length: 11.2, width: 5.4, eaves: 3.5, pitch: 47, seed: 3.1, hips: [0.72, 1], roses: [[4.0, 4.95, 3.0], [6.25, 7.1, 3.2]],
     outshot: { x: -0.6, length: 7.6, depth: 1.0, high: 3.0, low: 2.2, roof: 'thatch', back: [pane(1.6, 0.95, 1.85, 1.1), pane(4.1, 0.95, 1.85, 1.1), pane(6.3, 0.95, 1.85, 0.9)] },
     ends: [{ side: 'left', pipe: 0.16, butt: 0.45, logs: [0.8, 1.9], rose: [3.55, 5.3, 3.5], breast: 0.85 }, { side: 'right', pipe: 5.22, bin: 4.85 }],
     eyebrows: [brow(-2.8, 1, 1.35, 1.15), brow(2.5, 1, 1.35, 1.15)],
@@ -1115,12 +1083,12 @@ export const longCottage = (variant = 0, far = false) => {
     right: [gable(5.4, 1.8, 5.25)],
     left: [pane(1.2, 1.05, 2.05, 0.8), pane(4.3, 1.05, 2.05, 0.9)],
     chimneys: [{ at: 4.1, height: 0.8, heavy: 0.85 }],
-  }, { door: [0, 1.05], porch: { at: 0, roof: 'thatch' }, deck: { at: -2.9, length: 4, depth: 2.1 } }, far, 0, 6)
+  }, { door: [0, 1.05], deck: { at: -2.9, length: 4, depth: 2.1 } }, far, 0, 6)
 }
 
 export const smallCottage = (variant = 0, far = false) => {
   if (variant === 1) return cottage({
-    ...thatched, thickness: 0.32, overhang: 0.4, length: 8.2, width: 4.6, eaves: 3.1, pitch: 49, seed: 11.3,
+    ...thatched, thickness: 0.46, overhang: 0.55, length: 8.2, width: 4.6, eaves: 3.1, pitch: 49, seed: 11.3, hips: [0.66, 0.66], roses: [[2.4, 3.5, 2.7], [4.75, 5.75, 2.5]],
     outshot: { x: 0.5, length: 5.4, depth: 0.95, high: 2.65, low: 2.1, roof: 'thatch', back: [pane(1.5, 0.95, 1.8, 1.0), pane(3.8, 0.95, 1.8, 1.0)] },
     ends: [{ side: 'left', pipe: 0.16, butt: 0.45, rose: [2.95, 4.5, 3.0], breast: 0.8 }, { side: 'right', pipe: 4.45, logs: [2.9, 4.0] }],
     eyebrows: [brow(1.6, 1, 1.25, 1.2)],
@@ -1128,7 +1096,7 @@ export const smallCottage = (variant = 0, far = false) => {
     right: [pane(2.3, 0.95, 2.1, 1.1), pane(2.3, 3.1, 4.0, 0.85)],
     left: [pane(0.95, 1.05, 2.05, 0.7), pane(3.75, 1.05, 2.05, 0.75)],
     chimneys: [{ at: 3.0, height: 0.8, heavy: 0.75 }],
-  }, { door: [0, 1.05], porch: { at: 0, roof: 'thatch' } }, far, 0, 5.2)
+  }, { door: [0, 1.05] }, far, 0, 5.2)
   if (variant === 2) return cottage({
     ...sheeted, length: 6.6, width: 5.2, eaves: 3.0, pitch: 46, seed: 12.6,
     front: [door(1.6), pane(4.4, 0.9, 2.15, 2.0)],
@@ -1138,10 +1106,10 @@ export const smallCottage = (variant = 0, far = false) => {
     ends: [{ side: 'right', pipe: 5.02, bin: 4.65 }, { side: 'left', pipe: 0.16 }],
     chimneys: [{ at: -2.2, height: 0.75, heavy: 0.8 }],
     solar: { at: 0.5, panels: 4 },
-  }, { door: [-1.7, 1.05], porch: { at: -1.7, roof: 'tile' }, sunroom: { z: 0, deep: 2.0, wide: 3.8 } }, far, 1.0)
+  }, { door: [-1.7, 1.05], sunroom: { z: 0, deep: 2.0, wide: 3.8 } }, far, 1.0)
   return cottage({
-    ...sheeted, length: 8.4, width: 4.6, eaves: 2.9, pitch: 45, seed: 8.4,
-    outshot: { x: -0.4, length: 5.8, depth: 0.95, high: 2.6, low: 2.15, roof: 'tile', back: [pane(1.6, 0.95, 1.85, 1.1), pane(4.1, 0.95, 1.85, 1.1)] },
+    ...thatched, thickness: 0.46, overhang: 0.55, eyebrows: [], length: 8.4, width: 4.6, eaves: 2.95, pitch: 46, seed: 8.4, roses: [[2.72, 4.2, 2.7]],
+    outshot: { x: -0.4, length: 5.8, depth: 0.95, high: 2.6, low: 2.15, roof: 'thatch', back: [pane(1.6, 0.95, 1.85, 1.1), pane(4.1, 0.95, 1.85, 1.1)] },
     ends: [{ side: 'left', pipe: 0.16, butt: 0.45, logs: [0.8, 1.75], rose: [3.0, 4.5, 3.1] }, { side: 'right', pipe: 4.45, bin: 4.1 }],
     front: [door(2), french(5.7, 2.7, 2.3)],
     right: [gable(4.6, 1.55, 4.4)],
@@ -1153,7 +1121,7 @@ export const smallCottage = (variant = 0, far = false) => {
 
 export const barn = (variant = 0, far = false) => {
   if (variant === 1) return cottage({
-    ...thatched, thickness: 0.32, length: 9.8, width: 5.4, eaves: 3.2, pitch: 44, seed: 17.4, clad: 2.45, eyebrows: [],
+    ...thatched, thickness: 0.46, length: 9.8, width: 5.4, eaves: 3.2, pitch: 44, seed: 17.4, clad: 2.45, eyebrows: [],
     ends: [{ side: 'left', pipe: 0.16, butt: 0.45, rose: [3.55, 5.25, 2.4], breast: 0.75 }, { side: 'right', pipe: 5.22, logs: [4.35, 5.0] }],
     front: [pane(1.9, 0.9, 2.0, 1.3), french(4.9, 2.4, 2.45), pane(8, 0.9, 2.0, 1.3)],
     back: [pane(4.9, 1.0, 2.0, 2.4)],
@@ -1177,9 +1145,9 @@ export const hall = (variant = 0, far = false) => {
   const right = [gable(7.8, 2.7, 6.9)]
   const left = variant === 1 ? [pane(3.9, 0.9, 2.7, 2), pane(3.9, 3.9, 4.9, 1.1)] : [pane(1.7, 1.0, 2.6, 1.1), pane(6.1, 1.0, 2.6, 1.1)]
   const ends: End[] = [{ side: 'left', pipe: 0.18, butt: 0.5, logs: [0.95, 2.6], rose: [5.2, 7.6, variant === 1 ? 4.0 : 3.6], breast: variant === 1 ? undefined : 0.9 }, { side: 'right', pipe: 7.6, bin: 7.2 }]
-  const extras: Extras = { door: [0, 2], porch: { at: 0, roof: variant === 1 ? 'tile' : 'thatch' }, deck: { at: 0, length: 15, depth: 3 } }
-  if (variant === 1) return cottage({ ...sheeted, overhang: 0.42, length: 17, width: 7.8, eaves: 4.1, pitch: 43, seed: 25.2, ends, front, back, right, left, solar: { at: -2.5, panels: 9 }, chimneys: [{ at: -6.6, height: 0.9, heavy: 1 }] }, extras, far)
-  return cottage({ ...thatched, thickness: 0.4, overhang: 0.55, length: 17, width: 7.8, eaves: 4.1, pitch: 46, seed: 21.7, ends, eyebrows: [brow(-4.8, -1, 1.4, 1.1), brow(4.8, -1, 1.4, 1.1)], front, back, right, left }, extras, far)
+  const extras: Extras = { door: [0, 2], deck: { at: 0, length: 15, depth: 3 } }
+  if (variant === 1) return cottage({ ...sheeted, overhang: 0.42, length: 17, width: 7.8, eaves: 4.1, pitch: 43, seed: 25.2, ends, roses: [[6.2, 7.3, 3.4], [9.7, 10.9, 3.4]], front, back, right, left, solar: { at: -2.5, panels: 9 }, chimneys: [{ at: -6.6, height: 0.9, heavy: 1 }] }, extras, far)
+  return cottage({ ...thatched, thickness: 0.6, overhang: 0.7, length: 17, width: 7.8, eaves: 4.1, pitch: 46, seed: 21.7, ends, roses: [[6.2, 7.3, 3.4], [9.7, 10.9, 3.4]], eyebrows: [brow(-4.8, -1, 1.4, 1.1), brow(4.8, -1, 1.4, 1.1)], front, back, right, left }, extras, far)
 }
 
 export const church = (_variant = 0, far = false) => {
