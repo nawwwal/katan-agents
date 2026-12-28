@@ -311,9 +311,7 @@ export const createWorld = (host: HTMLElement) => {
     air.uRise.value = smooth(90, 460, view.now.d)
     air.uClear.value = 24 + smooth(30, 300, view.now.d) * (Math.hypot(view.camera.position.x, view.camera.position.z) + 300)
     air.uFocus.value.set(view.camera.position.x, 0, view.camera.position.z)
-    const reachOut = Math.hypot(view.camera.position.x, view.camera.position.z) + 460
-    const rim = Math.sqrt(Math.max(1, view.camera.position.y) / air.uGlobe.value + reachOut * reachOut)
-    air.uDip.value = Math.sin(Math.atan(2 * air.uGlobe.value * (rim - reachOut)))
+    air.uDip.value = Math.sin(view.dip())
     shade()
     meadow.follow(view.camera.position, view.now.yaw, view.now.d)
     plants.focus(view.camera.position, view.now.d)

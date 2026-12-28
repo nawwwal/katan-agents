@@ -2,7 +2,7 @@ import { apron, fbm2, type Block } from './kit'
 
 export const lumber: Block = {
   variants: ['old pines', 'felling', 'mixed wood'],
-  shape: ({ x, z, u, v, sx, sz }, variant) => 2 + apron(u, v) * (variant === 2 ? 14 : 12) + (fbm2(x * 0.02 + sx, z * 0.02 + sz, 2) - 0.5) * 4,
+  shape: ({ x, z, u, v, sx, sz }, variant) => 2 + apron(u, v) * (variant === 2 ? 16 : 14) + (fbm2(x * 0.02 + sx, z * 0.02 + sz, 2) - 0.5) * 4,
   dress: (sow, variant) => {
     if (variant === 1) {
       sow.prop('cabin', 0.46, -0.32, -0.6, 1.1, [0.40, 0.26, 0.15])
@@ -12,11 +12,11 @@ export const lumber: Block = {
     for (let row = -16; row <= 16; row += 1) for (let column = -16; column <= 16; column += 1) {
       const u = (column + (row % 2) * 0.5) * gap + (sow.roll() - 0.5) * 0.042
       const v = row * gap * 0.87 + (sow.roll() - 0.5) * 0.042
-      const size = 0.72 + sow.roll() * 0.62
+      const size = 0.86 + sow.roll() * 0.56
       const leafy = sow.roll()
       if (variant === 1 && Math.hypot(u - 0.45, (v + 0.2) * 0.8) < 0.24) continue
       const rim = Math.max(Math.abs(u) * 1.15, Math.abs(u) * 0.58 + Math.abs(v))
-      if (leafy < (variant === 2 ? 0.46 : rim > 0.8 ? 0.42 : 0.03)) sow.tree(u, v, size * 0.74)
+      if (leafy < (variant === 2 ? 0.26 : rim > 0.84 ? 0.30 : 0.02)) sow.tree(u, v, size * 0.74)
       else sow.pine(u, v, size)
     }
   },

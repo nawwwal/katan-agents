@@ -16,47 +16,46 @@ float lump(vec3 x) {
   return mix(mix(mix(hash(i), hash(i + vec3(1, 0, 0)), f.x), mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y),
     mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
 }
-float body(vec3 p, int fine) {
-  float h = (p.y - 900.0) / 2100.0;
-  if (h < 0.0 || h > 1.0) return 0.0;
-  p.xz += (vec2(lump(vec3(p.xz * 0.0008, 3.3)), lump(vec3(p.xz * 0.0008 + 5.0, 8.1))) - 0.5) * 560.0;
-  float bank = lump(vec3(p.xz * 0.00026 + 7.3, 1.5)) * 0.46 + lump(vec3(p.xz * 0.00066 + 2.1, 4.5)) * 0.54;
-  float room = smoothstep(0.545, 0.80, bank) - pow(h, 0.75) * 0.80;
-  if (room < -0.22) return 0.0;
-  float heap = room + (lump(p * 0.0019) - 0.5) * 0.52 + (lump(p * 0.0045 + 3.1) - 0.5) * 0.28;
-  if (fine > 0) heap += (lump(p * 0.0105 + 9.7) - 0.5) * 0.13;
-  heap -= (1.0 - smoothstep(0.0, 0.05, h)) * 0.5;
-  return smoothstep(0.0, 0.10, heap);
-}
+float pick(float a) { return fract(sin(a * 91.17) * 43758.5453); }
 void main() {
   float turn = vAt.x * 6.2831853 - 3.14159265;
   float up = vAt.y * vAt.y * 1.5707963;
-  vec3 rd = vec3(sin(turn) * cos(up), sin(up), -cos(turn) * cos(up));
-  float slant = max(rd.y, 0.022);
-  float from = 900.0 / slant;
-  float to = min(2800.0 / slant, from + 11000.0);
-  float leap = (to - from) / 110.0;
-  float clear = 1.0;
-  vec3 glow = vec3(0.0);
-  float t = from + leap * hash(vec3(gl_FragCoord.xy, 1.7));
-  for (int i = 0; i < 110; i++) {
-    vec3 p = vec3(0.0, 0.0, 0.0) + vec3(rd.x, slant, rd.z) * t;
-    float d = body(p, 1);
-    if (d > 0.002) {
-      float shade = 0.0;
-      for (int k = 1; k <= 5; k++) shade += body(p + uSun * float(k * k) * 30.0, 0) * float(k);
-      float lit = exp(-shade * 0.17);
-      float h = clamp((p.y - 900.0) / 1500.0, 0.0, 1.0);
-      vec3 tone = mix(mix(uCloudShade, uCloudCrown, h), uCloudLit, lit);
-      float a = 1.0 - exp(-d * leap * 0.0085);
-      glow += tone * a * clear;
-      clear *= 1.0 - a;
-      if (clear < 0.01) break;
+  float sunTurn = atan(uSun.x, -uSun.z);
+  vec4 sum = vec4(0.0);
+  for (int i = 0; i < 17; i++) {
+    float id = float(i) + 1.0;
+    float r1 = pick(id), r2 = pick(id + 31.0), r3 = pick(id + 57.0);
+    float high = 0.13 + 0.10 * r1 + 0.34 * fract(id * 0.382) * r1;
+    float size = mix(0.075, 0.185, r2) * (0.7 + high);
+    float away = turn - (id / 17.0 * 6.2831853 - 3.14159265 + (r3 - 0.5) * 0.30);
+    away -= 6.2831853 * floor(away / 6.2831853 + 0.5);
+    vec2 p = vec2(away * cos(high), up - high) / size;
+    if (abs(p.x) > 1.6 || p.y < -0.4 || p.y > 1.5) continue;
+    p += (vec2(lump(vec3(p * 4.0, id * 9.1)), lump(vec3(p * 4.0 + 7.0, id * 5.3))) - 0.5) * 0.15;
+    p += (vec2(lump(vec3(p * 11.0, id)), lump(vec3(p * 11.0 + 3.0, id))) - 0.5) * 0.075;
+    float best = -9.0, solid = 0.0;
+    vec3 n = vec3(0.0, 0.0, 1.0);
+    for (int k = 0; k < 20; k++) {
+      float key = id * 40.0 + float(k);
+      float px = (float(k) / 19.0 * 2.0 - 1.0) * (0.86 + 0.2 * pick(key + 0.7));
+      float shape = 1.0 - px * px * 0.86;
+      float r = (0.14 + 0.24 * shape * pick(key + 0.1)) ;
+      vec2 pc = vec2(px, 0.04 + shape * 0.66 * pick(key + 0.3));
+      vec2 o = p - pc;
+      float d = r * r - dot(o, o);
+      if (d <= 0.0) continue;
+      float z = sqrt(d) + (pick(key + 0.5) - 0.5) * 0.4 - pc.y * 0.2;
+      solid = max(solid, d / (r * r));
+      if (z > best) { best = z; n = vec3(o, sqrt(d)) / r; }
     }
-    t += leap;
+    float a = smoothstep(0.0, 0.16, solid) * smoothstep(-0.05, 0.06, p.y);
+    float swing = sunTurn - turn;
+    vec3 l = normalize(vec3(sin(swing), 1.05, -cos(swing) * 0.5 + 0.25));
+    float lit = smoothstep(-0.45, 0.80, dot(n, l) + (lump(vec3(p * 9.0, id)) - 0.5) * 0.35);
+    vec3 tone = mix(mix(uCloudShade, uCloudCrown, smoothstep(0.0, 0.7, p.y)), uCloudLit * 0.82, lit * mix(0.45, 1.0, smoothstep(-0.02, 0.34, p.y)));
+    sum = vec4(mix(sum.rgb, tone, sum.a + a > 0.0 ? a / max(a + sum.a * (1.0 - a), 0.001) : 0.0), a + sum.a * (1.0 - a));
   }
-  float cover = 1.0 - clear;
-  gl_FragColor = vec4(cover > 0.001 ? glow / cover : vec3(0.0), cover);
+  gl_FragColor = sum;
 }`
 
 export const createClouds = (renderer: THREE.WebGLRenderer, air: Air, wide: number) => {
