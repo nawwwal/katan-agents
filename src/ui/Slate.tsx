@@ -16,6 +16,13 @@ export function Pennant({ color, children, off = false }: { color: PlayerColor; 
   return <span className={`prop pennant ${DARK.has(color) && !off ? 'light' : ''} ${off ? 'off' : ''}`} data-prop="banner" data-tint={off ? 'dim' : color} data-cords={2} data-cord={14}>{children}</span>
 }
 
+export function Rope({ children, ...rest }: React.ComponentProps<'ul'>) {
+  return <div className="strung">
+    <i className="prop rope" data-prop="cord" /><i className="prop mast left" data-prop="rail" /><i className="prop mast right" data-prop="rail" />
+    <ul className="pennants" {...rest}>{children}</ul>
+  </div>
+}
+
 export function Tailboard({ acts, children, className = '' }: { acts?: React.ReactNode; children?: React.ReactNode; className?: string }) {
   return <div className={`tailboard ${className}`}>
     <div className="standing"><i className="prop deck" data-prop="deck" />{children}</div>
@@ -39,8 +46,12 @@ export function Neighbour({ color }: { color?: PlayerColor }) {
   return color ? <i className="prop neighbour" data-prop="neighbour" data-seat={color} aria-hidden="true" /> : null
 }
 
-export function Slab({ title, className = '', children }: { title?: string; className?: string; children?: React.ReactNode }) {
-  return <div className={`prop slab ${className}`} data-prop="slate" data-shade={className.includes('between') ? 'none' : undefined}>{title ? <h2>{title}</h2> : null}{children}</div>
+export function Still({ name }: { name: 'churn' | 'lamp' | 'pail' | 'coil' | 'roof' }) {
+  return <i className={`prop still ${name}`} data-prop="still" data-still={name} aria-hidden="true" />
+}
+
+export function Slab({ title, className = '', framed = false, children }: { title?: string; className?: string; framed?: boolean; children?: React.ReactNode }) {
+  return <div className={`prop slab ${className}`} data-prop="slate" data-frame={framed || undefined} data-shade={className.includes('between') ? 'none' : undefined}>{title ? <h2>{title}</h2> : null}{children}</div>
 }
 
 export function Goods({ label, tint = 'bright', values, note, canAdd, onAdd, onTake }: {

@@ -1,6 +1,6 @@
 import { apron, dome, fbm2, type Block } from './kit'
 
-const flock = [22, 16, 14]
+const flock = [30, 20, 24]
 
 export const wool: Block = {
   variants: ['open down', 'orchard', 'fold'],
@@ -9,7 +9,7 @@ export const wool: Block = {
     if (variant === 1) return 2 + apron(u, v) * 11 + roll
     if (variant === 2) return 2 + apron(u, v) * 8 + dome(u, v, 0.5, -0.3, -0.4) * 6 + dome(u, v, 0.42, 0.42, -0.3) * 5 + roll
     const pond = dome(u, v, 0.16, 0.5, -0.24)
-    return 2 + apron(u, v) * 14 + roll - pond * 4
+    return 2 + dome(u, v, 1.0, 0, -0.2) * 12 + apron(u, v) * 5 + roll - pond * 4
   },
   dress: (sow, variant) => {
     if (variant === 1) {
@@ -23,9 +23,9 @@ export const wool: Block = {
       }
       sow.prop('cabin', 0.45, -0.5, 0.5, 1, [0.34, 0.27, 0.19])
     }
-    sow.scatter(20, 6, 22, (u, v) => { sow.tree(u, v, 0.36 + sow.roll() * 0.5) })
-    sow.scatter(24, 4, 60, (u, v) => { sow.shrub(u, v, 0.4 + sow.roll() * 0.6) })
+    sow.scatter(26, 4, 10, (u, v) => { sow.tree(u, v, 0.75 + sow.roll() * 0.45) })
+    sow.scatter(12, 4, 12, (u, v) => { sow.shrub(u, v, 0.4 + sow.roll() * 0.6) })
     sow.prop('trough', 0.36, -0.36, sow.roll() * 6)
-    sow.scatter(flock[variant], 12, 60, (u, v) => { sow.prop('sheep', u, v, sow.roll() * 6.28, 0.9 + sow.roll() * 0.3) })
+    sow.scatter(flock[variant], 12, 60, (u, v) => { sow.prop('sheep', u, v, sow.roll() * 6.28, 1.25 + sow.roll() * 0.3) })
   },
 }

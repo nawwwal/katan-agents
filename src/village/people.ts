@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import type { PlayerColor } from '../game/types'
 import { paint, type Air } from './light'
-import type { Guest } from './rig'
+import type { Guest, Still } from './rig'
 import { COS, lens, SIN, TILT } from './truck'
 
 const VERTEX = `
@@ -51,7 +51,7 @@ export const createPeople = (air: Air) => {
     group.add(mesh)
     return { mesh, picture, look, geometry }
   }
-  const load = (name: string, into: THREE.IUniform) => loader.load(`/village/${name}.webp`, (texture) => {
+  const load = (name: string, into: THREE.IUniform<THREE.Texture | null>) => loader.load(`/village/${name}.webp`, (texture) => {
     texture.colorSpace = THREE.SRGBColorSpace
     texture.anisotropy = 8
     into.value = texture
@@ -60,6 +60,8 @@ export const createPeople = (air: Air) => {
   const risen: Partial<Record<PlayerColor, number>> = {}
   let last: Guest | undefined
   let hedge: ReturnType<typeof card> | undefined
+
+  const kept = new Map<string, ReturnType<typeof card>>()
 
   const place = (mesh: THREE.Mesh, x: number, y: number, depth: number, wide: number, tall: number) => {
     const near = lens(depth)
@@ -82,6 +84,15 @@ export const createPeople = (air: Air) => {
         if (last) place(one.mesh, last.x, last.y - (1 - now) * last.h * 1.1, back * COS - 0.7, last.w, last.h)
       }
     },
+    arrange: (stills: Still[]) => {
+      for (const one of kept.values()) one.mesh.visible = false
+      for (const { name, x, y, w, h, depth } of stills) {
+        let one = kept.get(name)
+        if (!one) { one = card([0, 0, 0, 0]); kept.set(name, one); load(`still-${name}`, one.picture) }
+        one.mesh.visible = Boolean(one.picture.value)
+        place(one.mesh, x, y, depth, w, h)
+      }
+    },
     bush: (right: number, shown: number) => {
       if (shown && !hedge) { hedge = card([0.006, 0.004, 0, 0.05]); load('bush', hedge.picture) }
       if (!hedge) return
@@ -89,7 +100,7 @@ export const createPeople = (air: Air) => {
       place(hedge.mesh, right + 8.2, -6.5, -9, 13, 13)
     },
     dispose: () => {
-      for (const one of [...Object.values(guests), hedge]) { one?.geometry.dispose(); one?.look.surface.dispose(); one?.look.depth.dispose(); one?.picture.value?.dispose() }
+      for (const one of [...Object.values(guests), ...kept.values(), hedge]) { one?.geometry.dispose(); one?.look.surface.dispose(); one?.look.depth.dispose(); one?.picture.value?.dispose() }
     },
   }
 }

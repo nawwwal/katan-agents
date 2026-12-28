@@ -95,7 +95,7 @@
 .place .standing:has(.spread) { padding: 0 max(18px, 12.5vw) 6px; gap: 10px 14px; }
 .spread { position: relative; width: 400px; flex: 1 1 400px; max-width: 460px; min-width: 0; pointer-events: auto; padding: 0 14px 10px; margin-bottom: 4px; }
 .place .tailboard:not(.trading) .spread { width: 560px; }
-.spread legend { float: left; width: 100%; padding: 11px 6px 0; font-size: 16px; font-weight: 750; }
+.spread legend { float: left; width: 100%; padding: 11px 34px 0; font-size: 16px; font-weight: 750; }
 .spread-goods { clear: both; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); min-height: 142px; }
 .good { position: relative; display: grid; align-items: end; }
 .good-face { display: grid; justify-items: center; align-content: end; width: 100%; height: calc(100% - 14px); padding: 0 0 6px; border: 0; background: none; font-size: 15px; font-weight: 600; line-height: 1.25; }
@@ -123,6 +123,7 @@
 .drying .aside { align-self: end; padding: 24px 30px; }
 
 .noticing { --deck: 90px; }
+.noticing .standing { padding-bottom: 34px; }
 .notice { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; width: min(1040px, calc(100vw - 24px)); padding: 26px; margin-bottom: 14px; pointer-events: auto; }
 .notice section { padding: 32px 22px 20px; font-size: 15.5px; line-height: 1.42; }
 .notice h3 { font-size: 20px; font-weight: 800; margin-bottom: 6px; }
@@ -134,17 +135,33 @@
 .log .coral { border-color: #e0634f; } .log .blue { border-color: #6d9be6; } .log .amber { border-color: #eab043; } .log .ivory { border-color: #f1ead6; }
 
 .standing:has(.pennants) { flex-wrap: wrap; }
+.create .standing, .join .standing { padding-inline: 7vw 13vw; gap: 24px; }
+.create .slab { max-width: 760px; }
+.create .chalk-form { gap: 14px 34px; }
+.strung { --run: min(900px, 74vw); position: relative; flex: none; width: var(--run); margin: 0 calc((100% - var(--run)) / 2) 10px; padding-top: 16px; }
+.strung .rope { position: absolute; top: 0; left: -6px; right: -6px; height: 5px; }
+.strung .mast { position: absolute; top: -18px; bottom: -200px; width: 22px; }
+.strung .mast.left { left: -14px; } .strung .mast.right { right: -14px; }
 .pennants { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 22px; width: 100%; padding-bottom: 6px; }
 .pennant { display: block; min-width: 128px; padding: 14px 20px 13px; text-align: center; font-size: 18px; font-weight: 700; line-height: 1.2; transform-origin: 50% 0; }
 .pennant b { font-weight: 850; font-variant-numeric: lining-nums; }
 .pennant small { display: block; font-size: 13px; font-weight: 550; min-height: 1.2em; }
 .pennant.off { color: rgba(34, 52, 59, .62); }
 
-.painted { width: 100%; text-align: center; color: #fbf3e2; font-size: 17px; font-weight: 600; text-shadow: 0 1px 1px rgba(50, 28, 10, .5); }
+.painted { color: #efe2cb; font-size: 34px; font-weight: 750; letter-spacing: .05em; text-transform: uppercase; margin-right: 26px; opacity: .92; }
 .title .deck { height: 74px; }
 .title .standing { padding: 0; }
-.load { display: flex; justify-content: space-around; width: min(1000px, 96%); height: 74px; pointer-events: none; }
-.load i { width: 150px; height: 96px; margin-top: -40px; }
+.load { display: flex; gap: 26px; height: 74px; pointer-events: none; }
+.load i { width: 140px; height: 110px; margin-top: -44px; }
+.title .slab { width: 330px; padding: 16px 20px; text-align: center; font-size: 16px; margin-bottom: 14px; }
+.still { flex: none; pointer-events: none; }
+.still.churn { width: 116px; height: 158px; margin-bottom: 22px; }
+.still.lamp { width: 176px; height: 172px; margin-bottom: 16px; }
+.still.pail { width: 112px; height: 116px; margin-bottom: 20px; }
+.still.coil { width: 150px; height: 128px; margin-bottom: 20px; }
+.still.roof { position: absolute; left: 50%; bottom: calc(100% - 24px); translate: -50% 0; width: min(1190px, 96vw); aspect-ratio: 1522 / 216; }
+.stake { position: absolute; bottom: 26px; top: -20px; width: 26px; }
+.stake.left { left: calc(50% - min(535px, 47vw)); } .stake.right { right: calc(50% - min(535px, 47vw)); }
 .title .lip { min-height: 136px; gap: 14px 30px; }
 .chalk-form { display: grid; grid-auto-flow: column; gap: 14px 52px; align-items: start; }
 .chalk-form > div { display: grid; gap: 14px; }
@@ -199,10 +216,13 @@
   .slab h2 { font-size: 23px; }
   .chalk-form { grid-auto-flow: row; }
   .place .standing:has(.spread) { flex-wrap: wrap; }
-  .trading .slab { order: -1; flex-basis: 100%; min-height: 0; padding: 20px; gap: 8px; }
-  .place .trading { --deck: 340px; }
+  .trading .slab.between { position: absolute; bottom: calc(100% - 6px); left: 10px; width: 52vw; min-width: 0; min-height: 150px; padding: 14px; gap: 6px; }
+  .trading .deal { font-size: 19px; }
+  .trading .neighbour { left: 77%; width: 44vw; bottom: 296px; }
+  .place .tailboard.trading:has(.spread) { --deck: 300px; }
+  .place .tailboard:has(.spread) .standing { padding: 0 34px 6px; }
   .spread, .place .tailboard:not(.trading) .spread { width: 100%; flex-basis: 100%; min-width: 0; padding: 0 4px 4px; margin: 0; }
-  .spread-goods { min-height: 124px; }
+  .spread-goods { min-height: 104px; }
   .heap { height: 62px; }
   .good-face { font-size: 14px; }
   .spread legend { font-size: 15px; padding-top: 7px; }
@@ -217,7 +237,12 @@
   .coded strong { font-size: 54px; }
   .pennants { gap: 12px; }
   .pennant { min-width: 0; padding: 12px 14px; font-size: 16px; }
-  .painted { font-size: 15px; padding: 0 12px; }
+  .painted { font-size: 22px; margin: 0; }
+  .still, .stake, .strung .mast { display: none; }
+  .create .standing, .join .standing { padding-inline: 10px; }
+  .strung { --run: 100%; }
+  .load { gap: 0; } .load i { width: 84px; height: 80px; }
+  .title .slab { width: auto; flex: 1; font-size: 14px; padding: 12px 14px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .village canvas { animation-duration: .01s; }

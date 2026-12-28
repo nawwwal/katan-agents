@@ -19,11 +19,11 @@ export type BedLayout = {
 export const bedLayout = (width: number, height: number): BedLayout => {
   const phone = width < 760
   if (phone) {
-    const goods = width * 0.60
+    const goods = width * 0.64
     const flag = Math.min(76, (width - 112) / 4.4)
     return {
-      phone, lip: 78, floor: 30, high: 158, left: 10, right: width - 14, first: 16, goods, pitch: (count) => Math.min(84, goods / Math.max(1, count)),
-      slate: { left: 14, width: width - 28, bottom: 112 }, dice: width - 104, die: 25, bell: width - 40, bellSize: 1.05,
+      phone, lip: 78, floor: 34, high: 168, left: 10, right: width - 14, first: 16, goods, pitch: (count) => Math.min(84, goods / Math.max(1, count)),
+      slate: { left: 14, width: width - 28, bottom: 118 }, dice: width - 100, die: 24, bell: width - 34, bellSize: 1.15,
       flags: { width: flag, height: flag * 1.0, gap: flag * 0.14, left: 10, top: 10 },
     }
   }
@@ -401,10 +401,10 @@ export const sheaf = () => {
     const x = Math.cos(angle)
     const z = Math.sin(angle)
     const high = 1.66 - far * far * 0.22 + random() * 0.14
-    const neck = new THREE.Vector3(x * far * 0.62, high, z * far * 0.62)
+    const neck = new THREE.Vector3(x * far * 0.70, high, z * far * 0.62)
     const lean = new THREE.Vector3(x * far * 0.55 + (random() - 0.5) * 0.2, 1.15 - far * 0.25, z * far * 0.55 + (random() - 0.5) * 0.2).normalize()
     const straw = 0.82 + random() * 0.36
-    pieces.push(cord('straw', [[x * far * 0.50, 0.01, z * far * 0.50], [x * far * 0.29, 0.86, z * far * 0.29], [x * far * 0.42, 1.18, z * far * 0.42], [neck.x, neck.y, neck.z]], 0.032, 4, [0.44 * straw, 0.315 * straw, 0.125 * straw]))
+    pieces.push(cord('straw', [[x * far * 0.66, 0.01, z * far * 0.60], [x * far * 0.27, 0.86, z * far * 0.27], [x * far * 0.44, 1.18, z * far * 0.42], [neck.x, neck.y, neck.z]], 0.032, 4, [0.44 * straw, 0.315 * straw, 0.125 * straw]))
     const turn = new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(up, lean)).setPosition(neck)
     const size = 0.92 + random() * 0.26
     const ripe = 0.86 + random() * 0.28
@@ -562,13 +562,13 @@ export const rock = () => bind([
 ])
 
 const PILES: Record<Resource, Array<[number, number, number, number]>> = {
-  grain: [[-1.02, 0, 0.0, 0], [0.98, 0, -0.05, 1], [0.0, 0, 0.10, 2], [0.50, 0, -1.0, 3], [-0.52, 0, -1.0, 4], [1.45, 0, -1.0, 5]],
+  grain: [[-1.22, 0, 0.0, 0], [1.22, 0, -0.10, 1], [0.0, 0, 0.12, 2], [0.62, 0, -1.25, 3], [-0.62, 0, -1.25, 4], [1.75, 0, -1.25, 5]],
   wool: [[-0.74, 0, 0.05, 0], [0.74, 0, 0.12, 2.2], [0.02, 0, -0.85, 4], [0.0, 0.98, -0.30, 1], [1.42, 0, -0.80, 3], [-1.42, 0, -0.80, 5]],
   lumber: [[0.0, 0, 0.20, 1.18], [0.28, 0, -0.66, 1.24], [0.10, 0.76, -0.22, 1.20], [-0.12, 1.50, -0.44, 1.16], [0.55, 0, -1.50, 1.18], [0.42, 0.76, -1.06, 1.22]],
-  brick: [[-0.84, 0, 0.05, 0.03], [0.86, 0, 0.10, -0.03], [0.02, 0.62, 0.02, 0.05], [-0.84, 0, -0.90, 0], [0.86, 0, -0.88, 0.05], [0.06, 1.24, 0.0, -0.16]],
+  brick: [[-0.86, 0, 0.05, 0.03], [0.86, 0, 0.08, -0.03], [-0.80, 0.62, 0.03, -0.03], [0.90, 0.62, 0.04, 0.05], [0.04, 1.24, 0.0, 0.04], [-0.86, 0, -0.95, 0]],
   ore: [[-0.80, 0, 0.1, 0], [0.76, 0, 0.0, 2.1], [0, 0.0, -1.0, 4], [0.02, 0.72, -0.35, 1], [1.5, 0, -0.9, 3], [-1.5, 0, -0.8, 5]],
 }
-const SCALE: Record<Resource, number> = { grain: 1.16, wool: 0.86, lumber: 0.98, brick: 0.80, ore: 0.80 }
+const SCALE: Record<Resource, number> = { grain: 1.18, wool: 0.92, lumber: 0.98, brick: 0.84, ore: 0.86 }
 export const ORDER: Resource[] = ['grain', 'wool', 'lumber', 'brick', 'ore']
 
 const pip = (x: number, y: number, z: number, axis: 'x' | 'y' | 'z'): Piece => ({ geometry: placed(new THREE.CylinderGeometry(0.115, 0.115, 0.03, 14), x, y, z, axis === 'z' ? Math.PI / 2 : 0, 0, axis === 'x' ? Math.PI / 2 : 0), tone: [0.022, 0.020, 0.020], ...as('bone') })
@@ -593,7 +593,7 @@ const handbell = () => bind([
   spun('brass', [[0.20, 1.24], [0.215, 1.29], [0.165, 1.33], [0.180, 1.37], [0.150, 1.40]], 20, BRASS),
   spun('bone', [[0.125, 1.38], [0.150, 1.43], [0.105, 1.50], [0.115, 1.60], [0.175, 1.82], [0.205, 2.02], [0.185, 2.20], [0.130, 2.33], [0.165, 2.40], [0.190, 2.50], [0.165, 2.60], [0.090, 2.66], [0, 2.675]], 22, TURNED),
 ])
-const binding = () => bind([0, 0.13].map((shift) => cord('twine', [[shift, 0.0, -0.72], [shift, 0.0, 0.18], [shift, 0.28, 0.61], [shift, 0.62, 0.60], [shift, 1.30, 0.17], [shift, 1.69, -0.28], [shift, 1.32, -0.72], [shift, 0.62, -1.17], [shift, 0.28, -1.18]], 0.062, 40, [0.44, 0.29, 0.15], true, 6)))
+const binding = () => bind([0, 0.18].map((shift) => cord('twine', [[shift, 0.02, -0.76], [shift, 0.02, 0.30], [shift, 0.26, 0.74], [shift, 0.62, 0.74], [shift, 1.32, 0.32], [shift, 1.74, -0.22], [shift, 1.36, -0.76], [shift, 0.62, -1.24], [shift, 0.28, -1.24]], 0.082, 40, [0.44, 0.29, 0.15], true, 6)))
 
 export type BedFlag = { id: string; name: string; color: PlayerColor; score: number; cards: number; secrets: number; note?: string; active: boolean }
 export type BedNews = { counts: Record<Resource, number>; spend?: Partial<Record<Resource, number>>; color: PlayerColor; flags: BedFlag[]; ring: boolean; roll: boolean; faces?: [number, number]; reduced: boolean }
@@ -607,7 +607,7 @@ export const createBed = (world: Air, shell: Element | null) => {
     ...world,
     uCloud: { value: 0 },
     uHush: { value: 0 },
-    uRise: { value: 0 },
+    uRise: { value: 0.8 },
     uClay: { value: 0 },
     uPool: { value: Array.from({ length: POOLS }, () => new THREE.Vector4(0, 0, 1, 0)) },
     uGloom: { value: new THREE.Vector4(0, 0, 1, 0) },
@@ -793,7 +793,7 @@ export const createBed = (world: Air, shell: Element | null) => {
     const calm = news.reduced
     const room = Math.max(0.0001, 1 - clear)
     const stops = pileStops(layout, news.counts)
-    const unit = (layout.pitch(Object.keys(stops).length) / PX / 2.55) * room
+    const unit = (layout.pitch(Object.keys(stops).length) / PX / (layout.phone ? 1.95 : 2.55)) * room
     for (const resource of ORDER) {
       const spend = news.spend?.[resource] ?? 0
       const wish = stops[resource]
@@ -870,6 +870,7 @@ export const createBed = (world: Air, shell: Element | null) => {
     const spread = rig.goods()
     for (const resource of RESOURCES) laidOut[resource].fill(spread[resource])
     people.follow(dt, rig.guest(), onDeck(floor / PX), reduced)
+    people.arrange(rig.stills())
     people.bush((layout.right - width / 2) / PX, layout.phone || hidden > 0.98 ? 0 : 1)
     truck.mesh.visible = hidden < 0.98
     truck.set((layout.left - width / 2) / PX, (layout.right - width / 2) / PX, -onDeck(floor / PX))

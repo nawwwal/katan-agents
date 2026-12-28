@@ -10,6 +10,7 @@ type Kind = (typeof KINDS)[number]
 type Piece = { kind: Kind; x: number; y: number; z: number; angle: number; w: number; h: number; thick: number; round: number; press: number; seed: number; flat: boolean; mute?: boolean; tint: [number, number, number] }
 type Life = { control: HTMLElement;  angle: number; spin: number; press: number; lift: number; x: number; y: number; seen: number; seed: number }
 
+export type Still = { name: string; x: number; y: number; w: number; h: number; depth: number }
 export type Guest = { seat: PlayerColor; x: number; y: number; w: number; h: number }
 
 const TINT: Record<string, [number, number, number]> = {
@@ -56,9 +57,9 @@ void main() {
     float fold = texture2D(uNoise, p.xy * 0.020 + iLook.z).r - 0.5;
     float crease = texture2D(uNoise, p.xy * vec2(0.012, 0.045) + iLook.z).g - 0.5;
     float hem = 1.0 - smoothstep(0.0, 1.6, min(h.x - abs(p.x), h.y - abs(p.y)));
-    p.z += fold * 0.34 + crease * 0.22 + hem * 0.06;
-    p.x += (texture2D(uNoise, vec2(p.y * 0.035, iLook.z)).r - 0.5) * 2.2 * step(h.x - 0.2, abs(p.x));
-    p.y += (texture2D(uNoise, vec2(iLook.z, p.x * 0.030)).r - 0.5) * 1.6 * step(h.y - 0.2, abs(p.y));
+    p.z += (fold + 0.5) * 0.42 + (crease + 0.5) * 0.24 + hem * 0.05;
+    p.x += (texture2D(uNoise, vec2(p.y * 0.012, iLook.z)).r - 0.5) * 1.5 * step(h.x - 0.2, abs(p.x));
+    p.y += (texture2D(uNoise, vec2(iLook.z, p.x * 0.010)).r - 0.5) * 1.1 * step(h.y - 0.2, abs(p.y));
     n = normalize(n + vec3(crease * 1.1 + fold, fold * 0.9 - crease * 0.7, 0.0));
   }
   float c = cos(iPos.w);
@@ -113,8 +114,9 @@ void main() {
     float at = abs(fract(vP.y / 1.5) - 0.5);
     float id = fract(sin(plank * 12.98 + seed) * 4375.5);
     c = oak(vP + id * 7.0, 0.0, id) * (0.86 + 0.2 * id);
+    c *= vec3(0.66, 0.55, 0.47);
     if (kind == 4.0) c *= 1.0 - 0.5 * smoothstep(0.47, 0.495, at);
-    if (kind == 9.0) c = oak(vP, 1.0, seed);
+    if (kind == 9.0) c = oak(vP, 1.0, seed) * vec3(0.66, 0.55, 0.47);
     ao = 0.72 + 0.28 * smoothstep(0.0, 0.3, in2);
   } else if (kind == 5.0) {
     float rim = smoothstep(0.10 - px, 0.10 + px, in2) * (1.0 - smoothstep(0.16 - px, 0.16 + px, in2));
@@ -215,6 +217,7 @@ export const createRig = (air: Air, capacity = 150) => {
   let floor = 0
   let ledge = 0
   let guest: Guest | undefined
+  let stills: Still[] = []
 
   const put = (piece: Piece) => {
     if (count >= capacity) return
@@ -238,6 +241,7 @@ export const createRig = (air: Air, capacity = 150) => {
     floor = 0
     ledge = 0
     guest = undefined
+    stills = []
     const under = root?.querySelector('.hud[inert]')
     for (const resource of RESOURCES) goods[resource] = []
     found ??= root?.getElementsByClassName('prop')
@@ -264,6 +268,7 @@ export const createRig = (air: Air, capacity = 150) => {
       if (box.width < 4 || el.dataset.target && !el.matches(':focus-visible') || box.right < -200 || box.left > frame.width + 200 || box.top > frame.height + 200 || box.bottom < -300) continue
       if (under?.contains(el)) continue
       if (name === 'neighbour') { guest = { seat: el.dataset.seat as PlayerColor, x: across(box.left + box.width / 2), y: up(box.bottom), w: box.width / px, h: box.height / px }; continue }
+      if (name === 'still') { const y = up(box.bottom); stills.push({ name: el.dataset.still ?? '', x: across(box.left + box.width / 2), y, w: box.width / px, h: box.height / px, depth: y > 4 && box.top < frame.height * 0.5 ? 1.6 : onDeck(Math.max(0, y)) * COS }); continue }
       if (name === 'ledge') { ledge = frame.height - box.top; continue }
       if (name === 'deck') { floor = Math.max(floor, frame.height - box.top); continue }
       const cx = box.left + box.width / 2
@@ -281,7 +286,7 @@ export const createRig = (air: Air, capacity = 150) => {
         const base = up(box.bottom - (resource === 'lumber' ? 15 : 6) - (amount ? 9 : 4))
         const deck = onDeck(Math.max(0, base))
         const unit = Math.min(box.width / 2.1, box.height / 1.75) / px
-        const wish = amount ? 1.35 : 0.72
+        const wish = amount ? 1.7 : 0.72
         state.lift += (wish + (hot ? 0.14 : 0) - (down ? 0.12 : 0) - state.lift) * (1 - Math.exp(-dt * 16))
         const shown = Math.max(1, Math.min(6, amount))
         const spread = shown > 2 ? 0.66 : shown > 1 ? 0.80 : 1
@@ -316,11 +321,19 @@ export const createRig = (air: Air, capacity = 150) => {
       if (flat) {
         const near = onDeck(Math.max(0.1, y - h / 2))
         const far = onDeck(Math.max(0.2, y + h / 2))
-        put({ kind, x: x * lens(near * COS), y: -(near + far) / 2, z: 0.12, angle: 0, w: w * lens(near * COS), h: near - far, thick: THICK[kind], round: ROUND[kind], press: 0, seed: state.seed, flat, tint: TINT[el.dataset.tint ?? 'plain'] })
+        put({ kind, x: x * lens(near * COS), y: -(near + far) / 2, z: 0.12, angle: 0, w: w * lens(near * COS) * 1.07, h: near - far, thick: THICK[kind], round: ROUND[kind], press: 0, seed: state.seed, flat, tint: TINT[el.dataset.tint ?? 'plain'] })
         continue
       }
-      const z = rests(box.bottom, box.top, Boolean(el.dataset.behind)) + OFF[kind] + (el.dataset.lift ? Number(el.dataset.lift) : 0)
+      const z = (pane ? rests(pane.bottom, pane.top, false) + THICK.plank : rests(box.bottom, box.top, Boolean(el.dataset.behind))) + OFF[kind] + (el.dataset.lift ? Number(el.dataset.lift) : 0)
       put({ kind, x, y, z: z + state.lift, angle: -angle, w, h, thick: THICK[kind], round: ROUND[kind], press: off ? -1.6 : state.press, seed: state.seed, flat, mute: el.dataset.shade === 'none', tint: off ? asleep(el.dataset.tint ?? 'dim') : TINT[el.dataset.tint ?? 'plain'] })
+      if (el.dataset.frame) {
+        const bar = Math.min(0.95, w * 0.05)
+        const wood = { kind: 'plank' as const, angle: 0, thick: 0.9, round: 0.12, press: 0, flat: false, tint: TINT.plain }
+        for (const side of [-1, 1]) {
+          put({ ...wood, x, y: y + side * (h / 2 + bar / 2 - 0.22), z: z + 0.28, w: w + bar * 2 - 0.44, h: bar, seed: state.seed + side * 0.2 })
+          put({ ...wood, x: x + side * (w / 2 + bar / 2 - 0.22), y, z: z + 0.22, w: bar, h: h + 0.1, seed: state.seed + 0.1 + side * 0.2 })
+        }
+      }
       const cords = Number(el.dataset.cords ?? (kind === 'tag' ? 1 : 0))
       const reach = Number(el.dataset.cord ?? 16) / px
       const hung = kind === 'tag' && box.top > frame.height * 0.5
@@ -337,5 +350,5 @@ export const createRig = (air: Air, capacity = 150) => {
     flush()
   }
 
-  return { mesh, read, goods: () => goods, guest: () => guest, floor: () => floor, ledge: () => ledge, dispose: () => { source.dispose(); geometry.dispose(); look.surface.dispose(); look.depth.dispose() } }
+  return { mesh, read, goods: () => goods, guest: () => guest, stills: () => stills, floor: () => floor, ledge: () => ledge, dispose: () => { source.dispose(); geometry.dispose(); look.surface.dispose(); look.depth.dispose() } }
 }
