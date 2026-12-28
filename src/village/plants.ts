@@ -301,7 +301,12 @@ const hedgerow = (name: string, lean: boolean) => {
     const out = new THREE.Vector3(Math.cos(angle), Math.sin(angle), (random() - 0.5) * 0.6).normalize()
     const at = new THREE.Vector3(Math.cos(angle) * (0.38 + 0.12 * Math.max(0, Math.sin(angle)) + wave * 0.8), 0.76 + Math.sin(angle) * (0.52 + wave), across)
     const flower = lean || index % 9 < 4
+    const start = shape.positions.length
     card(shape, at, jitter(out, random, lean ? 0.2 : 0.9), lean ? 0.95 : (flower ? 0.28 : 0.27) + random() * 0.17, random() * 6.28, [0, flower ? 1 : 0], 0.20 + 0.72 * Math.max(0, out.y * 0.55 + 0.45), 0.4, 0.5, false, out)
+    for (let slot = start; slot < shape.positions.length; slot += 3) {
+      const y = shape.positions[slot + 1]
+      if (y < 0.66) shape.positions[slot] = Math.sign(at.x) * Math.max(Math.sign(at.x) * shape.positions[slot], 0.47 + (0.62 - y) * 0.08 + (slot % 5) * 0.011)
+    }
   }
   return finishSoft(shape)
 }
@@ -420,9 +425,11 @@ void main() {
       if (blooming) c = mix(c, vBloom * 0.95, smoothstep(0.50, 0.58, texture2D(uNoise, vWorld.xz * 0.9 + vWorld.y * 0.7).g) * 0.9 * smoothstep(0.24, 0.29, vInfo.y));
       vec2 face = abs(n.y) > 0.62 ? vWorld.xz : abs(n.x) > abs(n.z) ? vWorld.zy : vWorld.xy;
       vec2 wrap = face * 1.9;
+      wrap *= 1.0 + 1.6 * step(0.5, vLook.w);
       vec4 twig = textureGrad(uLeaf, vec2(0.02, 0.52) + fract(wrap) * 0.46, dFdx(wrap) * 0.46, dFdy(wrap) * 0.46);
       c = mix(deep * 0.45, c * (0.62 + 0.62 * twig.g), smoothstep(0.3, 0.6, twig.r));
       ao = (0.42 + 0.52 * h) * (0.78 + 0.44 * dapple);
+      c *= 1.0 - 0.5 * step(0.5, vLook.w) * (1.0 - smoothstep(20.0, 60.0, length(cameraPosition - vWorld)));
       n = normalize(n + vec3(dapple - 0.5, 0.0, clump - 0.5) * 0.9);
       through = 0.4;
     } else {
