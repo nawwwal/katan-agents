@@ -14,7 +14,7 @@ export const brick: Block = {
     const ledge = (Math.floor(step) + smooth(0.70, 1, step - Math.floor(step))) / steps
     const lift = smooth(0.35, -0.65, v)
     const corner = Math.min(...CORNERS.map(([cu, cv]) => Math.hypot(u - cu, v - cv)))
-    const level = 1 - smooth(0.60, 0.42, corner) * smooth(21, 11, depth)
+    const level = 1 - smooth(0.50, 0.36, corner) * smooth(21, 11, depth)
     const floor = -7.5 + smooth(0.45, -0.55, v) * 7
     return floor + ledge * (lift * 14 * level - floor) + (fbm2(x * 0.09 + sz, z * 0.09, 2) - 0.5) * 1.2
   },
