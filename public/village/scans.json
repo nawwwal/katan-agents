@@ -1,0 +1,503 @@
+{
+ "surfaces": {
+  "turf": {
+   "asset": "leafy_grass",
+   "sizeMetres": 2.0,
+   "meanAlbedoLinear": [
+    0.3198,
+    0.2357,
+    0.1061
+   ]
+  },
+  "path": {
+   "asset": "grass_path_2",
+   "sizeMetres": 1.0,
+   "meanAlbedoLinear": [
+    0.2841,
+    0.2324,
+    0.1368
+   ]
+  },
+  "chalk": {
+   "asset": "marble_cliff_04",
+   "sizeMetres": 12.657,
+   "meanAlbedoLinear": [
+    0.545,
+    0.3889,
+    0.2799
+   ]
+  },
+  "soil": {
+   "asset": "farm_soil",
+   "sizeMetres": 2.0,
+   "meanAlbedoLinear": [
+    0.0985,
+    0.0514,
+    0.0217
+   ]
+  },
+  "shore": {
+   "asset": "ganges_river_pebbles",
+   "sizeMetres": 2.16,
+   "meanAlbedoLinear": [
+    0.2324,
+    0.1954,
+    0.1553
+   ]
+  },
+  "thatch": {
+   "asset": "reed_roof_04",
+   "sizeMetres": 2.5,
+   "meanAlbedoLinear": [
+    0.3533,
+    0.2579,
+    0.1497
+   ]
+  },
+  "plaster": {
+   "asset": "white_plaster_02",
+   "sizeMetres": 1.0,
+   "meanAlbedoLinear": [
+    0.272,
+    0.2461,
+    0.1985
+   ]
+  },
+  "flint": {
+   "asset": "coral_stone_wall",
+   "sizeMetres": 2.0,
+   "meanAlbedoLinear": [
+    0.2863,
+    0.2336,
+    0.1765
+   ]
+  }
+ },
+ "trees": {
+  "cols": 8,
+  "rows": 8,
+  "cellPx": 384,
+  "azimuthStepDeg": 45,
+  "elevationDeg": 12,
+  "baseFromCellBottom": 0.04,
+  "aoWhiteIsOpen": true,
+  "list": [
+   {
+    "row": 0,
+    "name": "island_tree_01",
+    "node": "island_tree_01_LOD0",
+    "cellHeight": 5.352,
+    "cellWidth": 5.352,
+    "plantHeight": 4.614,
+    "trunkOffsetXZ": [
+     0.051,
+     -0.18
+    ],
+    "meanAlbedoLinear": [
+     0.1207,
+     0.126,
+     0.0418
+    ],
+    "meanAlbedoSRGB": [
+     97,
+     99,
+     58
+    ]
+   },
+   {
+    "row": 1,
+    "name": "tree_small_02",
+    "node": "tree_small_02_LOD0",
+    "cellHeight": 4.787,
+    "cellWidth": 4.787,
+    "plantHeight": 4.413,
+    "trunkOffsetXZ": [
+     -0.125,
+     -0.789
+    ],
+    "meanAlbedoLinear": [
+     0.1077,
+     0.1493,
+     0.0559
+    ],
+    "meanAlbedoSRGB": [
+     92,
+     108,
+     67
+    ]
+   },
+   {
+    "row": 2,
+    "name": "jacaranda_tree",
+    "node": "jacaranda_tree_LOD0",
+    "cellHeight": 28.162,
+    "cellWidth": 28.162,
+    "plantHeight": 19.298,
+    "trunkOffsetXZ": [
+     0.685,
+     -0.036
+    ],
+    "meanAlbedoLinear": [
+     0.1318,
+     0.1492,
+     0.0454
+    ],
+    "meanAlbedoSRGB": [
+     102,
+     108,
+     60
+    ]
+   },
+   {
+    "row": 3,
+    "name": "fir_tree_01",
+    "node": "fir_tree_01_a_LOD0",
+    "cellHeight": 19.526,
+    "cellWidth": 19.526,
+    "plantHeight": 18.784,
+    "trunkOffsetXZ": [
+     0.028,
+     0.284
+    ],
+    "meanAlbedoLinear": [
+     0.1106,
+     0.1402,
+     0.0458
+    ],
+    "meanAlbedoSRGB": [
+     93,
+     105,
+     60
+    ]
+   },
+   {
+    "row": 4,
+    "name": "fir_tree_01",
+    "node": "fir_tree_01_b_LOD0",
+    "cellHeight": 14.501,
+    "cellWidth": 14.501,
+    "plantHeight": 13.88,
+    "trunkOffsetXZ": [
+     -0.217,
+     0.042
+    ],
+    "meanAlbedoLinear": [
+     0.1057,
+     0.1355,
+     0.0438
+    ],
+    "meanAlbedoSRGB": [
+     91,
+     103,
+     59
+    ]
+   },
+   {
+    "row": 5,
+    "name": "fir_sapling_medium",
+    "node": "fir_sapling_medium_a_LOD0",
+    "cellHeight": 9.003,
+    "cellWidth": 9.003,
+    "plantHeight": 8.567,
+    "trunkOffsetXZ": [
+     0.247,
+     -0.068
+    ],
+    "meanAlbedoLinear": [
+     0.0982,
+     0.1233,
+     0.0433
+    ],
+    "meanAlbedoSRGB": [
+     88,
+     98,
+     59
+    ]
+   },
+   {
+    "row": 6,
+    "name": "othonna_cerarioides",
+    "node": "othonna_cerarioides_a",
+    "cellHeight": 2.018,
+    "cellWidth": 2.018,
+    "plantHeight": 1.909,
+    "trunkOffsetXZ": [
+     -0.058,
+     0.066
+    ],
+    "meanAlbedoLinear": [
+     0.1461,
+     0.1766,
+     0.0853
+    ],
+    "meanAlbedoSRGB": [
+     107,
+     117,
+     82
+    ]
+   },
+   {
+    "row": 7,
+    "name": "searsia_lucida",
+    "node": "searsia_lucida_a_LOD0",
+    "cellHeight": 2.545,
+    "cellWidth": 2.545,
+    "plantHeight": 2.134,
+    "trunkOffsetXZ": [
+     0.094,
+     -0.181
+    ],
+    "meanAlbedoLinear": [
+     0.1929,
+     0.1937,
+     0.0895
+    ],
+    "meanAlbedoSRGB": [
+     122,
+     122,
+     84
+    ]
+   }
+  ]
+ },
+ "near": {
+  "atlas": "near.webp",
+  "cells": 3,
+  "cellPx": 1024,
+  "vTop": 0,
+  "aoWhiteIsOpen": true,
+  "list": [
+   {
+    "name": "island_tree_01",
+    "file": "near-island_tree_01.bin",
+    "slot": 0,
+    "woodTriangles": 4989,
+    "leafQuads": 5500,
+    "vertices": 25068,
+    "positionScale": 4.6731,
+    "height": 4.673
+   },
+   {
+    "name": "tree_small_02",
+    "file": "near-tree_small_02.bin",
+    "slot": 1,
+    "woodTriangles": 4990,
+    "leafQuads": 5500,
+    "vertices": 25165,
+    "positionScale": 4.4699,
+    "height": 4.47
+   },
+   {
+    "name": "fir_tree_01",
+    "file": "near-fir_tree_01.bin",
+    "slot": 2,
+    "woodTriangles": 4990,
+    "leafQuads": 5500,
+    "vertices": 25195,
+    "positionScale": 18.8919,
+    "height": 18.892
+   }
+  ]
+ },
+ "sprays": {
+  "cols": 4,
+  "rows": 4,
+  "cellPx": 512,
+  "marginPx": 12,
+  "aoWhiteIsOpen": true,
+  "list": [
+   {
+    "cell": 0,
+    "row": 0,
+    "col": 0,
+    "name": "tree_small_02 spray",
+    "sizeMetres": 1.414,
+    "meanAlbedoLinear": [
+     0.0965,
+     0.1587,
+     0.0484
+    ]
+   },
+   {
+    "cell": 1,
+    "row": 0,
+    "col": 1,
+    "name": "island_tree_01 spray",
+    "sizeMetres": 1.443,
+    "meanAlbedoLinear": [
+     0.1224,
+     0.1329,
+     0.0311
+    ]
+   },
+   {
+    "cell": 2,
+    "row": 0,
+    "col": 2,
+    "name": "searsia_lucida spray",
+    "sizeMetres": 1.602,
+    "meanAlbedoLinear": [
+     0.1887,
+     0.2122,
+     0.0736
+    ]
+   },
+   {
+    "cell": 3,
+    "row": 0,
+    "col": 3,
+    "name": "didelta_spinosa spray",
+    "sizeMetres": 1.847,
+    "meanAlbedoLinear": [
+     0.2332,
+     0.2803,
+     0.0543
+    ]
+   },
+   {
+    "cell": 4,
+    "row": 1,
+    "col": 0,
+    "name": "fir branch a",
+    "sizeMetres": 1.787,
+    "meanAlbedoLinear": [
+     0.1124,
+     0.1449,
+     0.0457
+    ]
+   },
+   {
+    "cell": 5,
+    "row": 1,
+    "col": 1,
+    "name": "fir branch b",
+    "sizeMetres": 1.653,
+    "meanAlbedoLinear": [
+     0.1129,
+     0.1465,
+     0.0459
+    ]
+   },
+   {
+    "cell": 6,
+    "row": 1,
+    "col": 2,
+    "name": "othonna clump",
+    "sizeMetres": 1.556,
+    "meanAlbedoLinear": [
+     0.146,
+     0.1778,
+     0.0862
+    ]
+   },
+   {
+    "cell": 7,
+    "row": 1,
+    "col": 3,
+    "name": "nettle",
+    "sizeMetres": 0.224,
+    "meanAlbedoLinear": [
+     0.0751,
+     0.0925,
+     0.0238
+    ]
+   },
+   {
+    "cell": 8,
+    "row": 2,
+    "col": 0,
+    "name": "grass tuft a",
+    "sizeMetres": 0.392,
+    "meanAlbedoLinear": [
+     0.0872,
+     0.1012,
+     0.0251
+    ]
+   },
+   {
+    "cell": 9,
+    "row": 2,
+    "col": 1,
+    "name": "grass tuft b",
+    "sizeMetres": 0.334,
+    "meanAlbedoLinear": [
+     0.0874,
+     0.1008,
+     0.0271
+    ]
+   },
+   {
+    "cell": 10,
+    "row": 2,
+    "col": 2,
+    "name": "grass tuft c",
+    "sizeMetres": 0.424,
+    "meanAlbedoLinear": [
+     0.0943,
+     0.1021,
+     0.0284
+    ]
+   },
+   {
+    "cell": 11,
+    "row": 2,
+    "col": 3,
+    "name": "grass tuft d",
+    "sizeMetres": 0.398,
+    "meanAlbedoLinear": [
+     0.0929,
+     0.1017,
+     0.0276
+    ]
+   },
+   {
+    "cell": 12,
+    "row": 3,
+    "col": 0,
+    "name": "bermuda tuft",
+    "sizeMetres": 0.2,
+    "meanAlbedoLinear": [
+     0.0929,
+     0.1085,
+     0.0275
+    ]
+   },
+   {
+    "cell": 13,
+    "row": 3,
+    "col": 1,
+    "name": "celandine clump",
+    "sizeMetres": 0.547,
+    "meanAlbedoLinear": [
+     0.1835,
+     0.2003,
+     0.0274
+    ]
+   },
+   {
+    "cell": 14,
+    "row": 3,
+    "col": 2,
+    "name": "dandelion",
+    "sizeMetres": 0.232,
+    "meanAlbedoLinear": [
+     0.1836,
+     0.1583,
+     0.0209
+    ]
+   },
+   {
+    "cell": 15,
+    "row": 3,
+    "col": 3,
+    "name": "periwinkle",
+    "sizeMetres": 0.44,
+    "meanAlbedoLinear": [
+     0.2366,
+     0.1724,
+     0.0466
+    ]
+   }
+  ]
+ }
+}

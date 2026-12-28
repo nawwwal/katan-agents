@@ -33,6 +33,7 @@ export type VillageProps = {
   pendingAction?: GameAction
   presentation?: GamePresentation
   cinematic?: boolean
+  word?: string
   onAction: (action: GameAction) => void
   onConfirm?: () => void
   interactive: boolean
@@ -109,7 +110,7 @@ export const createWorld = (host: HTMLElement) => {
   const view = createView((x, z) => ground(x, z), () => walls)
   let told: VillageProps | undefined
   const play = createPlay(air, things, giant, view.camera)
-  const bed = createBed(air)
+  const bed = createBed(air, host.closest('.game-shell'))
   const reducing = matchMedia('(prefers-reduced-motion: reduce)')
   let shown = 0
   let holdUntil = 0
@@ -132,7 +133,7 @@ export const createWorld = (host: HTMLElement) => {
     const t0 = performance.now()
     terrain?.dispose()
     const land = createLand(game.board)
-    ink.draw(land, game)
+    ink.draw(land, game, told?.word)
     const mesh = createGround(land, air, ink.texture, giant, tier.step)
     const sea = createSea(land, air)
     const group = new THREE.Group()
@@ -149,14 +150,14 @@ export const createWorld = (host: HTMLElement) => {
   const populate = (game: GameDisplayState) => {
     if (!terrain) return
     const t0 = performance.now()
-    ink.draw(terrain.land, game)
+    ink.draw(terrain.land, game, told?.word)
     village = settle(terrain.land, terrain.heightAt, game)
     walls = village.map((home) => ({ x: home.x, z: home.z, yaw: home.yaw, length: FOOTPRINT[home.kind].length * home.scale, width: FOOTPRINT[home.kind].width * home.scale }))
     homes.sync(village, air.uTime.value)
     const stock = plantOut(terrain.land, terrain.heightAt, ink, game, village)
     plants.sync(stock)
     for (const kind of Object.keys(props) as Prop[]) props[kind].fill(stock.props.get(kind) ?? [])
-    signs.fill([...life.sync(terrain.land, terrain.heightAt, ink, game, village), ...gateSigns(terrain.land, terrain.heightAt, stock.gates)])
+    signs.fill([...life.sync(terrain.land, terrain.heightAt, ink, game, village), ...(told?.word ? [] : gateSigns(terrain.land, terrain.heightAt, stock.gates))])
     renderer.shadowMap.needsUpdate = true
     if (import.meta.env.DEV) console.info('populate', Math.round(performance.now() - t0))
   }
@@ -184,7 +185,7 @@ export const createWorld = (host: HTMLElement) => {
     ratio = Math.min(devicePixelRatio, tier.ratio, Math.sqrt((tier.name === 'phone' ? 1_500_000 : 5_200_000) / (width * height))) * easing
     renderer.setPixelRatio(ratio)
     renderer.setSize(width, height, false)
-    view.fit(width, height, bedLayout(width, height).height)
+    view.fit(width, height, told?.cinematic ? 214 : bedLayout(width, height).height)
     bed.fit(width, height)
   }
   const watcher = new ResizeObserver(resize)
@@ -240,7 +241,7 @@ export const createWorld = (host: HTMLElement) => {
     air.uTime.value += dt
     if (terrain && clouds.bake()) sky.cloudy.value = Math.min(1, sky.cloudy.value + dt * 0.8)
     hands.step(dt)
-    if (told?.cinematic && !reducing.matches) view.steer({ yaw: view.goal.yaw + dt * 0.012 }, 2)
+    if (told?.cinematic && !reducing.matches) view.steer({ yaw: Math.sin(air.uTime.value * 0.07) * 0.10 }, 2)
     view.calm(reducing.matches)
     view.step(dt)
     table.hint = robberPose().candidateHexId ?? table.hint
@@ -282,9 +283,11 @@ export const createWorld = (host: HTMLElement) => {
     shown += ((told.cinematic ? 0 : 1) - shown) * (1 - Math.exp(-dt * 4))
     const mine = currentActorId(told.game) === told.viewerPlayerId
     const low = view.now.d < 60
-    bed.sink(table.open || (!low && mine) || Boolean(told.pendingAction) ? 0 : low ? 1 : 0.34)
+    bed.sink(table.open || (!low && mine) || Boolean(told.pendingAction) || bed.clear() > 0.05 ? 0 : low ? 1 : 0.34)
     if (air.uTime.value >= holdUntil) lay()
     bed.step(dt)
+    bed.follow(dt, shown, reducing.matches)
+    say('--clear', (1 - bed.clear()).toFixed(2))
     say('--bed', `${(bed.depth() + (1 - shown) * 260).toFixed(1)}px`)
     say('--lane', (1 - smooth(18, 70, view.now.d)).toFixed(3))
     const pending = play.pending()
@@ -337,7 +340,7 @@ export const createWorld = (host: HTMLElement) => {
       homes.reset()
       raise(next.game)
     }
-    const town = JSON.stringify([next.game.roadOwners, next.game.buildings])
+    const town = JSON.stringify([next.word, next.game.roadOwners, next.game.buildings])
     if (town !== townKey) {
       townKey = town
       populate(next.game)
@@ -357,7 +360,8 @@ export const createWorld = (host: HTMLElement) => {
       if (next.presentation.actionType === 'end-turn') bed.ring()
     }
     if (next.cinematic !== before?.cinematic) {
-      if (next.cinematic) view.fly({ x: 0, z: 0, d: view.home() * 0.92, look: 0 }, 1.6)
+      resize()
+      if (next.cinematic) view.fly({ x: 0, z: 0, d: view.home(), look: 0 }, 1.6)
       else view.fly({ x: 0, z: 0, d: view.home(), yaw: 0, look: 0 }, 1.9)
     }
   }

@@ -4,6 +4,7 @@ import { RESOURCES } from '../game/types'
 import { WASH } from './homes'
 import { paint, POOLS, type Air } from './light'
 import { seeded } from './noise'
+import { createRig } from './rig'
 import { bind, createThings, type Piece, type Stand } from './things'
 
 const PX = 20
@@ -23,7 +24,7 @@ export const bedLayout = (width: number, height: number): BedLayout => {
     }
   }
   const short = height < 700
-  const scale = Math.min(1, width / 1280)
+  const scale = Math.min(1, width / 1430)
   const pile = 118 * scale
   const tool = 92 * scale
   const right = 270 * scale
@@ -68,8 +69,8 @@ void main() {
 const DECK_VERTEX = `
 varying vec3 vLocal;
 void main() {
-  vLocal = position;
   vWorld = (modelMatrix * vec4(position, 1.0)).xyz;
+  vLocal = vWorld;
   vNormalW = normal;
   gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
 }`
@@ -79,7 +80,7 @@ varying vec3 vLocal;
 void main() {
   vec3 n = normalize(vNormalW);
   bool front = n.z > 0.5;
-  float across = front ? vLocal.y * 0.85 + 4.0 : vLocal.z * 0.82;
+  float across = front ? vLocal.y * 0.85 + 4.45 : vLocal.z * 0.82;
   float plank = floor(across);
   float seam = abs(fract(across) - 0.5);
   float id = fract(sin(plank * 12.98) * 4375.5);
@@ -253,7 +254,7 @@ export type BedNews = { counts: Record<Resource, number>; spend?: Partial<Record
 const DEEP: Record<PlayerColor, string> = { coral: '#c8402f', blue: '#2f63b4', amber: '#e0a02a', ivory: '#f3eee0' }
 const WORDS: Record<PlayerColor, string> = { coral: '#fff7ee', blue: '#f4f9ff', amber: '#2f2410', ivory: '#27383d' }
 
-export const createBed = (world: Air) => {
+export const createBed = (world: Air, shell: Element | null) => {
   const scene = new THREE.Scene()
   const air: Air = {
     ...world,
@@ -283,6 +284,13 @@ export const createBed = (world: Air) => {
   const things = createThings(air)
   scene.add(things.group)
   const goods: Record<Resource, ReturnType<typeof things.crowd>> = { grain: things.crowd(sheaf(), 8), wool: things.crowd(fleece(), 8), lumber: things.crowd(log(), 8), brick: things.crowd(brick(), 8), ore: things.crowd(rock(), 8) }
+  const laidOut: Record<Resource, ReturnType<typeof things.crowd>> = { grain: things.crowd(sheaf(), 40), wool: things.crowd(fleece(), 40), lumber: things.crowd(log(), 40), brick: things.crowd(brick(), 40), ore: things.crowd(rock(), 40) }
+  const rig = createRig(air, { sin: SIN, cos: COS }, PX)
+  scene.add(rig.mesh)
+  let clear = 0
+  let rise = 0
+  let floor = 0
+  let travel = 0
   const shine = { value: 0 }
   const solo = (geometry: THREE.BufferGeometry, gloss = 0) => {
     const paintColour = { value: new THREE.Color(...WASH.coral) }
@@ -377,10 +385,6 @@ export const createBed = (world: Air) => {
     camera.top = height / PX
     camera.bottom = 0
     camera.updateProjectionMatrix()
-    const long = layout.deck / PX / SIN + 1.4
-    deck.geometry.dispose()
-    deck.geometry = new THREE.BoxGeometry(width / PX + 4, layout.lip / PX / COS + 2, long)
-    deck.position.set(0, -(layout.lip / PX / COS + 2) / 2, -long / 2)
     const flags = layout.flags
     flagGroup.rotation.set(-TILT, 0, 0)
     banners.forEach((banner, seat) => {
@@ -434,9 +438,11 @@ export const createBed = (world: Air) => {
     depthSpeed = (depthSpeed - omega * temp) * exp
     swingSpeed += (-swing * 90 - swingSpeed * 2.6) * dt
     swing += swingSpeed * dt
-    if (!news) return
+    if (!news) { for (const item of [...dice, bell, post, ...toys]) item.mesh.visible = false; return }
+    for (const item of [...dice, bell, post, ...toys]) item.mesh.visible = clear < 0.98
     const calm = news.reduced
-    const unit = layout.pile / PX / (layout.phone ? 3.75 : 3.5)
+    const room = 1 - clear
+    const unit = (layout.pile / PX / (layout.phone ? 3.75 : 3.5)) * Math.max(0.0001, room)
     const front = layout.phone ? 1.05 : 1.35
     ORDER.forEach((resource, slot) => {
       const spend = news!.spend?.[resource] ?? 0
@@ -455,7 +461,7 @@ export const createBed = (world: Air) => {
       })
       goods[resource].fill(stands)
     })
-    const side = layout.die / PX
+    const side = (layout.die / PX) * Math.max(0.0001, room)
     dice.forEach(({ mesh }, index) => {
       const rest = at(layout.dice + (index ? 0.62 : -0.62) * layout.die * 1.12, front + (index ? 0.15 : 0.5), side / 2)
       const face = showing(faces[index], index ? -0.34 : 0.26)
@@ -473,7 +479,7 @@ export const createBed = (world: Air) => {
       } else if (news!.roll && !calm) mesh.position.y += Math.max(0, Math.sin(clock * 2.1 + index * 0.6)) * 0.1
     })
     if (toss && clock - toss.at >= toss.long) toss = undefined
-    const bellSize = (layout.phone ? 0.95 : 2.1)
+    const bellSize = (layout.phone ? 0.95 : 2.1) * Math.max(0.0001, room)
     const foot = at(layout.bell, front + 0.4)
     post.mesh.scale.setScalar(bellSize)
     post.mesh.position.copy(foot)
@@ -481,7 +487,7 @@ export const createBed = (world: Air) => {
     bell.mesh.position.set(foot.x - 0.05 * bellSize, 2.66 * bellSize, foot.z)
     bell.mesh.rotation.set(0, 0, swing + (news.ring && !calm ? Math.sin(clock * 1.6) * 0.03 : 0))
     toys.forEach((toy, slot) => {
-      toy.mesh.visible = !layout.phone
+      toy.mesh.visible = !layout.phone && clear < 0.98
       if (layout.phone) return
       const live = news!.tools[slot]
       const wish = news!.chosen === slot ? 1 : 0
@@ -489,7 +495,7 @@ export const createBed = (world: Air) => {
       const spot = at(layout.tools[slot], front + 0.35, lifts[slot] * 0.7)
       toy.mesh.position.copy(spot)
       toy.mesh.rotation.y = slot === 0 ? 0.9 : slot === 4 ? 0.1 : 0.42
-      toy.mesh.scale.setScalar(live ? 1.5 : 1.15)
+      toy.mesh.scale.setScalar((live ? 1.5 : 1.15) * Math.max(0.0001, room))
     })
     banners.forEach((banner) => {
       banner.lift.value += (banner.wish - banner.lift.value) * (1 - Math.exp(-dt * 6))
@@ -499,27 +505,48 @@ export const createBed = (world: Air) => {
     })
   }
 
+  const follow = (dt: number, shown: number, reduced: boolean) => {
+    const { width, height } = size
+    travel = (layout.height - (layout.phone ? 20 : 16)) * depth / PX
+    rig.read(shell, { width, height, lip: layout.lip + rise, travel }, dt, reduced)
+    const wanted = rig.floor()
+    const ease = 1 - Math.exp(-dt * (reduced ? 40 : 13))
+    rise += ((wanted ? Math.max(0, rig.ledge() - layout.lip) : 0) - rise) * ease
+    clear += ((wanted ? 1 : 0) - clear) * ease
+    if (clear < 0.002) clear = 0
+    const rest = layout.height * shown
+    floor += (Math.max(rest, wanted) - floor) * ease
+    const spread = rig.goods()
+    for (const resource of RESOURCES) laidOut[resource].fill(spread[resource])
+    rig.frame({ width, lip: layout.lip + rise, floor, phone: layout.phone })
+    const lip = (layout.lip + rise) / PX / COS + 2
+    const long = Math.max(0.01, (floor - layout.lip - rise) / PX / SIN + 0.6)
+    deck.scale.set(width / PX + 4, lip, long)
+    const under = Math.min(0, floor - layout.lip - rise) / PX / COS
+    deck.position.set(0, -lip / 2 + under, -long / 2)
+    deck.visible = floor > 2
+  }
+
   const render = (renderer: THREE.WebGLRenderer, shown: number) => {
-    if (!news || shown <= 0.001) return
     const { height } = size
-    const travel = ((layout.height - (layout.phone ? 20 : 16)) * depth + (1 - shown) * layout.height * 1.6) / PX
     const back = 60
     camera.position.set(0, back * SIN, back * COS)
     camera.up.set(0, 1, 0)
     camera.lookAt(0, 0, 0)
-    camera.top = (height - layout.lip) / PX + travel
-    camera.bottom = -layout.lip / PX + travel
+    camera.top = (height - layout.lip - rise) / PX + travel
+    camera.bottom = -(layout.lip + rise) / PX + travel
     camera.near = -60
     camera.far = 200
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld()
-    const top = (height - layout.lip - layout.flags.top) / PX + travel + (1 - shown) * 8
+    const top = (height - layout.lip - rise - layout.flags.top) / PX + travel + (1 - shown) * 8
     flagGroup.position.set(0, top * COS, -top * SIN)
+    flagGroup.visible = shown > 0.01
     const half = size.width / 2 / PX + 2
     sun.target.position.set(0, 0, -2)
     sun.position.copy(sun.target.position).addScaledVector(air.uSun.value, 60)
     const shadow = sun.shadow.camera
-    shadow.left = -half; shadow.right = half; shadow.top = 14; shadow.bottom = -14; shadow.near = 20; shadow.far = 90
+    shadow.left = -half; shadow.right = half; shadow.top = 26; shadow.bottom = -16; shadow.near = 20; shadow.far = 90
     shadow.updateProjectionMatrix()
     renderer.shadowMap.needsUpdate = true
     renderer.autoClear = false
@@ -535,7 +562,8 @@ export const createBed = (world: Air) => {
   document.fonts?.load('800 60px Besley').then(() => { for (const banner of banners) banner.drawn = ''; news?.flags.forEach((flag, seat) => draw(seat, flag)) }, () => undefined)
 
   return {
-    fit, sync, step, render, shine,
+    fit, sync, step, follow, render, shine,
+    clear: () => clear,
     layout: () => layout,
     sink: (value: number) => { sunk = value },
     depth: () => depth * (layout.height - (layout.phone ? 20 : 16)),
@@ -547,6 +575,7 @@ export const createBed = (world: Air) => {
     },
     dispose: () => {
       things.dispose()
+      rig.dispose()
       deck.geometry.dispose(); deckLook.surface.dispose(); deckLook.depth.dispose()
       for (const item of [...dice, bell, post, ...toys]) { item.mesh.geometry.dispose(); item.look.surface.dispose(); item.look.depth.dispose() }
       for (const banner of banners) { banner.geometry.dispose(); banner.texture.dispose(); banner.look.surface.dispose(); banner.look.depth.dispose() }

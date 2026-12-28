@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import type { GameDisplayState } from '../game/types'
+import { LETTERS } from './letters'
 import { NUMERALS } from './numerals'
 import { lanePoint, seeded, vertexPoint, type Land } from './land'
 
@@ -30,11 +31,9 @@ export const createInk = (size: number) => {
     context.stroke()
   }
 
-  const outlines = new Map(Object.entries(NUMERALS).map(([value, glyph]) => [Number(value), new Path2D(glyph.path)]))
-  const numeral = (value: number, cx: number, cz: number, tall: number) => {
-    const glyph = NUMERALS[value]
-    const outline = outlines.get(value)!
-    const across = Math.min(tall * 0.94, 70 / glyph.wide) / 1000
+  const written = new Map(Object.entries(LETTERS).map(([letter, glyph]) => [letter, new Path2D(glyph.path)]))
+  const cut = (outline: Path2D, wide: number, cx: number, cz: number, tall: number) => {
+    const across = Math.min(tall * 0.94, 70 / wide) / 1000
     context.save()
     context.translate(cx, cz)
     context.scale(across, tall / 1000)
@@ -47,8 +46,8 @@ export const createInk = (size: number) => {
     context.fill(outline)
     context.restore()
   }
-
-  const draw = (land: Land, game: Pick<GameDisplayState, 'board' | 'roadOwners' | 'buildings'>) => {
+  const outlines = new Map(Object.entries(NUMERALS).map(([value, glyph]) => [Number(value), new Path2D(glyph.path)]))
+  const draw = (land: Land, game: Pick<GameDisplayState, 'board' | 'roadOwners' | 'buildings'>, word?: string) => {
     context.setTransform(1, 0, 0, 1, 0, 0)
     context.globalCompositeOperation = 'source-over'
     context.fillStyle = '#000'
@@ -102,10 +101,13 @@ export const createInk = (size: number) => {
     for (const cove of land.coves) {
       trace([[cove.x, cove.z], [cove.x + cove.ox * 34, cove.z + cove.oz * 34]], 3, '#b00000')
     }
-    for (const plot of land.plots) {
+    if (word) {
+      const row = land.plots.filter((plot) => Math.abs(plot.z) < 1).sort((left, right) => left.x - right.x)
+      row.forEach((plot, index) => { const letter = word[index]; if (LETTERS[letter]) cut(written.get(letter)!, LETTERS[letter].wide, plot.x, plot.z + 4, 66) })
+    } else for (const plot of land.plots) {
       if (!plot.tile.number) continue
       const spot = numeralSpot(plot.terrain)
-      numeral(plot.tile.number, plot.x + spot.u * 72, plot.z + spot.v * 72, spot.height)
+      cut(outlines.get(plot.tile.number)!, NUMERALS[plot.tile.number].wide, plot.x + spot.u * 72, plot.z + spot.v * 72, spot.height)
     }
     texture.needsUpdate = true
   }
@@ -119,5 +121,5 @@ export const createInk = (size: number) => {
     return { track: image.data[at] / 255, numeral: image.data[at + 1] / 255, yard: image.data[at + 2] / 255 }
   }
 
-  return { texture, draw: (land: Land, game: Pick<GameDisplayState, 'board' | 'roadOwners' | 'buildings'>) => { draw(land, game); settle() }, read, dispose: () => texture.dispose() }
+  return { texture, draw: (land: Land, game: Pick<GameDisplayState, 'board' | 'roadOwners' | 'buildings'>, word?: string) => { draw(land, game, word); settle() }, read, dispose: () => texture.dispose() }
 }

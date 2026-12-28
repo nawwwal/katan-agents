@@ -83,7 +83,7 @@ export const createView = (heightAt: (x: number, z: number) => number, obstacles
       const depth = d - y * Math.sin(slope) - z * Math.cos(slope)
       return { x: x / (depth * t * aspect), y: (y * Math.cos(slope) - z * Math.sin(slope)) / (depth * t) }
     }
-    const crown = Math.min(0.42, 0.13 + 70 / Math.max(1, height))
+    const crown = Math.min(0.46, (aspect < 1 ? 270 : 296) / Math.max(1, height))
     const room = 2 - shelf * 2 - crown
     let next = 260
     while (next < FARTHEST) {

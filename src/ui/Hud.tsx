@@ -92,7 +92,7 @@ function News({ game, humanId, presentation }: { game: GameDisplayState; humanId
       const won = Object.fromEntries(RESOURCES.filter((resource) => (presentation.resourceDeltas[player.id]?.[resource] ?? 0) > 0).map((resource) => [resource, presentation.resourceDeltas[player.id]?.[resource]]))
       return Object.keys(won).length ? [`${player.name} gets ${describeResources(won)}`] : []
     })
-    return <div className="news roll" role="status">
+    return <div className="prop news roll" data-fleeting="true" data-prop="slate" role="status">
       <strong>{sum}</strong>
       <p>{sum === 7 ? 'The giant is awake.' : Object.keys(gains).length ? `You get ${describeResources(gains)}.` : 'Nothing for you.'}{sum !== 7 && others.length ? <span>{others.join('. ')}.</span> : null}</p>
     </div>
@@ -104,7 +104,7 @@ function News({ game, humanId, presentation }: { game: GameDisplayState; humanId
   const line = said && player ? `${player.id === humanId ? 'You' : player.name} ${said}.` : presentation.events.at(-1)?.message
   const goods = Object.keys(gains).length ? `You get ${describeResources(gains)}.` : Object.keys(losses).length && who !== humanId ? `You lose ${describeResources(losses)}.` : ''
   if ((!line || presentation.actionType === 'end-turn') && !awards.length) return null
-  return <div className="news" role="status"><p>{line} {goods}{awards.map((award) => <span key={award}>{award}</span>)}</p></div>
+  return <div className="prop news" data-fleeting="true" data-prop="slate" role="status"><p>{line} {goods}{awards.map((award) => <span key={award}>{award}</span>)}</p></div>
 }
 
 function Goods({ game, humanId, layout }: { game: GameDisplayState; humanId: string; layout: ReturnType<typeof bedLayout> }) {
@@ -115,7 +115,7 @@ function Goods({ game, humanId, layout }: { game: GameDisplayState; humanId: str
       key={resource} type="button" data-roving="" tabIndex={index === roving.index ? 0 : -1} onFocus={() => roving.setActive(index)}
       className={`pile ${held[resource] ? '' : 'none'}`} style={{ left: layout.piles[index] - layout.pile / 2, width: layout.pile }}
       aria-label={`${held[resource]} ${RESOURCE_LABEL[resource].toLowerCase()}`}
-    ><span className="tag"><b>{held[resource]}</b>{layout.phone ? null : <i>{RESOURCE_LABEL[resource]}</i>}</span></button>)}
+    ><span className="prop hang tag" data-prop="tag"><b>{held[resource]}</b>{layout.phone ? null : <i>{RESOURCE_LABEL[resource]}</i>}</span></button>)}
   </div>
 }
 
@@ -139,7 +139,6 @@ export function Hud(props: HudProps) {
   const buy = inAction ? find('buy-development') : undefined
   const spots = [find('build-road'), find('build-settlement'), find('build-city')].map((action) => Boolean(inAction && action))
   const held = viewer?.development.length ?? 0
-  const canPlayCards = yours && ['pre-roll', 'action'].includes(game.phase)
   const point = (index?: number) => {
     setAbout(index)
     const kind = index === undefined ? undefined : TOOLS[index]
@@ -176,16 +175,17 @@ export function Hud(props: HudProps) {
       })}
     </ul>
     {layout.phone
-      ? <details className="menu" ref={menu} onClick={(event) => { if ((event.target as HTMLElement).closest('button')) menu.current?.removeAttribute('open') }}><summary aria-label="Menu"><i /><i /><i /></summary><nav className="marks">{marks}</nav></details>
-      : <nav className="marks" aria-label="Game">{marks}</nav>}
+      ? <details className="menu" ref={menu} onClick={(event) => { if ((event.target as HTMLElement).closest('button')) menu.current?.removeAttribute('open') }}><summary className="prop" data-prop="finger" data-cords={2} data-cord={60} aria-label="Menu"><i /><i /><i /></summary><nav className="prop marks" data-prop="finger">{marks}</nav></details>
+      : <nav className="prop marks" data-prop="finger" data-cords={2} data-cord={30} aria-label="Game">{marks}</nav>}
     <div className="words">
-      <p className="headline" aria-live="polite" key={`${who}${what}`}><strong>{who}</strong> {what}</p>
+      <p className="prop headline" data-fleeting="true" data-prop="banner" data-tint="bright" data-cords={2} data-cord={26} aria-live="polite" key={`${who}${what}`}><strong>{who}</strong> {what}</p>
       {presentation ? <News key={presentation.revision} game={game} humanId={humanId} presentation={presentation} /> : null}
     </div>
     <TradeWatch game={game} humanId={humanId} />
     {pendingAction ? <div className="ask" role="group" aria-label="Confirm this spot">
-      <button className="linen yes" data-weight="deep" autoFocus={!layout.phone} onClick={props.onConfirmAction}>Build it</button>
-      <button className="linen" onClick={props.onCancelAction}>Not yet</button>
+      <i className="prop stake" data-prop="rail" /><i className="prop stake" data-prop="rail" />
+      <button className="prop board yes" data-prop="tag" data-cords={0} data-tint="berry" data-weight="deep" autoFocus={!layout.phone} onClick={props.onConfirmAction}>Build it</button>
+      <button className="prop board" data-prop="tag" data-cords={0} data-weight="deep" onClick={props.onCancelAction}>Not yet</button>
     </div> : null}
     <div className="bed" style={{ height: layout.height }} onPointerEnter={() => { table.open = true }} onPointerLeave={() => { table.open = false }} onFocus={() => { table.open = true }} onBlur={() => { table.open = false }}>
       <Goods game={game} humanId={humanId} layout={layout} />
@@ -198,14 +198,13 @@ export function Hud(props: HudProps) {
             aria-pressed={kind === 'trade' || kind === 'development' ? undefined : placementMode === kind}
             aria-label={`${TOOL_NAME[index]}${cost ? `, costs ${cost}` : ''}`}
             onClick={() => use(index)} onPointerEnter={() => point(index)} onPointerLeave={() => point()} onFocus={() => point(index)} onBlur={() => point()}
-          ><span className="tag">{TOOL_NAME[index]}</span></button>
+          ><span className="prop hang tag" data-prop="tag" data-tint={placementMode === kind ? 'bright' : undefined}>{TOOL_NAME[index]}</span></button>
         })}
-        {!layout.phone && shown !== undefined && TOOLS[shown] !== 'trade' ? <span className="cost" style={{ left: layout.tools[shown] }}>{costLine(TOOLS[shown] as keyof typeof BUILD_COSTS)}</span> : null}
+        {!layout.phone && shown !== undefined && TOOLS[shown] !== 'trade' ? <span className="prop cost" data-prop="slate" style={{ left: layout.tools[shown] }}>{costLine(TOOLS[shown] as keyof typeof BUILD_COSTS)}</span> : null}
       </div>
-      <button className={`dice ${roll ? 'live' : ''}`} data-weight="deep" disabled={!roll} onClick={() => roll && onAction(roll)} style={{ left: layout.dice - (layout.phone ? 34 : 58), width: layout.phone ? 68 : 116 }} aria-label={roll ? 'Roll the dice' : game.lastRoll ? `Last roll ${game.lastRoll[0] + game.lastRoll[1]}` : 'Dice'}><span className="tag">Roll</span></button>
-      <button className={`bell ${end ? 'live' : ''}`} data-weight="deep" disabled={!end} onClick={() => end && onAction(end)} style={{ left: layout.bell - (layout.phone ? 28 : 54), width: layout.phone ? 54 : 108 }}><span className="tag">{layout.phone ? (end?.type === 'finish-road-building' ? 'Done' : 'End') : bell}</span></button>
+      <button className={`dice ${roll ? 'live' : ''}`} data-weight="deep" disabled={!roll} onClick={() => roll && onAction(roll)} style={{ left: layout.dice - (layout.phone ? 34 : 58), width: layout.phone ? 68 : 116 }} aria-label={roll ? 'Roll the dice' : game.lastRoll ? `Last roll ${game.lastRoll[0] + game.lastRoll[1]}` : 'Dice'}><span className="prop hang tag" data-prop="tag" data-tint={roll ? 'berry' : undefined}>Roll</span></button>
+      <button className={`bell ${end ? 'live' : ''}`} data-weight="deep" disabled={!end} onClick={() => end && onAction(end)} style={{ left: layout.bell - (layout.phone ? 28 : 54), width: layout.phone ? 54 : 108 }}><span className="prop hang tag" data-prop="tag" data-tint={end ? 'berry' : undefined}>{layout.phone ? (end?.type === 'finish-road-building' ? 'Done' : 'End') : bell}</span></button>
     </div>
-    {canPlayCards && held ? <button className="linen pocket" onClick={() => onDialog('cards')}>{held === 1 ? 'Your card' : `Your ${held} cards`}</button> : null}
-    {error ? <div className="toast" role="alert">{error}</div> : null}
+    {error ? <div className="prop toast" data-prop="slate" role="alert">{error}</div> : null}
   </div>
 }

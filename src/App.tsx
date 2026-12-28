@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useGameAudio } from './audio/useGameAudio'
 import { applyAction, createGame, currentActorId, getPlayerView } from './game/engine'
+import { chooseSimulationAction } from './game/simulationPolicy'
 import { toDisplayState } from './game/room'
 import { defaultBoardOptions, type BoardOptions, type GameAction } from './game/types'
 import { useGame } from './game/useGame'
@@ -31,6 +32,18 @@ const boardSector = (x: number, z: number) => {
   if (Math.hypot(x, z) < 0.7) return 'center'
   const sectors = ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east']
   return sectors[(Math.round(Math.atan2(z, x) / (Math.PI / 4)) + sectors.length) % sectors.length]
+}
+
+const TITLE_SEED = 91
+const titleGame = () => {
+  let state = createGame({ seed: TITLE_SEED, privateRandomSeed: 7, controllers: ['agent', 'agent', 'agent', 'agent'], names: ['Asha', 'Marlow', 'Ansel', 'Wren'] })
+  for (let step = 0; step < 260 && Object.keys(state.buildings).length < 14 && state.phase !== 'game-over'; step += 1) {
+    const action = chooseSimulationAction(getPlayerView(state, currentActorId(state)))
+    const result = action ? applyAction(state, action) : undefined
+    if (!result?.ok) break
+    state = result.state
+  }
+  return toDisplayState(getPlayerView(state, state.players[0].id))
 }
 
 /**
@@ -177,7 +190,9 @@ export default function App() {
     : preview === 'cards' || preview === 'rules' || preview === 'history' ? preview : null)
   const [placementMode, setPlacementMode] = useState<PlacementMode>(null)
   const [pendingAction, setPendingAction] = useState<GameAction>()
-  const displayedGame = game ?? previewState?.game ?? previewGame
+  const opening = useMemo(titleGame, [])
+  const onTitle = !game && !previewState && stage !== 'create'
+  const displayedGame = game ?? previewState?.game ?? (onTitle ? opening : previewGame)
   const actorId = game ? currentActorId(game) : undefined
   const viewerMustAct = Boolean(game && actorId === viewerPlayerId && game.phase !== 'game-over')
   // Two different questions. `yourMove` is "the board is yours to act on", which
@@ -322,7 +337,7 @@ export default function App() {
   const hudError = error ?? (connectionState === 'reconnecting' ? 'Reconnecting to the room…' : connectionState === 'connecting' ? 'Connecting to the room…' : undefined)
 
   return <main className="game-shell">
-    <Village game={displayedGame} placementMode={placementMode} pendingAction={pendingAction} presentation={presentation} cinematic={stage !== 'match'} onAction={act} onConfirm={confirmPendingAction} interactive={yourMove} sending={submitting} viewerPlayerId={viewerPlayerId ?? previewState?.viewerPlayerId} />
+    <Village game={displayedGame} placementMode={placementMode} pendingAction={pendingAction} presentation={presentation} cinematic={stage !== 'match'} word={onTitle ? 'KATAN' : undefined} onAction={act} onConfirm={confirmPendingAction} interactive={yourMove} sending={submitting} viewerPlayerId={viewerPlayerId ?? previewState?.viewerPlayerId} />
     {stage === 'match' && (game ?? previewState?.game) && (viewerPlayerId ?? previewState?.viewerPlayerId) ? <><Hud
       game={(game ?? previewState!.game)}
       humanId={(viewerPlayerId ?? previewState!.viewerPlayerId)}

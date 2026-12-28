@@ -7,7 +7,7 @@ import { uiSound } from './uiSound'
  * the overlay is up. None of these layers hold anything focusable, so the focus
  * trap is unaffected by the exemption.
  */
-const WORLD_LAYERS = '.game-canvas, .ocean-layer, .vignette, .copyright-note'
+const WORLD_LAYERS = '.village, .board-targets'
 const FOCUSABLE = 'button:not(:disabled), select:not(:disabled), input:not(:disabled), [tabindex]:not([tabindex="-1"])'
 
 /**
@@ -59,7 +59,7 @@ export function useOverlay(
       uiSound('ui-close')
       siblings.forEach((element, index) => { element.inert = previousInert[index] })
       if (previousFocus?.isConnected) previousFocus.focus()
-      else document.querySelector<HTMLElement>('.board-targets button, .turn-panel, .turn-marks button:not(:disabled)')?.focus()
+      else document.querySelector<HTMLElement>('.bed button:not(:disabled)')?.focus()
     }
   }, [])
 }
