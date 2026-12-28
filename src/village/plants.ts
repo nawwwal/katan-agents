@@ -147,10 +147,9 @@ const blossom = (shape: Soft, at: THREE.Vector3, out: THREE.Vector3, size: numbe
     const a = point(angle, 0.10, 0, 0.10)
     const b = point(angle - 0.60, 0.62, 0.26 + lift, 0.58)
     const c = point(angle - 0.40, 0.98, 0.34 + lift, 0.88)
-    const d = point(angle, 1.08, 0.24 + lift, 1)
-    const e = point(angle + 0.40, 0.98, 0.32 + lift, 0.94)
-    const f = point(angle + 0.60, 0.62, 0.20 + lift, 0.66)
-    shape.indices.push(a, b, c, a, c, d, a, d, e, a, e, f)
+    const d = point(angle + 0.34, 1.02, 0.30 + lift, 1)
+    const e = point(angle + 0.60, 0.62, 0.20 + lift, 0.66)
+    shape.indices.push(a, b, c, a, c, d, a, d, e)
   }
   const eye = [0, 1, 2, 3].map((corner) => point(roll + corner * Math.PI / 2, 0.17, 0.16, 2))
   shape.indices.push(eye[0], eye[1], eye[2], eye[0], eye[2], eye[3])
@@ -345,13 +344,13 @@ const hedgerow = (name: string, lean: boolean) => {
       if (y < 0.66) shape.positions[slot] = Math.sign(at.x) * Math.max(Math.sign(at.x) * shape.positions[slot], 0.47 + (0.62 - y) * 0.08 + (slot % 5) * 0.011)
     }
   }
-  if (!lean) for (let index = 0; index < 84; index += 1) {
+  if (!lean) for (let index = 0; index < 60; index += 1) {
     const angle = Math.PI * (-0.10 + 1.20 * ((index * 0.618 + 0.13) % 1))
     const across = -1.16 + ((index * 0.7549 + 0.4) % 1) * 2.32
     const out = jitter(new THREE.Vector3(Math.cos(angle), Math.sin(angle) + 0.18, 0), random, 0.7).normalize()
     const swell = 0.10 + random() * 0.10
     const at = new THREE.Vector3(Math.cos(angle) * (0.50 + swell + 0.10 * Math.max(0, Math.sin(angle))), 0.78 + Math.sin(angle) * (0.56 + swell), across)
-    blossom(shape, at, out, 0.040 + random() * 0.030, random() * 6.28, 0.62 + 0.38 * Math.max(0, out.y))
+    blossom(shape, at, out, 0.045 + random() * 0.032, random() * 6.28, 0.62 + 0.38 * Math.max(0, out.y))
   }
   if (!lean) for (const end of [-1, 1]) for (let index = 0; index < 24; index += 1) {
     const angle = index * 2.39996
@@ -459,7 +458,7 @@ void main() {
   } else if (vInfo.x > 3.5) {
     c = vUv.x > 1.5 ? vec3(0.70, 0.46, 0.07) : vBloom * mix(0.30, 1.08, vUv.x) * (0.80 + 0.40 * texture2D(uNoise, vWorld.xz * 2.3 + vWorld.y).g) + 0.02 * vUv.x;
     ao = mix(0.55, 1.0, min(vUv.x, 1.0)) * vInfo.y;
-    through = 0.5;
+    through = 0.18;
   } else if (vInfo.x > 2.5) {
     c = rubble(vStone, n) * vec3(1.42, 1.42, 1.40);
     if (n.y > 0.9) c *= vec3(0.52, 0.58, 0.44);

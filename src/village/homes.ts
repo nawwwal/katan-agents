@@ -37,9 +37,9 @@ export const WASH: Record<PlayerColor, [number, number, number]> = {
 }
 
 const LIME: Record<PlayerColor, [number, number, number]> = {
-  coral: [0.860, 0.265, 0.175],
-  blue: [0.165, 0.375, 0.720],
-  amber: [0.900, 0.545, 0.115],
+  coral: [0.800, 0.175, 0.105],
+  blue: [0.120, 0.315, 0.700],
+  amber: [0.880, 0.470, 0.070],
   ivory: [0.880, 0.860, 0.800],
 }
 
@@ -197,15 +197,15 @@ void main() {
     lime *= mix(1.0, clamp(grain, 0.65, 1.35), 0.32 * detail);
     float sunned = smoothstep(-0.1, 0.8, dot(n, uSun));
     float chalk = smoothstep(0.9, 3.8, vCoord.y + (fine.r - 0.5) * 1.6) * (0.35 + 0.65 * sunned);
-    lime = mix(lime, vec3(lum(lime)) * 1.12 + 0.055, chalk * 0.24);
+    lime = mix(lime, vec3(lum(lime)) * 1.12 + 0.055, chalk * 0.10);
     float gap = vPane.w > 0.5 ? vPane.x : 9.0;
     float streak = texture2D(uNoise, vec2(q.x * 1.15, q.y * 0.07)).g;
     float drip = smoothstep(0.42, 0.70, streak);
     float wet = vPane.w > 0.5 ? clamp(vPane.y, 0.0, 1.0) : 0.0;
-    lime *= 1.0 - wet * (0.07 + 0.22 * drip) * vec3(0.9, 0.95, 1.15);
+    lime *= 1.0 - wet * (0.03 + 0.10 * drip) * vec3(0.9, 0.95, 1.15);
     lime *= 1.0 - 0.04 * smoothstep(0.62, 0.84, streak);
     float damp = 1.0 - smoothstep(0.62, 1.05, vCoord.y + (fine.r - 0.5) * 0.55 + (broad.r - 0.5) * 0.2);
-    lime = mix(lime, lime * vec3(0.60, 0.66, 0.50), damp * 0.72);
+    lime = mix(lime, lime * vec3(0.60, 0.66, 0.50), damp * 0.38);
     lime *= 1.0 - 0.30 * (1.0 - smoothstep(0.08, 0.70, gap + (fine.r - 0.5) * 0.25));
     lime *= 1.0 - 0.28 * (vPane.w > 0.5 ? vPane.z : 0.0);
     vec3 coat = part == 10 ? vec3(0.840, 0.825, 0.775) : vWash;
@@ -221,7 +221,7 @@ void main() {
     float reed = lum(mix(texture2D(uThatch, uv).rgb, texture2D(uThatch, uv * vec2(0.77, 0.61) + vec2(0.31, 0.47)).rgb, 0.45)) / ${luma(mean('thatch'))};
     float strand = texture2D(uNoise, vec2(q.x * 1.3, q.y * 0.07)).g;
     float straw = texture2D(uNoise, vec2(q.x * 5.1, q.y * 0.22)).g;
-    c = mix(vec3(0.500, 0.350, 0.175), vec3(0.385, 0.275, 0.150), smoothstep(0.3, 0.7, broad.r * 0.6 + fract(vSeed * 7.7) * 0.4));
+    c = mix(vec3(0.430, 0.285, 0.135), vec3(0.330, 0.225, 0.115), smoothstep(0.3, 0.7, broad.r * 0.6 + fract(vSeed * 7.7) * 0.4));
     if (part == 12) c = mix(c, vec3(lum(c)), 0.12) * 1.17;
     c *= 0.92 + 0.16 * strand;
     c *= mix(1.0, 0.88 + 0.24 * straw, close * (1.0 - detail * 0.6));
@@ -503,7 +503,7 @@ export const createHomes = (air: Air) => {
         set.spot.setXYZW(index, home.x, home.y, home.z, home.yaw)
         set.home.setXYZW(index, home.pivot.x, home.pivot.z, home.scale, home.seed)
         const scheme = schemes.get(home) ?? 0
-        const wash = scheme === 1 ? LIME[home.color].map((tone) => tone * 0.90 + 0.075) : LIME[home.color]
+        const wash = scheme === 1 ? LIME[home.color].map((tone) => tone * 0.92 + 0.045) : LIME[home.color]
         const lift = 0.95 + ((home.seed * 13.7) % 1) * 0.1
         const lean = (((home.seed * 29.3) % 1) - 0.5) * 0.1
         set.wash.setXYZ(index, wash[0] * lift * (1 + lean), wash[1] * lift, wash[2] * lift * (1 - lean))
