@@ -169,7 +169,7 @@ void main() {
   vec3 chalk = vec3(0.800, 0.795, 0.775);
   float cliff = vMore.z * smoothstep(0.365, 0.415, steep - torn * 0.42);
   float fold = texture2D(uNoise, vec2((q.x - q.y) * 0.016, vWorld.y * 0.004)).r;
-  vec3 face = vec3(0.930, 0.920, 0.890) * (0.86 + 0.18 * fold);
+  vec3 face = vec3(0.880, 0.915, 0.960) * (0.86 + 0.18 * fold);
   if (cliff > 0.01) {
     if (handy > 0.01) face *= mix(vec3(1.0), wallStuff(2, n, 0.62, 0.10), 0.44 * handy);
     float streak = texture2D(uNoise, vec2((q.x - q.y) * 0.061, vWorld.y * 0.011)).r * 0.5 + texture2D(uNoise, vec2((q.x + q.y) * 0.11, vWorld.y * 0.05)).g * 0.5;
@@ -195,7 +195,7 @@ void main() {
   float worn = smoothstep(0.10, 0.36, ink.r + roughCut);
   c = mix(c, mix(turf, vec3(0.56, 0.52, 0.38), 0.5), worn * 0.8 * (1.0 - cliff));
   float crown = smoothstep(0.86, 0.96, ink.r + (fine.g - 0.5) * 0.16 + (grit.g - 0.5) * 0.14) * close;
-  vec3 way = mix(vec3(0.770, 0.720, 0.625), vec3(0.690, 0.635, 0.535), smoothstep(0.35, 0.7, far.r));
+  vec3 way = mix(vec3(0.755, 0.738, 0.690), vec3(0.670, 0.645, 0.590), smoothstep(0.35, 0.7, far.r));
   float near = 1.0 - smoothstep(5.0, 34.0, dist);
   float pebble = near > 0.0 ? texture2D(uNoise, q * 4.3).g : 0.5;
   float flint = near > 0.0 ? texture2D(uNoise, q * 0.93 + 0.37).b : 0.5;
@@ -212,7 +212,7 @@ void main() {
   float lip = smoothstep(0.08, 0.40, ink.g + creep * 0.5) * (1.0 - cut);
   float overgrown = 1.0 - 0.80 * smoothstep(0.15, 0.7, gloom(vWorld));
   c = mix(c, mix(c * 0.62, vec3(0.34, 0.29, 0.19), 0.35), lip * 0.9 * overgrown);
-  vec3 bed = mix(vec3(0.720, 0.715, 0.690), vec3(0.860, 0.858, 0.840), smoothstep(0.28, 0.66, mid.r * 0.6 + far.b * 0.4));
+  vec3 bed = mix(vec3(0.695, 0.715, 0.735), vec3(0.830, 0.860, 0.900), smoothstep(0.28, 0.66, mid.r * 0.6 + far.b * 0.4));
   float tuft = smoothstep(0.66, 0.76, fine.b * 0.6 + mid.b * 0.4) * close;
   bed *= skin(4, q * 1.4, 0.1, 0.42 * step(0.01, cut));
   vec2 lean = normalize(uSun.xz) * mix(0.75, 2.5, uRise);

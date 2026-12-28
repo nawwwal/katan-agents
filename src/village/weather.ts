@@ -25,9 +25,9 @@ void main() {
     vec2 p = vec2(turn * mix(5.2, 8.6, k) + k * 3.7 + uTime * 0.0006, 0.0);
     float bank = texture2D(uNoise, vec2(p.x * 0.047, 0.31 + k * 0.4)).r;
     float tall = smoothstep(0.34, 0.54, bank) * mix(0.066, 0.030, k);
-    vec2 s1 = vec2(turn, h * 1.15) * mix(3.1, 5.6, k);
-    float puff = texture2D(uNoise, s1 + k).r * 0.62 + texture2D(uNoise, s1 * 2.7 + 0.3).g * 0.38;
-    float puffed = texture2D(uNoise, s1 + k + vec2(-0.022, 0.030)).r * 0.62 + texture2D(uNoise, s1 * 2.7 + 0.3 + vec2(-0.03, 0.04)).g * 0.38;
+    vec2 s1 = vec2(turn, h * 1.25) * mix(1.9, 3.2, k);
+    float puff = texture2D(uNoise, s1 + k).r * 0.72 + texture2D(uNoise, s1 * 2.3 + 0.3).r * 0.28;
+    float puffed = texture2D(uNoise, s1 + k + vec2(-0.010, 0.014)).r * 0.72 + texture2D(uNoise, s1 * 2.3 + 0.3 + vec2(-0.015, 0.02)).r * 0.28;
     float body = tall * (0.55 + 0.9 * puff) - (h - mix(0.010, 0.004, k));
     float a = smoothstep(0.0, 0.0035, body) * smoothstep(mix(0.007, 0.002, k), mix(0.013, 0.006, k), h + (puff - 0.5) * 0.004);
     float lit = clamp(0.62 + (puff - puffed) * 3.6 + smoothstep(0.0, 0.05, h) * 0.3 - smoothstep(0.004, 0.022, body) * 0.24, 0.0, 1.0);

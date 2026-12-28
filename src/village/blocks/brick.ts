@@ -7,7 +7,7 @@ export const brick: Block = {
     const wobble = (fbm2(x * 0.04 + sx, z * 0.04 + sz, 2) - 0.5) * 0.30
     const steps = variant === 1 ? 4 : 3
     const wall = smooth(38, 3, depth + wobble * 20 + smooth(0.0, 0.6, v) * 16)
-    const spur = smooth(0.34, 0.06, Math.hypot(u - 0.46, (v - 0.22) * 0.8)) * 0.36
+    const spur = smooth(0.34, 0.06, Math.hypot(u - 0.60, (v - 0.22) * 0.8)) * 0.36
     const step = Math.max(wall, spur) * steps
     const ledge = (Math.floor(step) + smooth(0.70, 1, step - Math.floor(step))) / steps
     const lift = smooth(0.35, -0.65, v)
