@@ -5,7 +5,7 @@ import { chooseSimulationAction } from './game/simulationPolicy'
 import { toDisplayState } from './game/room'
 import { defaultBoardOptions, type BoardOptions, type GameAction } from './game/types'
 import { useGame } from './game/useGame'
-import { robberPose, setRobberPose } from './village/robber'
+import { table } from './village/table'
 import { Village, type PlacementMode } from './village/Village'
 import { Dialogs } from './ui/Dialogs'
 import { Hud, type DialogName } from './ui/Hud'
@@ -53,9 +53,11 @@ const titleGame = () => {
  * the `import.meta.env.DEV` guard and never reachable from the shipped app.
  */
 type UiPreviewStage = 'match' | 'trade' | 'trade-sent' | 'trade-declined' | 'trade-no-takers' | 'trade-accepted' | 'trade-empty' | 'trade-response' | 'trade-watch'
-  | 'cards' | 'rules' | 'history' | 'summary' | 'introduction' | 'robber' | 'victim' | 'setup'
+  | 'cards' | 'rules' | 'history' | 'summary' | 'introduction' | 'robber' | 'victim' | 'setup' | 'crowd'
 const UI_PREVIEW_STAGES: UiPreviewStage[] = ['match', 'trade', 'trade-sent', 'trade-declined', 'trade-no-takers', 'trade-accepted', 'trade-empty', 'trade-response', 'trade-watch',
-  'cards', 'rules', 'history', 'summary', 'introduction', 'robber', 'victim', 'setup']
+  'cards', 'rules', 'history', 'summary', 'introduction', 'robber', 'victim', 'setup', 'crowd']
+
+const SPOKEN: Partial<Record<GameAction['type'], string>> = { 'place-settlement': 'build a house', 'build-settlement': 'build a house', 'place-road': 'lay a road', 'build-road': 'lay a road', 'build-city': 'grow a town', 'move-robber': 'send the giant' }
 
 const uiPreviewStage = (): UiPreviewStage | undefined => {
   if (!import.meta.env.DEV) return undefined
@@ -69,6 +71,25 @@ const buildUiPreview = (stage: UiPreviewStage) => {
   // fifty corners at once. It is the state the marker language is hardest in,
   // and the one a hit-area regression would show up in first, so it gets to be
   // reachable rather than reachable-only-by-starting-a-real-match.
+  if (stage === 'crowd') {
+    let tick = 0
+    const random = () => { tick += 1; return ((tick * 9301 + 49297) % 233280) / 233280 }
+    state = createGame({ seed: 77, controllers: ['human', 'agent', 'agent', 'agent'], names: ['You', 'Marlow', 'Ansel', 'Ivo'] })
+    for (let turn = 0; turn < 420 && state.phase !== 'game-over'; turn += 1) {
+      const seat = currentActorId(state)
+      const choice = seat ? chooseSimulationAction(getPlayerView(state, seat)) : undefined
+      const next = choice ? applyAction(state, choice, random) : undefined
+      if (!next?.ok) break
+      state = next.state
+    }
+    const [you] = state.players
+    you.resources = { brick: 9, lumber: 9, ore: 9, grain: 9, wool: 9 }
+    state.phase = 'action'
+    state.pendingTrade = undefined
+    state.activePlayerIndex = 0
+    state.actingPlayerId = undefined
+    return { game: toDisplayState(getPlayerView(state, you.id)), viewerPlayerId: you.id }
+  }
   if (stage === 'setup') {
     // Whoever the snake order actually starts with, not seat zero. A fresh game
     // does not always open on the human, and viewing it from a seat that cannot
@@ -287,7 +308,7 @@ export default function App() {
       const tile = game.board.hexes.find((candidate) => candidate.id === hexId)
       return tile ? `${terrainName(tile.terrain)}${tile.number ? ` ${tile.number}` : ''}` : undefined
     }).filter(Boolean).join(', ')
-    let description = action.type.replaceAll('-', ' ')
+    let description = SPOKEN[action.type] ?? action.type.replaceAll('-', ' ')
     let point: { x: number; z: number } | undefined
     if ('vertexId' in action) {
       const vertex = game.board.vertices[action.vertexId]
@@ -361,16 +382,12 @@ export default function App() {
     {yourMove ? <div className="sr-only board-targets" role="group" aria-label="Board targets">
       {boardActions.map((action, index) => {
         const target = 'vertexId' in action ? action.vertexId : 'edgeId' in action ? action.edgeId : 'hexId' in action ? action.hexId : index
-        // Highlight follows focus. Tabbing through this list drives the same
-        // candidate the drag does, so the 3D board answers a keyboard the way
-        // it answers a finger, and the list stops being a screen-reader
-        // accommodation bolted onto a mouse-only board.
-        const robber = action.type === 'move-robber'
+        const mode = action.type === 'build-road' ? 'road' : action.type === 'build-settlement' ? 'settlement' : action.type === 'build-city' ? 'city' : undefined
         return <button
           key={`${action.type}-${target}`}
           onClick={() => act(action)}
-          onFocus={robber ? () => setRobberPose({ stage: 'armed', candidateHexId: action.hexId }) : undefined}
-          onBlur={robber ? () => { if (robberPose().candidateHexId === action.hexId) setRobberPose({ stage: 'called', candidateHexId: undefined }) } : undefined}
+          onFocus={() => { table.hint = String(target); if (mode) setPlacementMode(mode) }}
+          onBlur={() => { if (table.hint === String(target)) table.hint = undefined }}
         >{describeBoardAction(action, index, boardActions.length)}</button>
       })}
     </div> : null}

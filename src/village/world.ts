@@ -22,7 +22,6 @@ import { bedLayout, createBed, type BedNews } from './bed'
 import { createHands } from './hands'
 import { createPlay } from './play'
 import { table } from './table'
-import { robberPose } from './robber'
 import { currentActorId } from '../game/engine'
 import { visibleScore } from '../game/room'
 import { scape } from '../audio/scape'
@@ -249,7 +248,6 @@ export const createWorld = (host: HTMLElement) => {
     if (told?.cinematic && !reducing.matches) view.steer({ yaw: Math.sin(air.uTime.value * 0.07) * 0.10 }, 2)
     view.calm(reducing.matches)
     view.step(dt)
-    table.hint = robberPose().candidateHexId ?? table.hint
     play.step(dt, reducing.matches)
     serve(dt)
     life.step(air.uTime.value, view.now.d < 240, view.now, reducing.matches)
