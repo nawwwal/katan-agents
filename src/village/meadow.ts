@@ -15,6 +15,7 @@ varying vec3 vTone;
 varying float vUp;
 varying float vHead;
 varying float vAway;
+varying vec3 vPetal;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 void main() {
   float cell = uSpread.x;
@@ -46,17 +47,26 @@ void main() {
   float girth = mix(1.0, 0.72, grain) * mix(1.0, uSpread.z * 1.6, step(1.1, uSpread.z));
   float headed = aBlade.x;
   float flower = step(0.945, r1) * (1.0 - grain) * (1.0 - wood);
-  float scale = headed > 0.5 ? max(flower * 0.05, grain * 0.055) : 1.0;
+  float away = smoothstep(14.0, 70.0, length(vec3(q.x, field.r, q.y) - cameraPosition));
+  float scale = headed > 0.5 ? max(flower * mix(0.062 + 0.03 * r2, 0.066, away), grain * 0.055) : 1.0;
+  if (flower > 0.5 && headed > 0.5) girth = mix(1.0, girth, away);
+  vPetal = vec3(p.xz, flower * headed);
   vec3 local;
   if (headed > 0.5) {
     local = vec3(aSeat.z * 0.12 + p.x * scale * girth, 0.0, p.z * scale * girth);
     local.y = grown * 1.02 + p.y * scale * (grain > 0.5 ? 3.4 : 1.0);
     if (flower < 0.5 && grain < 0.5) local.y = -2.0;
+    if (flower > 0.5) local.y = grown * 1.02 + p.y * scale * 0.2;
   } else {
     local = vec3(p.x * girth, up * grown, p.z * girth);
     local.xz += aBlade.yz * up * up * grown * 0.55;
   }
   local.xz = vec2(local.x * c + local.z * s, -local.x * s + local.z * c);
+  if (flower * headed > 0.5) {
+    vec2 toward = normalize(cameraPosition.xz - q);
+    vec2 petal = vec2(p.x * c + p.z * s, -p.x * s + p.z * c) * scale * girth;
+    local.y -= dot(petal, toward) * 0.95;
+  }
   vec3 world = vec3(q.x, field.r - 0.03, q.y) + local;
   vec3 g = gust(vec3(q.x, 0.0, q.y));
   float bendy = clamp(local.y, 0.0, 1.6);
@@ -69,7 +79,6 @@ void main() {
   vec3 tone = mix(turfColour(q, far), woodColour(far) * 1.25, wood);
   tone = mix(tone, cornColour(q, wave), grain);
   float tip = headed > 0.5 ? 1.0 : up;
-  float away = smoothstep(14.0, 70.0, length(vec3(q.x, field.r, q.y) - cameraPosition));
   tone *= mix(mix(0.66, 0.97, away), 1.0 + mix(0.34, 0.14, away) * r2, tip);
   vAway = away;
   if (headed > 0.5 && grain > 0.5) tone *= vec3(1.12, 1.06, 0.92);
@@ -85,8 +94,17 @@ varying vec3 vTone;
 varying float vUp;
 varying float vHead;
 varying float vAway;
+varying vec3 vPetal;
 void main() {
-  vec3 lit = light(vTone, normalize(vNormalW), mix(mix(0.62, 0.98, vAway), 1.0, vUp), 0.3, 0.55 * vUp);
+  vec3 tone = vTone;
+  if (vPetal.z > 0.5) {
+    float out1 = length(vPetal.xy);
+    float round1 = abs(cos(atan(vPetal.y, vPetal.x) * 2.5));
+    if (out1 > mix(0.36 + 0.34 * sqrt(round1), 0.70, vAway)) discard;
+    float eye = smoothstep(0.20, 0.15, out1);
+    tone = mix(tone * (0.74 + 0.36 * smoothstep(0.12, 0.6, out1)), tone.b > 0.5 ? vec3(0.86, 0.58, 0.05) : vec3(0.42, 0.22, 0.04), eye * (1.0 - vAway));
+  }
+  vec3 lit = light(tone, normalize(vNormalW), mix(mix(0.62, 0.98, vAway), 1.0, vUp), 0.3, 0.55 * vUp);
   gl_FragColor = finish(lit);
 }`
 
