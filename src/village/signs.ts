@@ -137,7 +137,7 @@ void main() {
   float c = cos(turn), s = sin(turn);
   vWorld = aSpot.xyz + vec3(p.x * c + p.z * s, p.y, -p.x * s + p.z * c);
   vNormalW = vec3(s, 0.12, c);
-  vFlat = vSail * smoothstep(0.54, 0.62, normalize(cameraPosition - aSpot.xyz).y) * smoothstep(440.0, 560.0, cameraPosition.y);
+  vFlat = vSail * smoothstep(400.0, 480.0, cameraPosition.y);
   vFace = position.xy * 2.0;
   if (vFlat > 0.0) {
     float swell = (1.0 + uRise * aSign.w) * 1.6;

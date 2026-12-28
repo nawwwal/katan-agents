@@ -291,6 +291,16 @@ const hedgerow = (name: string, lean: boolean) => {
     shape.info.push(3, 1, 0)
   }
   shape.indices.push(lid, lid + 2, lid + 1, lid, lid + 3, lid + 2)
+  for (const end of [-1, 1]) {
+    const first = shape.positions.length / 3
+    for (const [x, y] of [[-0.50, -0.70], [0.50, -0.70], [0.40, 0.61], [-0.40, 0.61]]) {
+      shape.positions.push(x, y, end * half)
+      shape.normals.push(0, 0.05, end)
+      shape.uvs.push(x, y)
+      shape.info.push(3, y > 0 ? 1 : 0.55, 0)
+    }
+    shape.indices.push(...(end > 0 ? [first, first + 1, first + 2, first, first + 2, first + 3] : [first, first + 2, first + 1, first, first + 3, first + 2]))
+  }
   const mounds = lean ? [[0, 0.86, 0, 0.56]] : [[-0.03, 0.80, -0.72, 0.42], [0.05, 0.88, 0.02, 0.46], [-0.02, 0.79, 0.74, 0.42]]
   for (const [mx, my, mz, r] of mounds) core(shape, new THREE.Vector3(mx, my, mz), r * (lean ? 0.94 : 0.72), r * (lean ? 0.92 : 0.70), lean ? 1.3 : r * 1.2, lean ? 0.30 : 0.10, 0.2, 1)
   const cards = lean ? 8 : 250
@@ -347,7 +357,7 @@ void main() {
   vSpray = vec4((kind + inner.x) / 4.0, (1.0 - inner.y) / 4.0, kind, 0.0);
   vInfo = aInfo;
   vLook = aLook;
-  vStone = vec2(position.z * aLook.x + aLook.z, (normal.y > 0.9 ? 0.30 + position.x * 0.9 : position.y) * aLook.x);
+  vStone = vec2((abs(normal.z) > 0.9 ? position.x + 0.31 : position.z) * aLook.x + aLook.z, (normal.y > 0.9 ? 0.30 + position.x * 0.9 : position.y) * aLook.x);
   vBloom = aBloom;
   float c = cos(aSpot.w), s = sin(aSpot.w);
   float size = aLook.x;
