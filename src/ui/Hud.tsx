@@ -181,8 +181,8 @@ export function Hud(props: HudProps) {
       ? <details className="menu" ref={menu} onClick={(event) => { if ((event.target as HTMLElement).closest('button')) menu.current?.removeAttribute('open') }}><summary className="prop" data-prop="finger" data-cords={2} data-cord={60} aria-label="Menu"><i /><i /><i /></summary><nav className="prop marks" data-prop="finger">{marks}</nav></details>
       : <nav className="prop marks" data-prop="finger" data-cords={2} data-cord={30} aria-label="Game">{marks}</nav>}
     <div className="words">
-      <p className="prop headline" data-fleeting="true" data-prop="banner" data-tint="bright" data-cords={2} data-cord={26} aria-live="polite" key={presentation?.revision ?? 0}><strong>{who}</strong> {what}</p>
-      {presentation ? <News key={presentation.revision} game={game} humanId={humanId} presentation={presentation} /> : null}
+      <p className="prop headline" data-fleeting="true" data-prop="banner" data-tint="bright" data-cords={2} data-cord={26} aria-live="polite" key={`line-${presentation?.revision ?? 0}`}><strong>{who}</strong> {what}</p>
+      {presentation ? <News key={`news-${presentation.revision}`} game={game} humanId={humanId} presentation={presentation} /> : null}
     </div>
     <TradeWatch game={game} humanId={humanId} />
     {pendingAction ? <div className="ask" style={{ top: size.height - layout.height + 26 }} role="group" aria-label="Confirm this spot" onKeyDown={(event) => { if (event.key === 'Escape') { event.stopPropagation(); props.onCancelAction() } }}>

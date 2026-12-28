@@ -991,8 +991,8 @@ export const createBed = (world: Air, shell: Element | null) => {
     context.fillText(flag.name, 34, layout.phone ? 92 : 96, layout.phone ? 360 : 370)
     context.font = `600 ${layout.phone ? 58 : 44}px Besley, Georgia, serif`
     context.globalAlpha = 0.86
-    context.fillText(layout.phone ? `${flag.cards}` : `${flag.cards} in hand${flag.secrets ? `, ${flag.secrets} ${flag.secrets === 1 ? 'card' : 'cards'}` : ''}`, 34, layout.phone ? 170 : 156, 380)
-    if (flag.note && !layout.phone) context.fillText(flag.note, 34, 208, 380)
+    context.fillText(layout.phone ? `${flag.cards} in hand` : `${flag.cards} in hand${flag.secrets ? `, ${flag.secrets} ${flag.secrets === 1 ? 'card' : 'cards'}` : ''}`, 34, layout.phone ? 164 : 156, 380)
+    if (flag.note) context.fillText(layout.phone ? flag.note.replace('longest ', '').replace('largest ', '') : flag.note, 34, layout.phone ? 226 : 208, 380)
     context.globalAlpha = 1
     banner.texture.needsUpdate = true
   }

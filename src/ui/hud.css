@@ -199,7 +199,7 @@
 .hud.phone .goods .tag, .hud.phone .dice .tag, .hud.phone .bell .tag { bottom: 2px; min-width: 40px; padding: 10px 8px 2px; font-size: 14px; }
 .hud.phone .goods .tag { display: grid; justify-items: center; align-content: center; gap: 1px; width: calc(100% - 4px); min-width: 0; padding: 9px 0 3px; }
 .hud.phone .goods .tag b { font-size: 16px; line-height: 1; }
-.hud.phone .goods .tag i { font-size: 12px; font-weight: 700; line-height: 1.1; color: var(--ink); }
+.hud.phone .goods .tag i { font-size: 11.5px; letter-spacing: -.01em; font-weight: 700; line-height: 1.1; color: var(--ink); }
 .hud.phone .toast, .hud.phone .trade-watch { bottom: 160px; width: max-content; }
 
 @media (max-width: 1280px) and (min-width: 760px) { .marks { top: 14px; right: 10px; padding: 0 4px; } .marks button { padding: 0 7px; font-size: 14px; } }
