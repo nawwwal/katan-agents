@@ -605,6 +605,9 @@ export const createBed = (world: Air, shell: Element | null) => {
   const scene = new THREE.Scene()
   const air: Air = {
     ...world,
+    uSun: { value: new THREE.Vector3(-0.72, 0.52, 0.46).normalize() },
+    uSunCol: { value: world.uSunCol.value.clone().multiply(new THREE.Color(0.74, 0.96, 1.45)) },
+    uSkyCol: { value: world.uSkyCol.value.clone().multiplyScalar(1.25) },
     uCloud: { value: 0 },
     uHush: { value: 0 },
     uRise: { value: 0.8 },

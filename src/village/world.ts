@@ -66,7 +66,7 @@ const tierFor = (): Tier => {
   const touch = matchMedia('(pointer: coarse)').matches
   return touch
     ? { name: 'phone', step: 3.2, shadow: 1024, ratio: 1.5, finish: { samples: 4, contact: false, levels: 4 } }
-    : { name: 'desk', step: 2.05, shadow: 2048, ratio: 2, finish: { samples: 4, contact: true, levels: 6 } }
+    : { name: 'desk', step: 2.05, shadow: 4096, ratio: 2, finish: { samples: 4, contact: true, levels: 6 } }
 }
 
 type Terrain = { land: Land; group: THREE.Group; heightAt: (x: number, z: number) => number; dispose: () => void }
@@ -144,6 +144,7 @@ export const createWorld = (host: HTMLElement) => {
   let roads = new Set<string>()
   let strain = 0
   let easing = 1
+  let calm = 0
   let landKey = ''
   let townKey = ''
   let width = 1
@@ -427,7 +428,10 @@ export const createWorld = (host: HTMLElement) => {
   const govern = (dt: number) => {
     if (document.hidden || air.uTime.value < 4) return
     strain = strain * 0.985 + dt * 0.015
-    if (strain > 0.027 && easing > 0.5) { easing = Math.max(0.5, easing * 0.86); strain = 0.018; resize() }
+    const least = tier.name === 'phone' ? 0.5 : 0.85
+    calm = strain < 0.0135 ? calm + dt : 0
+    if (strain > 0.027 && easing > least) { easing = Math.max(least, easing * 0.92); strain = 0.018; calm = -8; resize() }
+    else if (calm > 3 && easing < 1) { easing = Math.min(1, easing * 1.09); calm = 0; resize() }
   }
 
   let open = false

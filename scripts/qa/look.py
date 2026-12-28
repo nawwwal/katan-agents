@@ -15,12 +15,14 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
 CONCEPTS = ROOT / "art/reference/chalk-country"
+GOLDEN = ROOT / "art/reference/golden-hour"
 OUT = ROOT / "outputs/look"
 WIDE = 960
 MARKS = {"p2": 0.02, "p15": 0.15, "p50": 0.50, "p85": 0.85, "p98": 0.98}
 BRIGHTER = {"p2": 16, "p15": 18, "p50": 18, "p85": 20, "p98": 20}
 DARKER = {"p2": 12, "p15": 16, "p50": 18, "p85": 20, "p98": 20}
 COLOURFUL = 16
+STRENGTH = 0.14
 SUNLIT = 18
 
 
@@ -33,10 +35,11 @@ def light(image):
 def colour(image):
     pixels = list(image.convert("RGB").resize((320, 200)).get_flattened_data())
     spread = sum(max(p) - min(p) for p in pixels) / len(pixels)
+    strengths = sorted((max(p) - min(p)) / max(max(p), 1) for p in pixels)
     pixels.sort(key=lambda p: 0.2126 * p[0] + 0.7152 * p[1] + 0.0722 * p[2])
     top = pixels[int(len(pixels) * 0.90):]
     r, g, b = (sum(p[at] for p in top) / len(top) for at in range(3))
-    return {"spread": round(spread), "sunlit": (round(r), round(g), round(b)), "warmth": round(r - b)}
+    return {"spread": round(spread), "strength": round(strengths[len(strengths) // 2], 2), "sunlit": (round(r), round(g), round(b)), "warmth": round(r - b)}
 
 
 def fitted(path):
@@ -58,7 +61,7 @@ def main():
         if not shot:
             continue
         seen += 1
-        concept, game = fitted(CONCEPTS / f"{moments[name]['concept']}.webp"), fitted(shot)
+        concept, game = fitted(next(folder / f"{moments[name]['concept']}.webp" for folder in (GOLDEN, CONCEPTS) if (folder / f"{moments[name]['concept']}.webp").exists())), fitted(shot)
         sheet = Image.new("RGB", (WIDE * 2 + 10, max(concept.height, game.height)), "white")
         sheet.paste(concept, (0, 0))
         sheet.paste(game, (WIDE + 10, 0))
@@ -66,12 +69,12 @@ def main():
         want, got = light(concept), light(game)
         off = [mark for mark in MARKS if got[mark] - want[mark] > BRIGHTER[mark] or want[mark] - got[mark] > DARKER[mark]]
         hue, tint = colour(concept), colour(game)
-        off += [mark for mark, room in (("spread", COLOURFUL), ("warmth", SUNLIT)) if abs(hue[mark] - tint[mark]) > room]
+        off += [mark for mark, room in (("spread", COLOURFUL), ("strength", STRENGTH), ("warmth", SUNLIT)) if abs(hue[mark] - tint[mark]) > room]
         if off:
             failed.append(name)
         print(f"{name:9} {'FAIL ' + ' '.join(off) if off else 'not failed'}")
-        print(f"          concept {' '.join(f'{mark} {want[mark]:3}' for mark in MARKS)}  colourful {hue['spread']:3}  brightest tenth {hue['sunlit']}")
-        print(f"          game    {' '.join(f'{mark} {got[mark]:3}' for mark in MARKS)}  colourful {tint['spread']:3}  brightest tenth {tint['sunlit']}")
+        print(f"          concept {' '.join(f'{mark} {want[mark]:3}' for mark in MARKS)}  colourful {hue['spread']:3}  strength {hue['strength']:.2f}  brightest tenth {hue['sunlit']}")
+        print(f"          game    {' '.join(f'{mark} {got[mark]:3}' for mark in MARKS)}  colourful {tint['spread']:3}  strength {tint['strength']:.2f}  brightest tenth {tint['sunlit']}")
     if not seen:
         print(f"no captures found in {shots}")
         return 2

@@ -38,7 +38,7 @@ export const WASH: Record<PlayerColor, [number, number, number]> = {
 }
 
 const LIME: Record<PlayerColor, [number, number, number]> = {
-  coral: [0.690, 0.118, 0.066],
+  coral: [0.600, 0.092, 0.120],
   blue: [0.120, 0.315, 0.700],
   amber: [0.880, 0.470, 0.070],
   ivory: [0.880, 0.860, 0.800],
@@ -423,7 +423,7 @@ const loadScans = () => {
       const texture = new THREE.TextureLoader().load(`${SHELF()}surface-${name}${normal ? '-n' : ''}.webp`, () => { pending -= 1 })
       texture.wrapS = texture.wrapT = THREE.RepeatWrapping
       texture.colorSpace = normal ? THREE.NoColorSpace : THREE.SRGBColorSpace
-      texture.anisotropy = 4
+      texture.anisotropy = 16
       uniform.value = texture
       textures.push(texture)
     }

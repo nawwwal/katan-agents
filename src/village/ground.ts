@@ -146,7 +146,7 @@ void main() {
   vec3 floorWood = woodColour(far);
   floorWood *= mix(1.0, 0.8 + 0.4 * fine.g, close * 0.6) * skin(3, q, 0.4, step(0.01, wood));
 
-  vec3 pit = mix(vec3(0.400, 0.092, 0.050), vec3(0.500, 0.142, 0.080), smoothstep(0.3, 0.75, far.r));
+  vec3 pit = mix(vec3(0.300, 0.072, 0.054), vec3(0.385, 0.110, 0.084), smoothstep(0.3, 0.75, far.r));
   pit = mix(pit, vec3(0.270, 0.066, 0.040), smoothstep(0.10, 0.45, steep) * 0.7);
   float layer = vWorld.y * 0.62 + (mid.r - 0.5) * 0.9;
   layer = mix(layer, vWorld.y * 0.19 + (mid.r - 0.5) * 0.35, uRise);
@@ -277,9 +277,9 @@ void main() {
     ao *= mix(1.0, clamp(0.72 + grown.z * 1.3, 0.45, 1.12), hold * flatly);
   }
   if (uReal > 0.0 && handy > 0.01 && max(cliff, stony) > 0.02) bump += wallRelief(2, n, cliff > stony ? 0.62 : 0.8) * 1.1 * max(cliff, stony) * handy;
-  c *= 1.0 + vec3(1.75, 1.55, 1.10) * smoothstep(0.40, -0.08, dot(n, uSun)) * (1.0 - cliff) * (1.0 - rock) * (1.0 - track);
+  c *= 1.0 + vec3(0.55, 0.65, 0.95) * smoothstep(0.10, -0.30, dot(n, uSun)) * (1.0 - cliff) * (1.0 - rock) * (1.0 - track);
   n = normalize(n + bump);
-  gl_FragColor = finish(light(c, n, ao, 0.18, 0.0));
+  gl_FragColor = finish(light(c, n, ao, 0.18, 0.0) * mix(vec3(1.0), vec3(1.45, 1.50, 1.62), cut * uRise));
 }`
 
 export const createGround = (land: Land, air: Air, ink: THREE.Texture, giant: Giant, step: number, scans: Scans) => {

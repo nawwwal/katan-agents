@@ -19,7 +19,7 @@ const sheet = (bitmap: ImageBitmap, colour: boolean) => {
   texture.colorSpace = colour ? THREE.SRGBColorSpace : THREE.NoColorSpace
   texture.generateMipmaps = true
   texture.minFilter = THREE.LinearMipmapLinearFilter
-  texture.anisotropy = 4
+  texture.anisotropy = 16
   texture.needsUpdate = true
   return texture
 }
@@ -37,7 +37,7 @@ const pile = (size: number, colour: boolean) => {
   texture.magFilter = THREE.LinearFilter
   texture.minFilter = THREE.LinearMipmapLinearFilter
   texture.generateMipmaps = true
-  texture.anisotropy = 8
+  texture.anisotropy = 16
   return texture
 }
 
