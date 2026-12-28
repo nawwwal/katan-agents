@@ -2,10 +2,11 @@ import * as THREE from 'three'
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { paint, type Air } from './light'
 import { seeded } from './noise'
+import { RUBBLE, stoneScan } from './homes'
 
 type Rgb = [number, number, number]
 
-export const SLOT = { fixed: 0, tint: 1, skin: 2, hair: 3, top: 4, bottom: 5, glass: 6, cloth: 7, lamp: 8, paint: 9, cab: 10, rock: 11 } as const
+export const SLOT = { fixed: 0, tint: 1, skin: 2, hair: 3, top: 4, bottom: 5, glass: 6, cloth: 7, lamp: 8, paint: 9, cab: 10, rock: 11, wall: 12 } as const
 type Slot = keyof typeof SLOT
 
 export type Piece = { geometry: THREE.BufferGeometry; slot?: Slot; tone?: Rgb; limb?: number; joint?: Rgb; wear?: number; style?: number; bend?: (y: number) => number; shade?: (x: number, y: number, z: number) => Rgb; fold?: number[] }
@@ -1173,29 +1174,11 @@ export const stone = () => bind([boulder(0.46, 0.50, 0.36, -0.04, 0.22, 0, 1), b
 
 export const walling = () => {
   const roll = seeded('walling')
-  const pieces: Piece[] = [{ geometry: box(0.30, 0.66, 2.12, 0, 0.18, 0), tone: [0.15, 0.15, 0.13] }]
-  const limestone = (): Rgb => {
-    const light = roll() < 0.12 ? 0.30 : 0.42 + roll() * 0.20
-    const warm = roll() * 0.05
-    return [light + warm * 0.4, light, light * 0.90 - warm * 0.3]
-  }
-  let low = -0.18
-  for (let row = 0; row < 5; row += 1) {
-    const course = 0.118 + roll() * 0.046
-    let at = -1.06 - roll() * 0.12
-    while (at < 1.04) {
-      const long = 0.15 + roll() * roll() * 0.28
-      const from = Math.max(-1.06, at)
-      const to = Math.min(1.08, at + long)
-      at += long
-      if (to - from > 0.05) pieces.push({ geometry: box(0.46 - row * 0.022 + (roll() - 0.5) * 0.05, course - 0.013 + (roll() - 0.5) * 0.018, to - from - 0.016, (roll() - 0.5) * 0.024, low + course / 2, (from + to) / 2, (roll() - 0.5) * 0.05, (roll() - 0.5) * 0.07), tone: limestone() })
-    }
-    low += course
-  }
-  for (let at = -1.04; at < 1.02;) {
-    const thick = 0.075 + roll() * 0.05
-    const high = 0.15 + roll() * 0.07
-    pieces.push({ geometry: box(0.36 + roll() * 0.06, high, thick - 0.012, (roll() - 0.5) * 0.03, low + high * 0.42, at + thick / 2, 0.16 + (roll() - 0.5) * 0.16, (roll() - 0.5) * 0.08), tone: limestone() })
+  const own = (u: number, v: number, w: number): Rgb => [u, v, w]
+  const pieces: Piece[] = [{ geometry: new THREE.CylinderGeometry(0.235, 0.33, 0.9, 4, 1, true, Math.PI / 4).rotateY(Math.PI / 2).toNonIndexed().scale(1, 1, 4.6).translate(0, 0.12, 0), slot: 'wall', shade: own }]
+  for (let at = -1.06; at < 1.02;) {
+    const thick = 0.10 + roll() * 0.07
+    pieces.push({ ...boulder(0.19 + roll() * 0.03, 0.12 + roll() * 0.035, thick * 0.62, (roll() - 0.5) * 0.03, 0.62, at + thick / 2, Math.floor(roll() * 9)), slot: 'wall', shade: own })
     at += thick
   }
   return bind(pieces)
@@ -1458,6 +1441,7 @@ void main() {
 }`
 
 const THING_FRAGMENT = `
+${RUBBLE}
 float seat(vec2 q) {
   float head = 1.0 - smoothstep(0.09, 0.11, length(vec2(q.x, (q.y - 0.30) * 0.85)));
   return max(head, (1.0 - smoothstep(0.16, 0.18, abs(q.x))) * (1.0 - smoothstep(0.19, 0.21, q.y)));
@@ -1524,6 +1508,13 @@ void main() {
     c = mix(c, vec3(0.150, 0.190, 0.070), smoothstep(0.34, 0.02, vTone.y + (wide.r - 0.5) * 0.35) * 0.75);
     n = normalize(n + (grit - 0.5) * 0.7 + (wide - 0.5) * 0.4);
     soft = 0.1;
+  } else if (slot == 12) {
+    vec2 at = vec2(abs(n.x) > abs(n.z) ? vTone.z : vTone.x, vTone.y + (n.y > 0.7 ? vTone.x : 0.0)) + vec2(floor(vSeed * 9.0) * 1.37, 0.0);
+    c = rubble(at, n);
+    float moss = texture2D(uNoise, at * 0.31 + vSeed).b;
+    c *= mix(vec3(1.0), vec3(0.74, 0.86, 0.48), smoothstep(0.52, 0.68, moss) * 0.42);
+    c *= mix(vec3(0.66, 0.74, 0.56), vec3(1.0), smoothstep(0.0, 0.26, vTone.y));
+    soft = 0.1;
   }
   vec3 lit = light(c, n, 0.75 + 0.25 * smoothstep(0.0, 0.5, vHigh), soft, through);
   gl_FragColor = finish(lit + glow * (1.0 - uClay));
@@ -1538,7 +1529,7 @@ export const createThings = (air: Air) => {
   const still = { value: 0 }
   const sets: Array<{ geometry: THREE.InstancedBufferGeometry; source?: THREE.BufferGeometry; surface: THREE.Material; depth: THREE.Material }> = []
   const stage = (swell: number, shadow: boolean, source?: THREE.BufferGeometry) => {
-    const { surface, depth } = paint({ air, vertex: THING_VERTEX, fragment: THING_FRAGMENT, side: THREE.DoubleSide, uniforms: { uSwell: { value: swell }, uStill: still } })
+    const { surface, depth } = paint({ air, vertex: THING_VERTEX, fragment: THING_FRAGMENT, side: THREE.DoubleSide, uniforms: { uSwell: { value: swell }, uStill: still, ...stoneScan() } })
     const geometry = new THREE.InstancedBufferGeometry()
     geometry.instanceCount = 0
     const mesh = new THREE.Mesh(geometry, surface)

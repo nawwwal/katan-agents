@@ -234,8 +234,8 @@ export const createPlay = (air: Air, things: Things, giant: Giant, camera: THREE
       const now = grown.get(goal.id) ?? 0
       const strength = goal.id === focus ? 1 : pending ? 0.35 : 0.86
       const away = camera.position.distanceTo(probe.set(goal.x, goal.y, goal.z))
-      const wide = goal.yaw === undefined ? Math.max(5, Math.min(21, away * 0.036)) * now : Math.max(4.4, Math.min(12, away * 0.021)) * now
-      rings.push({ x: goal.x, y: goal.y + 0.35, z: goal.z, yaw: goal.yaw ?? 0, wide, long: goal.yaw === undefined ? wide : 38, solid: goal.yaw === undefined ? 0 : 1, strength: strength * Math.min(1, now), tint: BLOSSOM[tint] })
+      const wide = goal.yaw === undefined ? Math.max(5, Math.min(24, away * 0.04)) * now : Math.max(4.4, Math.min(12, away * 0.021)) * now
+      rings.push({ x: goal.x, y: goal.y + 0.35, z: goal.z, yaw: goal.yaw ?? 0, wide, long: goal.yaw === undefined ? wide : 38, solid: 1, strength: strength * Math.min(1, now * 1.5), tint: BLOSSOM[tint] })
     }
     if (!goals.length) grown.clear()
     const winner = props.game.phase === 'game-over' ? props.game.winnerId : undefined

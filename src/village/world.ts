@@ -13,7 +13,7 @@ import { createLife, fieldFlags, gateSigns } from './life'
 import { createSigns } from './signs'
 import { createMeadow } from './meadow'
 import { plantOut } from './plant'
-import { createPlants } from './plants'
+import { createPlants, type Plant } from './plants'
 import { createScans } from './scans'
 import { doorLane } from './street'
 import * as models from './things'
@@ -167,8 +167,18 @@ export const createWorld = (host: HTMLElement) => {
       return { x: door.near.x + Math.sin(door.yaw) * 14, z: door.near.z + Math.cos(door.yaw) * 14 }
     })
     const apart = (reach: number) => (item: { x: number; z: number }) => eyes.every((eye) => Math.hypot(eye.x - item.x, eye.z - item.z) > reach)
-    stock.trees = stock.trees.filter(apart(7))
-    stock.pines = stock.pines.filter(apart(6))
+    const inView = (tall: number) => (plant: Plant) => {
+      let room = 1e9
+      for (const home of village) {
+        const front = plant.z - home.z
+        if (front < 1 || front > 46 || Math.abs(plant.x - home.x) > 10) continue
+        room = Math.min(room, home.y + 3.2 + front * 0.46 - plant.y)
+      }
+      const size = Math.min(plant.size, room / tall)
+      return size === plant.size ? plant : size < 0.3 ? [] : { ...plant, size }
+    }
+    stock.trees = stock.trees.filter(apart(7)).flatMap(inView(8.5))
+    stock.pines = stock.pines.filter(apart(6)).flatMap(inView(14))
     stock.shrubs = stock.shrubs.filter(apart(3))
     plants.sync(stock)
     for (const kind of Object.keys(props) as Prop[]) props[kind].fill(stock.props.get(kind) ?? [])

@@ -107,6 +107,20 @@ const mean = (name: 'thatch' | 'plaster' | 'flint') => book.surfaces[name].meanA
 const luma = ([r, g, b]: number[]) => (r * 0.2126 + g * 0.7152 + b * 0.0722).toFixed(4)
 const metres = (name: 'thatch' | 'plaster' | 'flint') => book.surfaces[name].sizeMetres.toFixed(3)
 
+export const RUBBLE = `
+uniform sampler2D uFlint;
+uniform sampler2D uFlintN;
+uniform float uScan;
+vec3 rubble(vec2 q, inout vec3 n) {
+  vec2 uv = q / ${metres('flint')};
+  vec3 stone = texture2D(uFlint, uv).rgb / vec3(${mean('flint').join(', ')});
+  float near = uScan * (1.0 - smoothstep(60.0, 180.0, length(cameraPosition - vWorld)) * 0.7);
+  vec2 tip = (texture2D(uFlintN, uv).rg * 2.0 - 1.0) * near;
+  vec3 along = normalize(vec3(-n.z, 0.0, n.x) + vec3(1e-4, 0.0, 0.0));
+  n = normalize(n + along * tip.x * 1.1 + vec3(0.0, tip.y * 1.1, 0.0));
+  return vec3(0.520, 0.500, 0.450) * mix(vec3(1.0), clamp(pow(mix(vec3(dot(stone, vec3(0.3, 0.6, 0.1))), stone, 0.6), vec3(1.35)), 0.12, 1.9), near);
+}`
+
 const HOME_FRAGMENT = `
 uniform sampler2D uThatch;
 uniform sampler2D uThatchN;
@@ -379,6 +393,11 @@ void main() {
 const SCANS = ['thatch', 'plaster', 'flint'] as const
 
 let scans: ReturnType<typeof loadScans> | undefined
+
+export const stoneScan = () => {
+  const { uFlint, uFlintN, uScan } = (scans ??= loadScans()).uniforms
+  return { uFlint, uFlintN, uScan }
+}
 
 const loadScans = () => {
   const uScan = { value: 0 }

@@ -4,6 +4,7 @@ import { seeded } from './noise'
 import { paint, type Air } from './light'
 import { createGrove } from './grove'
 import type { Scans } from './scans'
+import { RUBBLE, stoneScan } from './homes'
 
 const buildLeaves = () => {
   const size = 512
@@ -262,71 +263,26 @@ const bush = (name: string, lean: boolean) => {
   return finishSoft(shape)
 }
 
-const pebbles = (shape: Soft, random: () => number, half: number) => {
-  const rows = 6
-  let low = -0.16
-  for (let row = 0; row < rows; row += 1) {
-    const course = 0.108 + random() * 0.034
-    for (const side of [-1, 1]) {
-      let at = -half - random() * 0.12
-      while (at < half) {
-        const long = 0.13 + random() * random() * 0.24
-        const from = Math.max(at, -half)
-        const to = Math.min(at + long, half + 0.02)
-        at += long
-        if (to - from < 0.05) continue
-        const out = 0.425 - row * 0.010 + random() * 0.045
-        const back = 0.33
-        const gap = 0.007 + random() * 0.006
-        const bottom = low + gap * 0.5 + random() * 0.012
-        const top = low + course - gap * 0.5 + (random() - 0.5) * 0.022
-        const tone = random() < 0.10 ? 0.44 : 0.60 + random() * 0.40
-        const bevel = 0.022 + random() * 0.014
-        const rough = () => (random() - 0.5) * 0.020
-        const face = [[from + gap + bevel, bottom + bevel], [to - gap - bevel, bottom + bevel], [to - gap - bevel, top - bevel], [from + gap + bevel, top - bevel]].map(([z, y]) => [out + rough(), y + rough() * 0.6, z + rough()])
-        const rim = [[from + gap, bottom], [to - gap, bottom], [to - gap, top], [from + gap, top]].map(([z, y]) => [out - bevel - 0.012, y, z])
-        const base = rim.map(([, y, z]) => [back, y, z])
-        const start = shape.positions.length / 3
-        const middle = [(bottom + top) / 2, (from + to) / 2]
-        const put = (points: number[][], lean: number) => points.forEach(([x, y, z]) => {
-          const n = new THREE.Vector3(side * 1.0, (y - middle[0]) / course * lean, (z - middle[1]) / (to - from) * lean).normalize()
-          shape.positions.push(side * x, y, z)
-          shape.normals.push(n.x, n.y, n.z)
-          shape.uvs.push(random(), 0)
-          shape.info.push(3, tone, 0)
-        })
-        put(face, 0.9)
-        put(rim, 3.2)
-        put(base, 5)
-        const quad = (a: number, b: number, c: number, d: number) => {
-          if (side > 0) shape.indices.push(start + a, start + c, start + b, start + a, start + d, start + c)
-          else shape.indices.push(start + a, start + b, start + c, start + a, start + c, start + d)
-        }
-        quad(0, 1, 2, 3)
-        for (let edge = 0; edge < 4; edge += 1) {
-          const next = (edge + 1) % 4
-          quad(4 + edge, 4 + next, next, edge)
-          if (edge > 0) quad(8 + edge, 8 + next, 4 + next, 4 + edge)
-        }
-      }
-    }
-    low += course
-  }
-}
-
 const hedgerow = (name: string, lean: boolean) => {
   const random = seeded(name)
   const shape = softShape()
   const from = shape.positions.length / 3
   const half = 1.12
-  for (const side of [-1, 1]) for (const [x, y] of [[-half, -0.7], [half, -0.7], [half, 0.60], [-half, 0.60]]) {
-    shape.positions.push(side * (lean ? 0.44 : 0.38), y, x)
-    shape.normals.push(side, 0.12, 0)
+  for (const side of [-1, 1]) for (const [x, y] of [[-half, -0.7], [half, -0.7], [half, 0.62], [-half, 0.62]]) {
+    shape.positions.push(side * (y > 0 ? 0.40 : 0.50), y, x)
+    shape.normals.push(side, 0.10, 0)
     shape.uvs.push(x, y)
-    shape.info.push(3, lean ? (y > 0 ? 0.86 : 0.5) : 0.30, 0)
+    shape.info.push(3, y > 0 ? 1 : 0.55, 0)
   }
   shape.indices.push(from, from + 1, from + 2, from, from + 2, from + 3, from + 4, from + 5, from + 6, from + 4, from + 6, from + 7)
-  if (!lean) pebbles(shape, random, half)
+  const lid = shape.positions.length / 3
+  for (const [x, z] of [[-0.41, -half], [0.41, -half], [0.41, half], [-0.41, half]]) {
+    shape.positions.push(x, 0.60, z)
+    shape.normals.push(0, 1, 0)
+    shape.uvs.push(x, z)
+    shape.info.push(2, 0.2, 0)
+  }
+  shape.indices.push(lid, lid + 2, lid + 1, lid, lid + 3, lid + 2)
   const mounds = lean ? [[0, 0.86, 0, 0.56]] : [[-0.03, 0.80, -0.72, 0.42], [0.05, 0.88, 0.02, 0.46], [-0.02, 0.79, 0.74, 0.42]]
   for (const [mx, my, mz, r] of mounds) core(shape, new THREE.Vector3(mx, my, mz), r * (lean ? 0.94 : 0.72), r * (lean ? 0.92 : 0.70), lean ? 1.3 : r * 1.2, lean ? 0.30 : 0.10, 0.2, 1)
   const cards = lean ? 8 : 250
@@ -367,6 +323,7 @@ varying vec4 vLook;
 varying vec3 vBloom;
 varying float vTall;
 varying vec4 vSpray;
+varying vec2 vStone;
 uniform vec4 uLay;
 uniform float uLaid;
 void main() {
@@ -377,6 +334,7 @@ void main() {
   vSpray = vec4((kind + inner.x) / 4.0, (1.0 - inner.y) / 4.0, kind, 0.0);
   vInfo = aInfo;
   vLook = aLook;
+  vStone = vec2(position.z * aLook.x + aLook.z, position.y * aLook.x);
   vBloom = aBloom;
   float c = cos(aSpot.w), s = sin(aSpot.w);
   float size = aLook.x;
@@ -411,6 +369,8 @@ void cut() {
 }`
 
 const PLANT_FRAGMENT = `
+varying vec2 vStone;
+${RUBBLE}
 uniform sampler2D uLeaf;
 uniform sampler2D uSprays;
 uniform float uSprayed;
@@ -432,11 +392,11 @@ void main() {
     c = mix(vec3(0.105, 0.075, 0.052), vec3(0.285, 0.195, 0.130), bark);
     ao = 0.55;
   } else if (vInfo.x > 2.5) {
-    float chalky = texture2D(uNoise, vWorld.xz * 0.6 + vWorld.y * 0.9).g;
-    c = mix(vec3(0.30, 0.30, 0.28), vec3(0.70, 0.685, 0.63), clamp((vInfo.y - 0.45) * 1.5 + (chalky - 0.5) * 0.8, 0.0, 1.0));
-    float lichen = texture2D(uNoise, vWorld.xz * 0.9 + vWorld.y * 1.7 + 0.4).b;
-    c = mix(c, vec3(0.34, 0.38, 0.20), smoothstep(0.54, 0.70, lichen) * 0.55);
-    ao = min(vInfo.y, 1.0) * mix(0.62, 1.0, smoothstep(-0.8, 0.5, n.y));
+    c = rubble(vStone, n);
+    float lichen = texture2D(uNoise, vStone * 0.31 + 0.4).b;
+    c = mix(c, c * vec3(0.74, 0.86, 0.48), smoothstep(0.54, 0.70, lichen) * 0.42);
+    c *= mix(vec3(0.66, 0.74, 0.56), vec3(1.0), smoothstep(0.0, 0.26, vStone.y + (lichen - 0.5) * 0.3));
+    ao = mix(0.62, 1.0, smoothstep(-0.1, 0.35, vStone.y)) * mix(1.0, 0.72, smoothstep(0.40, 0.62, vStone.y));
     if (dot(vBloom, vec3(1.0)) > 0.02) c = mix(c, vBloom, uRise * 0.5);
   } else {
     float tint = vLook.y;
@@ -503,7 +463,7 @@ export const createPlants = (air: Air, scans: Scans, phone: boolean) => {
   const grove = createGrove(air, scans, phone)
   group.add(grove.group)
   const leaf = buildLeaves()
-  const { surface, depth } = paint({ air, vertex: PLANT_VERTEX, fragment: PLANT_FRAGMENT, uniforms: { uLeaf: { value: leaf }, ...scans.sprays }, cutout: CUT, side: THREE.DoubleSide, coverage: true })
+  const { surface, depth } = paint({ air, vertex: PLANT_VERTEX, fragment: PLANT_FRAGMENT, uniforms: { uLeaf: { value: leaf }, ...scans.sprays, ...stoneScan() }, cutout: CUT, side: THREE.DoubleSide, coverage: true })
   const make = (near: THREE.BufferGeometry, far: THREE.BufferGeometry, capacity: number, close: number) => {
     const layer = (source: THREE.BufferGeometry, size: number) => {
       const geometry = new THREE.InstancedBufferGeometry()
