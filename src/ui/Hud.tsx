@@ -193,6 +193,16 @@ export function Hud(props: HudProps) {
     onPlacementMode(placementMode === kind ? null : kind)
   }
   const ready = [...spots, Boolean(buy), inAction]
+  const built = Object.values(game.buildings).filter((building) => building.playerId === humanId)
+  const houses = built.filter((building) => building.type === 'settlement').length
+  const blocked = (index: number) => {
+    const kind = TOOLS[index]
+    if (!inAction || ready[index] || kind === 'trade' || RESOURCES.some((resource) => (viewer?.resources?.[resource] ?? 0) < (BUILD_COSTS[kind][resource] ?? 0))) return undefined
+    if (kind === 'development') return 'There are no cards left.'
+    if (kind === 'city') return houses ? 'All your towns are built.' : 'You have no house to grow.'
+    if (kind === 'settlement') return houses >= 5 ? 'All your houses are built.' : 'No free corner on your roads.'
+    return 'No free lane next to you.'
+  }
   const shown = about ?? (placementMode ? TOOLS.indexOf(placementMode) : undefined)
   const bell = end?.type === 'finish-road-building' ? 'Finish' : 'End turn'
   const marks = <>
@@ -239,11 +249,11 @@ export function Hud(props: HudProps) {
             key={kind} type="button" className={`tool ${placementMode === kind ? 'chosen' : ''}`} disabled={!ready[index]} data-weight="soft"
             style={layout.phone ? undefined : { left: layout.tools[index] - layout.tool / 2, width: layout.tool }}
             aria-pressed={kind === 'trade' || kind === 'development' ? undefined : placementMode === kind}
-            aria-label={`${TOOL_NAME[index]}${cost ? `, costs ${cost}` : ''}`}
+            aria-label={`${TOOL_NAME[index]}${cost ? `, costs ${cost}` : ''}${blocked(index) ? `. ${blocked(index)}` : ''}`}
             onClick={() => use(index)} onPointerEnter={() => point(index)} onPointerLeave={() => point()} onFocus={() => point(index)} onBlur={() => point()}
           ><span className="prop hang tag" data-prop="tag" data-tint={placementMode === kind ? 'bright' : undefined}>{TOOL_NAME[index]}</span></button>
         })}
-        {!layout.phone && shown !== undefined && TOOLS[shown] !== 'trade' ? <span className="prop cost" data-prop="slate" style={{ left: layout.tools[shown] }}>{costLine(TOOLS[shown] as keyof typeof BUILD_COSTS)}</span> : null}
+        {!layout.phone && shown !== undefined && TOOLS[shown] !== 'trade' ? <span className="prop cost" data-prop="slate" style={{ left: layout.tools[shown] }}>{blocked(shown) ?? costLine(TOOLS[shown] as keyof typeof BUILD_COSTS)}</span> : null}
       </div>
       <button ref={roll ? takeIdleFocus : null} className={`dice ${roll ? 'live' : ''}`} data-weight="deep" disabled={!roll} onClick={() => roll && onAction(roll)} style={{ left: layout.dice - (layout.phone ? 34 : 58), width: layout.phone ? 68 : 116 }} aria-label={roll ? 'Roll the dice' : game.lastRoll ? `Last roll ${game.lastRoll[0] + game.lastRoll[1]}` : 'Dice'}><span className="prop hang tag" data-prop="tag" data-tint={roll ? 'berry' : undefined}>Roll</span></button>
       <button className={`bell ${end ? 'live' : ''}`} data-weight="deep" disabled={!end} onClick={() => end && onAction(end)} style={{ left: layout.bell - (layout.phone ? 28 : 54), width: layout.phone ? 54 : 108 }}><span className="prop hang tag" data-prop="tag" data-tint={end ? 'berry' : undefined}>{layout.phone ? (end?.type === 'finish-road-building' ? 'Done' : 'End') : bell}</span></button>
