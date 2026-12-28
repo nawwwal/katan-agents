@@ -638,6 +638,7 @@ export const createWorld = (host: HTMLElement) => {
       homes.dispose()
       plants.dispose()
       scans.dispose()
+      play.dispose()
       things.dispose()
       signs.dispose()
       sky.dispose()

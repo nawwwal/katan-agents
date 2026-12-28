@@ -367,6 +367,7 @@ export const createPlay = (air: Air, things: Things, giant: Giant, camera: THREE
     robberNear: (spot: THREE.Vector3 | undefined) => Boolean(spot && goals.some((goal) => goal.hex) && Math.hypot(spot.x - robberAt.x, spot.z - robberAt.y) < 34),
     pending: () => { const id = props?.pendingAction && idOf(props.pendingAction); return id ? goals.find((goal) => goal.id === id) : undefined },
     settle: () => { if (laying) laying.at = -99 },
+    dispose: strider.dispose,
     span: (edgeId: string) => (land ? edgePoints(land.board, edgeId).length : 0),
   }
 }
