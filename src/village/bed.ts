@@ -401,10 +401,10 @@ export const sheaf = () => {
     const x = Math.cos(angle)
     const z = Math.sin(angle)
     const high = 1.66 - far * far * 0.22 + random() * 0.14
-    const neck = new THREE.Vector3(x * far * 0.62, high, z * far * 0.62)
+    const neck = new THREE.Vector3(x * far * 0.70, high, z * far * 0.62)
     const lean = new THREE.Vector3(x * far * 0.55 + (random() - 0.5) * 0.2, 1.15 - far * 0.25, z * far * 0.55 + (random() - 0.5) * 0.2).normalize()
     const straw = 0.82 + random() * 0.36
-    pieces.push(cord('straw', [[x * far * 0.50, 0.01, z * far * 0.50], [x * far * 0.29, 0.86, z * far * 0.29], [x * far * 0.42, 1.18, z * far * 0.42], [neck.x, neck.y, neck.z]], 0.032, 4, [0.44 * straw, 0.315 * straw, 0.125 * straw]))
+    pieces.push(cord('straw', [[x * far * 0.66, 0.01, z * far * 0.60], [x * far * 0.27, 0.86, z * far * 0.27], [x * far * 0.44, 1.18, z * far * 0.42], [neck.x, neck.y, neck.z]], 0.032, 4, [0.44 * straw, 0.315 * straw, 0.125 * straw]))
     const turn = new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(up, lean)).setPosition(neck)
     const size = 0.92 + random() * 0.26
     const ripe = 0.86 + random() * 0.28
@@ -562,13 +562,13 @@ export const rock = () => bind([
 ])
 
 const PILES: Record<Resource, Array<[number, number, number, number]>> = {
-  grain: [[-1.02, 0, 0.0, 0], [0.98, 0, -0.05, 1], [0.0, 0, 0.10, 2], [0.50, 0, -1.0, 3], [-0.52, 0, -1.0, 4], [1.45, 0, -1.0, 5]],
+  grain: [[-1.22, 0, 0.0, 0], [1.22, 0, -0.10, 1], [0.0, 0, 0.12, 2], [0.62, 0, -1.25, 3], [-0.62, 0, -1.25, 4], [1.75, 0, -1.25, 5]],
   wool: [[-0.74, 0, 0.05, 0], [0.74, 0, 0.12, 2.2], [0.02, 0, -0.85, 4], [0.0, 0.98, -0.30, 1], [1.42, 0, -0.80, 3], [-1.42, 0, -0.80, 5]],
   lumber: [[0.0, 0, 0.20, 1.18], [0.28, 0, -0.66, 1.24], [0.10, 0.76, -0.22, 1.20], [-0.12, 1.50, -0.44, 1.16], [0.55, 0, -1.50, 1.18], [0.42, 0.76, -1.06, 1.22]],
-  brick: [[-0.84, 0, 0.05, 0.03], [0.86, 0, 0.10, -0.03], [0.02, 0.62, 0.02, 0.05], [-0.84, 0, -0.90, 0], [0.86, 0, -0.88, 0.05], [0.06, 1.24, 0.0, -0.16]],
+  brick: [[-0.86, 0, 0.05, 0.03], [0.86, 0, 0.08, -0.03], [-0.80, 0.62, 0.03, -0.03], [0.90, 0.62, 0.04, 0.05], [0.04, 1.24, 0.0, 0.04], [-0.86, 0, -0.95, 0]],
   ore: [[-0.80, 0, 0.1, 0], [0.76, 0, 0.0, 2.1], [0, 0.0, -1.0, 4], [0.02, 0.72, -0.35, 1], [1.5, 0, -0.9, 3], [-1.5, 0, -0.8, 5]],
 }
-const SCALE: Record<Resource, number> = { grain: 1.16, wool: 0.86, lumber: 0.98, brick: 0.80, ore: 0.80 }
+const SCALE: Record<Resource, number> = { grain: 1.18, wool: 0.92, lumber: 0.98, brick: 0.84, ore: 0.86 }
 export const ORDER: Resource[] = ['grain', 'wool', 'lumber', 'brick', 'ore']
 
 const pip = (x: number, y: number, z: number, axis: 'x' | 'y' | 'z'): Piece => ({ geometry: placed(new THREE.CylinderGeometry(0.115, 0.115, 0.03, 14), x, y, z, axis === 'z' ? Math.PI / 2 : 0, 0, axis === 'x' ? Math.PI / 2 : 0), tone: [0.022, 0.020, 0.020], ...as('bone') })
@@ -607,7 +607,7 @@ export const createBed = (world: Air, shell: Element | null) => {
     ...world,
     uCloud: { value: 0 },
     uHush: { value: 0 },
-    uRise: { value: 0 },
+    uRise: { value: 0.8 },
     uClay: { value: 0 },
     uPool: { value: Array.from({ length: POOLS }, () => new THREE.Vector4(0, 0, 1, 0)) },
     uGloom: { value: new THREE.Vector4(0, 0, 1, 0) },
