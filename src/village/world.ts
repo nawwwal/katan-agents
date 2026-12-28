@@ -254,16 +254,16 @@ export const createWorld = (host: HTMLElement) => {
   }
 
   let leaned: { from: Pose; to: Pose } | undefined
-  const lean = (first: boolean) => {
+  const lean = () => {
     const spot = play.pending()
     if (!spot || spot.hex) {
       if (leaned && play.goals().length && Math.hypot(view.goal.x - leaned.to.x, view.goal.z - leaned.to.z, view.goal.d - leaned.to.d) < 1) view.fly(leaned.from, 2.4)
       leaned = undefined
       return
     }
-    if (first && view.goal.d < 210) return
+    if (!leaned && view.goal.d < 210) return
     const from = leaned?.from ?? { ...view.goal }
-    if (first || leaned) view.fly(view.clear({ x: spot.x, z: spot.z, d: 104, yaw: Math.max(-0.5, Math.min(0.5, spot.x / 700)), look: 0 }), 2.4)
+    view.fly(view.clear({ x: spot.x, z: spot.z, d: 104, yaw: Math.max(-0.5, Math.min(0.5, spot.x / 700)), look: 0 }), 2.4)
     leaned = { from, to: { ...view.goal } }
   }
 
@@ -507,7 +507,7 @@ export const createWorld = (host: HTMLElement) => {
     const had = play.goals().length
     play.sync(next)
     if (!next.cinematic) overlook(had, next.presentation?.revision !== before?.presentation?.revision)
-    if (next.pendingAction !== before?.pendingAction) lean(!before?.pendingAction)
+    if (next.pendingAction !== before?.pendingAction) lean()
     if (before && (next.presentation?.revision !== before.presentation?.revision || currentActorId(next.game) !== currentActorId(before.game))) stirred = air.uTime.value
     const wait = play.listen(next, [laid])
     if (next.presentation && next.presentation.revision !== before?.presentation?.revision) {

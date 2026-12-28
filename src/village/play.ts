@@ -164,6 +164,8 @@ export const createPlay = (air: Air, things: Things, giant: Giant, camera: THREE
     const actor = next.game.players.find((player) => player.id === next.viewerPlayerId) ?? next.game.players[0]
     tint = actor?.color ?? 'coral'
     goals = goalsFor(next).flatMap((action) => place(action, next.game.buildings) ?? [])
+    const asked = next.pendingAction && !goals.some((goal) => goal.id === idOf(next.pendingAction!)) ? place(next.pendingAction, next.game.buildings) : undefined
+    if (asked) goals.push(asked)
     if (hovered && !goals.some((goal) => goal.id === hovered)) hovered = undefined
     if (next.game.board.robberHexId !== robberHex) {
       robberHex = next.game.board.robberHexId
