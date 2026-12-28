@@ -3,7 +3,7 @@ import numpy as np
 from PIL import Image, ImageFilter
 OUT='public/paint'; os.makedirs(OUT,exist_ok=True)
 SRC=sys.argv[1]
-SHEETS={'trees':('tree',(1,4)),'pines':('pine',(1,5)),'forest':('forest',(1,1)),'hedges':('hedge',(3,1)),'bushes':('bush',(2,3)),'roses':('roses',(1,2)),'rider':('rider',(1,1)),'folk':('folk',(1,4)),'things':('thing',(2,2)),'goods':('goods',(2,4)),'cottages':('cottage',(2,2))}
+SHEETS={'trees':('tree',(1,4)),'pines':('pine',(1,5)),'forest':('forest',(1,1)),'hedges':('hedge',(3,1)),'bushes':('bush',(2,3)),'roses':('roses',(1,2)),'rider':('rider',(1,1)),'folk':('folk',(1,4)),'things':('thing',(1,4)),'goods':('goods',(2,4)),'cottages':('cottage',(2,2))}
 FLAT=['wall-sun','wall-shade','thatch-sun','thatch-shade','stone','cliff','wheat','meadow','road','planks','sky']
 def split(a,n):
     small=a[::4,::4]; seen=np.zeros(small.shape,int); k=0
@@ -29,7 +29,7 @@ for sheet,(name,(rows,cols)) in SHEETS.items():
     p=f'{SRC}/{sheet}.png'
     if not os.path.exists(p): continue
     im=Image.open(p).convert('RGBA'); a=np.asarray(im)[:,:,3]>120; k=0
-    if sheet=='folk':
+    if sheet in ('folk','things'):
         gap=40; parts=split(a,4); wide=Image.new('RGBA',(sum(np.ptp(np.nonzero(m)[1])+1+gap for m in parts)+gap,im.height)); at=gap
         for m in parts:
             x=np.nonzero(m)[1]; one=im.copy(); one.putalpha(Image.fromarray(np.where(m,np.asarray(im)[:,:,3],0).astype('uint8'))); wide.paste(one.crop((x.min(),0,x.max()+1,im.height)),(int(at),0)); at+=np.ptp(x)+1+gap

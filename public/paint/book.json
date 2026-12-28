@@ -104,11 +104,19 @@
   "cut": true
  },
  "thing-1": {
-  "aspect": 0.6907,
+  "aspect": 1.0086,
   "cut": true
  },
  "thing-2": {
-  "aspect": 0.8487,
+  "aspect": 1.4688,
+  "cut": true
+ },
+ "thing-3": {
+  "aspect": 2.1278,
+  "cut": true
+ },
+ "thing-4": {
+  "aspect": 1.3845,
   "cut": true
  },
  "wall-sun": {
