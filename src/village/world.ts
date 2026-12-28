@@ -210,7 +210,12 @@ export const createWorld = (host: HTMLElement) => {
     return best && { x: best.x, z: best.z, yaw: best.yaw }
   }
 
+  const newest = new Map<string, string>()
   const visit = (playerId: string, inside: boolean) => {
+    const latest = newest.get(playerId)
+    newest.delete(playerId)
+    const latestStep = inside && latest ? doorstep(latest) : undefined
+    if (latestStep) return view.fly(latestStep, 2.6)
     const steps = village.filter((home) => home.playerId === playerId).map((home) => home.vertexId).filter((id, index, all) => all.indexOf(id) === index).map(doorstep).filter((step) => step !== undefined).reverse()
     if (!steps.length) return
     const away = (step: { x: number; z: number }) => Math.hypot(step.x - view.goal.x, step.z - view.goal.z)
@@ -462,6 +467,10 @@ export const createWorld = (host: HTMLElement) => {
       const fresh = Object.keys(next.game.roadOwners).filter((id) => !roads.has(id))
       roads = new Set(Object.keys(next.game.roadOwners))
       laid = fresh.length === 1 ? fresh[0] : undefined
+      if (before && boardKey(before.game) === key) {
+        const raised = Object.entries(next.game.buildings).filter(([id, building]) => before.game.buildings[id]?.type !== building.type)
+        if (raised.length === 1) newest.set(raised[0][1].playerId, raised[0][0])
+      } else newest.clear()
     }
     if (key !== playKey && terrain) { playKey = key; play.ground(terrain.land, terrain.heightAt, next.game) }
     const had = play.goals().length

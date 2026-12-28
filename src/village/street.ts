@@ -314,7 +314,7 @@ export const layStreet = (land: Land, heightAt: HeightAt, game: Pick<GameDisplay
     const scenes = shuffled(roll, DOORSTEP)
     const first: 1 | -1 = roll() < 0.5 ? 1 : -1
     const second = -first as 1 | -1
-    const slots: Array<[number, 1 | -1]> = size === 'town' ? [[15, first], [11.5, second], [8, first], [4.5, second], [31, second]] : size === 'street' ? [[15, first], [9, second], [3.5, first], [31, second]] : [[15, first], [9, second], [3, first]]
+    const slots: Array<[number, 1 | -1]> = size === 'town' ? [[15, first], [11.5, second], [8, first], [4.5, second], [31, second]] : size === 'street' ? [[15, first], [9, second], [3.5, first], [31, second]] : [[15, first], [5, second]]
     let next = 0
     for (const [along, side] of slots) {
       for (let tries = 0; tries < scenes.length; tries += 1) {
@@ -328,7 +328,7 @@ export const layStreet = (land: Land, heightAt: HeightAt, game: Pick<GameDisplay
     const dx = lanePoint(board, door.edgeId, door.forward ? 10 / 72 : 1 - 10 / 72).x - pivot.x
     const dz = lanePoint(board, door.edgeId, door.forward ? 10 / 72 : 1 - 10 / 72).z - pivot.z
     const outward = Math.atan2(dx, dz)
-    const square = size === 'town' ? 5 : size === 'street' ? 2 : 1
+    const square = size === 'town' ? 4 : size === 'street' ? 1 : roll() < 0.4 ? 1 : 0
     for (let group = 0; group < square; group += 1) for (let tries = 0; tries < 12; tries += 1) {
       const angle = group === 0 ? outward + Math.PI + (roll() - 0.5) * 1.6 : roll() * Math.PI * 2
       const far = 3.4 + roll() * (size === 'town' ? 6 : 3.5)
