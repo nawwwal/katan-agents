@@ -86,5 +86,73 @@
  "rider": {
   "aspect": 0.5219,
   "cut": true
+ },
+ "folk-1": {
+  "aspect": 0.4298,
+  "cut": true
+ },
+ "folk-2": {
+  "aspect": 0.5315,
+  "cut": true
+ },
+ "folk-3": {
+  "aspect": 0.4686,
+  "cut": true
+ },
+ "folk-4": {
+  "aspect": 0.8488,
+  "cut": true
+ },
+ "thing-1": {
+  "aspect": 0.6907,
+  "cut": true
+ },
+ "thing-2": {
+  "aspect": 0.8487,
+  "cut": true
+ },
+ "wall-sun": {
+  "aspect": 1.0,
+  "cut": false
+ },
+ "wall-shade": {
+  "aspect": 1.0,
+  "cut": false
+ },
+ "thatch-sun": {
+  "aspect": 1.0,
+  "cut": false
+ },
+ "thatch-shade": {
+  "aspect": 1.0,
+  "cut": false
+ },
+ "stone": {
+  "aspect": 1.0,
+  "cut": false
+ },
+ "cliff": {
+  "aspect": 1.0,
+  "cut": false
+ },
+ "wheat": {
+  "aspect": 1.0,
+  "cut": false
+ },
+ "meadow": {
+  "aspect": 1.0,
+  "cut": false
+ },
+ "road": {
+  "aspect": 1.0,
+  "cut": false
+ },
+ "planks": {
+  "aspect": 1.0,
+  "cut": false
+ },
+ "sky": {
+  "aspect": 2.4459,
+  "cut": false
  }
 }
