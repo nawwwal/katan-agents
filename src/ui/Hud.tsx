@@ -121,6 +121,13 @@ function News({ game, humanId, presentation }: { game: GameDisplayState; humanId
       <p>{sum === 7 ? (game.phase === 'move-robber' && currentActorId(game) === humanId ? 'The giant is awake. Pick a field for it.' : 'The giant is awake.') : outcome}{sum !== 7 && others.length ? <span> {others.join('. ')}.</span> : null}</p>
     </div>
   }
+  const claim = presentation.events.find((event) => event.type === 'monopoly')
+  const claimed = claim?.message.match(/claimed every (\w+)/)?.[1]
+  if (claim && claimed) {
+    const name = claim.playerId === humanId ? 'You' : game.players.find((candidate) => candidate.id === claim.playerId)?.name
+    const amount = Number(claim.publicData?.amount ?? 0)
+    return <div className="prop news" data-fleeting="true" data-prop="slate" role="status"><p>{amount ? `${name} took everyone's ${claimed}, ${amount} in all.` : `${name} asked for ${claimed}, but nobody had any.`}</p></div>
+  }
   const said = SAID[presentation.actionType]
   const who = presentation.events.at(-1)?.playerId
   const player = game.players.find((candidate) => candidate.id === who)
