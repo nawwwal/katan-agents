@@ -32,6 +32,9 @@
 .hud button, .hud summary { touch-action: manipulation; }
 
 .flags { position: absolute; display: flex; }
+.flags, .hud > .marks, .hud > .menu { transform: translate3d(0, var(--fold, 0px), 0); }
+.hud:not(.yours) > .words { transform: translate3d(0, var(--fold, 0px), 0); }
+.hud.yours > .words { transform: translate3d(0, calc(var(--fold, 0px) * .5), 0); }
 .flags button { display: block; background: none; border: 0; padding: 0; }
 
 .marks { position: absolute; top: 18px; right: 18px; display: flex; padding: 0 8px; }

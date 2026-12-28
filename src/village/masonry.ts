@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { noise2, smooth } from './land'
 
-export const PART = { wall: 0, thatch: 1, timber: 2, glass: 3, brick: 4, painted: 5, flint: 6, iron: 7, cloth: 8, tile: 9, plain: 10, solar: 11, sedge: 12, plate: 13, lamp: 14, leaf: 15, bloom: 16, grain: 17 } as const
+export const PART = { wall: 0, thatch: 1, timber: 2, glass: 3, brick: 4, painted: 5, flint: 6, iron: 7, cloth: 8, tile: 9, plain: 10, solar: 11, sedge: 12, plate: 13, lamp: 14, leaf: 15, bloom: 16, grain: 17, stack: 18, lean: 19, zinc: 20 } as const
 export type Part = keyof typeof PART
 
 export const VARIANTS = { long: 3, small: 3, barn: 2, hall: 2, church: 1 } as const
@@ -181,6 +181,8 @@ type Block = Roofed & {
   solar?: { at: number; panels: number }
   gutter?: boolean
   clad?: number
+  body?: Part
+  hood?: number
   ends?: End[]
   outshot?: Outshot
 }
@@ -207,7 +209,8 @@ export const roofline = (spec: Roofed) => {
     const hip = spec.eaves + rise * end + (halfL - Math.abs(x)) * 1.75
     let y = end >= 1 ? main : smin(main, hip, 0.9)
     if (hard) return y
-    y -= 0.07 * (1 - (x / halfL) ** 2) * smooth(spec.eaves + rise * 0.4, ridge, y)
+    const crest = smooth(spec.eaves + rise * 0.4, ridge, y)
+    y -= (0.17 * (1 - (x / halfL) ** 2) + (noise2(x * 0.75 + spec.seed * 3, 0.5) - 0.5) * 0.13) * crest
     y += (noise2(x * 0.62 + spec.seed, z * 0.62) - 0.5) * 0.09 + (noise2(x * 2.1, z * 2.1 + spec.seed) - 0.5) * 0.03
     y -= 0.13 * smooth(halfL - 0.4, halfL, Math.abs(x)) ** 2
     for (const brow of spec.eyebrows) {
@@ -222,16 +225,24 @@ export const roofline = (spec: Roofed) => {
 
 const PLINTH = 0.45
 const PROUD = 0.06
-const DEEP = -0.15
+const DEEP = -0.17
 const FOOT = -1.5
 
 const headOf = (hole: Opening, u: number) => hole.rise ? hole.top + hole.rise * Math.max(0, 1 - Math.abs(u - hole.at) / (hole.width / 2)) : hole.top
 
-type Run = { width: number; top: (u: number) => number; holes: Opening[]; rows: number[]; seed: number; shift: number; clad: number }
+type Run = { width: number; top: (u: number) => number; holes: Opening[]; rows: number[]; seed: number; shift: number; clad: number; body?: Part; pipes?: number[]; hood?: number }
 
 const wallRun = (b: Builder, run: Run) => {
-  const { width, top, holes, rows, seed, shift, clad } = run
-  const cuts: number[] = [0, width, width / 2]
+  const { width, top, holes, rows, seed, shift, clad, body = 'wall', pipes = [], hood } = run
+  const cuts: number[] = [0, width, width / 2, ...pipes]
+  if (hood !== undefined) cuts.push(hood - 0.95, hood + 0.95)
+  const stain = (u: number, y: number) => {
+    let wet = 0
+    for (const hole of holes) if (hole.kind === 'window' && Math.abs(u - hole.at) <= hole.width / 2 + 0.06 && y <= hole.base + 0.01) wet = Math.max(wet, 1 - (hole.base - y) / 1.3)
+    for (const pipe of pipes) if (Math.abs(u - pipe) < 0.3) wet = Math.max(wet, 0.85)
+    return wet
+  }
+  const hooded = (u: number, y: number) => (hood !== undefined && Math.abs(u - hood) <= 0.96 ? smooth(1.0, 2.25, y) * (1 - smooth(2.5, 2.9, y)) : 0)
   for (const hole of holes) {
     cuts.push(hole.at - hole.width / 2, hole.at + hole.width / 2)
     if (hole.rise) cuts.push(hole.at)
@@ -282,11 +293,14 @@ const wallRun = (b: Builder, run: Run) => {
         const e = Math.min(hi1, Math.max(lo1, rows[row + 1]))
         if (d - a < 0.001 && e - c < 0.001) continue
         const base = rows[row + 1] <= PLINTH + 0.001
-        const part: Part = base ? 'flint' : rows[row] >= clad - 0.001 ? 'timber' : 'wall'
+        const part: Part = base ? 'flint' : rows[row] >= clad - 0.001 ? 'timber' : body
         const vertex = (u: number, y: number) => {
           const x = base ? (u <= 0 ? -PROUD : u >= width ? width + PROUD : u) : u
           const z = bulge(u, y) + (base ? PROUD : 0)
-          return b.vertex([x, y, z], normalAt(u, y), part, x + shift, y, shadeAt(u, y))
+          b.pane = [Math.max(0, top(u) - y), stain(u, y), hooded(u, y), 1]
+          const slot = b.vertex([x, y, z], normalAt(u, y), part, x + shift, y, shadeAt(u, y))
+          b.pane = [0, 0, 0, 0]
+          return slot
         }
         const i0 = vertex(u0, a)
         const i1 = vertex(u1, c)
@@ -305,8 +319,8 @@ const wallRun = (b: Builder, run: Run) => {
       const a = headOf(hole, u0)
       const c = headOf(hole, u1)
       const zf = a < PLINTH ? PROUD : 0
-      b.quad([u0, a, DEEP], [u1, c, DEEP], [u1, c, zf], [u0, a, zf], 'wall', [u0 + shift, a, u1 + shift, a + 0.2], [0.55, 0.55, 0.75, 0.75])
-      if (hole.base > FOOT) b.quad([u0, hole.base, zf], [u1, hole.base, zf], [u1, hole.base, DEEP], [u0, hole.base, DEEP], 'wall', [u0 + shift, hole.base, u1 + shift, hole.base + 0.2], [0.8, 0.8, 0.6, 0.6])
+      b.quad([u0, a, DEEP], [u1, c, DEEP], [u1, c, zf], [u0, a, zf], body, [u0 + shift, a, u1 + shift, a + 0.2], [0.55, 0.55, 0.75, 0.75])
+      if (hole.base > FOOT) b.quad([u0, hole.base, zf], [u1, hole.base, zf], [u1, hole.base, DEEP], [u0, hole.base, DEEP], body, [u0 + shift, hole.base, u1 + shift, hole.base + 0.2], [0.8, 0.8, 0.6, 0.6])
     }
   }
   for (const hole of holes) for (const [u, side] of [[hole.at - hole.width / 2, 1], [hole.at + hole.width / 2, -1]] as const) {
@@ -316,7 +330,7 @@ const wallRun = (b: Builder, run: Run) => {
       const y0 = marks[row]
       const y1 = marks[row + 1]
       const z = y1 <= PLINTH + 0.001 ? PROUD : 0
-      const part: Part = y1 <= PLINTH + 0.001 ? 'flint' : 'wall'
+      const part: Part = y1 <= PLINTH + 0.001 ? 'flint' : body
       if (side > 0) b.quad([u, y0, z], [u, y0, DEEP], [u, y1, DEEP], [u, y1, z], part, [0, y0, 0.2, y1], [0.8, 0.55, 0.55, 0.8])
       else b.quad([u, y0, DEEP], [u, y0, z], [u, y1, z], [u, y1, DEEP], part, [0, y0, 0.2, y1], [0.55, 0.8, 0.8, 0.55])
     }
@@ -417,6 +431,22 @@ const joinery = (b: Builder, hole: Opening, seed: number) => {
   if (french) b.box(hole.at, hole.base - 0.03, 0.02, hole.width + 0.12, 0.085, 0.3, 'plain')
   else sill(b, l, r, hole.base)
   if (!gable) b.box(hole.at, hole.top + 0.095, 0.004, hole.width + 0.2, 0.16, 0.052, 'plain', 0, true)
+}
+
+const shutters = (b: Builder, hole: Opening, holes: Opening[], width: number, hood: number | undefined) => {
+  if (hole.kind !== 'window' || hole.width > 2) return
+  const wide = Math.min(0.42, hole.width * 0.45)
+  for (const side of [-1, 1]) {
+    const inner = hole.at + side * (hole.width / 2 + 0.09)
+    const outer = inner + side * wide
+    const l = Math.min(inner, outer)
+    const r = Math.max(inner, outer)
+    if (l < 0.12 || r > width - 0.12) continue
+    if (hood !== undefined && r > hood - 1.05 && l < hood + 1.05 && hole.base < 2.6) continue
+    if (holes.some((other) => other !== hole && r > other.at - other.width / 2 - 0.06 && l < other.at + other.width / 2 + 0.06 && hole.top > other.base && hole.base < other.top)) continue
+    b.box((l + r) / 2, (hole.base + hole.top) / 2, 0.045, r - l, hole.top - hole.base, 0.045, 'cloth', 0, true)
+    for (const y of [hole.base + 0.16, hole.top - 0.16]) slab(b, l + 0.02, r - 0.02, y - 0.035, y + 0.035, 0.074, 'cloth', 0.75)
+  }
 }
 
 const stub = (b: Builder, hole: Opening, z: number) => {
@@ -556,7 +586,7 @@ const seam = (b: Builder, spec: Block, far: boolean) => {
     b.push(0, 0, 0, side > 0 ? 0 : Math.PI)
     b.quad([-halfL, low, halfW], [halfL, low, halfW], [halfL, ridge, 0], [-halfL, ridge, 0], 'tile', [-halfL, 0, halfL, slant])
     b.quad([-halfL, ridge - thick, 0], [halfL, ridge - thick, 0], [halfL, low - thick, halfW], [-halfL, low - thick, halfW], 'painted', [-halfL, 0, halfL, slant], [0.35, 0.35, 0.55, 0.55])
-    b.quad([-halfL + 0.03, low - thick, halfW], [halfL - 0.03, low - thick, halfW], [halfL - 0.03, low, halfW], [-halfL + 0.03, low, halfW], 'tile', [-halfL, 0, halfL, thick])
+    b.quad([-halfL + 0.03, low - thick, halfW], [halfL - 0.03, low - thick, halfW], [halfL - 0.03, low, halfW], [-halfL + 0.03, low, halfW], 'iron', [-halfL, 0, halfL, thick])
     for (const end of [-halfL, halfL]) {
       const points: Vec[] = [[end, low - thick - 0.05, halfW], [end, low + 0.03, halfW], [end, ridge + 0.03, 0], [end, ridge - thick - 0.05, 0]]
       if (end > 0) points.reverse()
@@ -590,7 +620,7 @@ const seam = (b: Builder, spec: Block, far: boolean) => {
   const y = low - thick - 0.03
   for (const side of [-1, 1]) {
     const z = side * (halfW + 0.055)
-    b.box(0, y, z, halfL * 2 - 0.06, 0.09, 0.12, 'iron', 0, true)
+    b.box(0, y - 0.025, z, halfL * 2 - 0.06, 0.085, 0.12, 'zinc', 0, true)
     const x = side * (halfL - 0.25)
     const wall = side * (spec.width / 2 + 0.085)
     b.beam([x, y - 0.03, z], [x, y - 0.42, wall], 0.075, 0.075, 'iron')
@@ -601,7 +631,7 @@ const seam = (b: Builder, spec: Block, far: boolean) => {
 const chimney = (b: Builder, x: number, base: number, top: number, heavy: number, far: boolean) => {
   const w = 0.86 * heavy
   const d = 0.66 * heavy
-  b.box(x, (base + top) / 2, 0.02, w, top - base, d, 'wall')
+  b.box(x, (base + top) / 2, 0.02, w, top - base, d, 'stack')
   if (far) return b.box(x, top + 0.2, 0.02, w * 0.5, 0.4, d * 0.4, 'brick')
   b.box(x, top - 0.26, 0.02, w + 0.07, 0.09, d + 0.07, 'brick', 0, true)
   b.box(x, top + 0.06, 0.02, w + 0.14, 0.12, d + 0.14, 'brick', 0, true)
@@ -649,7 +679,7 @@ const waterButt = (b: Builder, u: number, far: boolean) => {
 }
 
 const bin = (b: Builder, u: number, far: boolean) => {
-  b.box(u, 0.53, 0.42, 0.56, 0.95, 0.6, 'cloth', -0.035)
+  b.box(u, 0.53, 0.42, 0.56, 0.95, 0.6, 'iron', -0.035)
   b.box(u, 1.05, 0.42, 0.66, 0.09, 0.72, 'iron', 0.03, true)
   b.box(u, (FOOT + 0.08) / 2, 0.42, 0.44, 0.08 - FOOT, 0.46, 'iron')
   if (!far) b.box(u, 0.96, 0.08, 0.5, 0.06, 0.07, 'iron', 0, true)
@@ -724,14 +754,14 @@ const breast = (b: Builder, u: number, top: number, far: boolean) => {
   const thin = 0.43
   const z = 0.36
   b.box(u, (FOOT + 0.5) / 2, 0.17, wide * 2 + 0.1, 0.5 - FOOT, 0.48, 'flint')
-  b.box(u, 1.25, 0.15, wide * 2, 1.7, 0.42, 'wall')
+  b.box(u, 1.25, 0.15, wide * 2, 1.7, 0.42, 'stack')
   const a: Vec = [u - wide, 2.1, z]
   const c: Vec = [u + wide, 2.1, z]
   const d: Vec = [u + thin, 2.75, z]
   const e: Vec = [u - thin, 2.75, z]
-  b.face([a, c, d, e], 'wall', [a, c, d, e].map((p): Pair => [p[0], p[1]]))
-  b.face([c, [u + wide, 2.1, -0.06], [u + thin, 2.75, -0.06], d], 'wall', [[0, 2.1], [0.4, 2.1], [0.4, 2.75], [0, 2.75]])
-  b.face([[u - wide, 2.1, -0.06], a, e, [u - thin, 2.75, -0.06]], 'wall', [[0, 2.1], [0.4, 2.1], [0.4, 2.75], [0, 2.75]])
+  b.face([a, c, d, e], 'stack', [a, c, d, e].map((p): Pair => [p[0], p[1]]))
+  b.face([c, [u + wide, 2.1, -0.06], [u + thin, 2.75, -0.06], d], 'stack', [[0, 2.1], [0.4, 2.1], [0.4, 2.75], [0, 2.75]])
+  b.face([[u - wide, 2.1, -0.06], a, e, [u - thin, 2.75, -0.06]], 'stack', [[0, 2.1], [0.4, 2.1], [0.4, 2.75], [0, 2.75]])
   b.push(0, 0, 0.04)
   chimney(b, u, 2.75, top, 1, far)
   b.pop()
@@ -754,12 +784,12 @@ const outshot = (b: Builder, spec: Block, shot: Outshot, far: boolean) => {
     b.push(run.x, 0, run.z, run.yaw)
     if (far) {
       b.quad([0, FOOT, PROUD], [run.width, FOOT, PROUD], [run.width, PLINTH, PROUD], [0, PLINTH, PROUD], 'flint', [0, FOOT, run.width, PLINTH])
-      b.quad([0, PLINTH, 0], [run.width, PLINTH, 0], [run.width, run.top(run.width), 0], [0, run.top(0), 0], 'wall', [0, PLINTH, run.width, low], [0.95, 0.95, 0.75, 0.75])
+      b.quad([0, PLINTH, 0], [run.width, PLINTH, 0], [run.width, run.top(run.width), 0], [0, run.top(0), 0], 'lean', [0, PLINTH, run.width, low], [0.95, 0.95, 0.75, 0.75])
       if (run.holes.length) stub(b, run.holes[0], 0.09)
     } else {
       const rows = [FOOT, 0, PLINTH, 1.1, 1.75, 2.4, 3.1, 6]
       for (const hole of run.holes) rows.push(hole.base, hole.top)
-      wallRun(b, { width: run.width, top: run.top, holes: run.holes, rows: [...new Set(rows)].sort((a, c) => a - c), seed: spec.seed + 31 + index * 3, shift: 11 + index * 2.3, clad: 99 })
+      wallRun(b, { width: run.width, top: run.top, holes: run.holes, rows: [...new Set(rows)].sort((a, c) => a - c), seed: spec.seed + 31 + index * 3, shift: 11 + index * 2.3, clad: 99, body: 'lean' })
       for (const hole of run.holes) joinery(b, hole, spec.seed + 5)
     }
     b.pop()
@@ -819,12 +849,17 @@ const block = (b: Builder, spec: Block, far: boolean) => {
         const u0 = stops[i]
         const u1 = stops[i + 1]
         b.quad([u0, FOOT, PROUD], [u1, FOOT, PROUD], [u1, PLINTH, PROUD], [u0, PLINTH, PROUD], 'flint', [u0, FOOT, u1, PLINTH])
-        b.quad([u0, PLINTH, 0], [u1, PLINTH, 0], [u1, side.top(u1), 0], [u0, side.top(u0), 0], 'wall', [u0, PLINTH, u1, side.top(u1)], [0.95, 0.95, 0.75, 0.75])
+        b.quad([u0, PLINTH, 0], [u1, PLINTH, 0], [u1, side.top(u1), 0], [u0, side.top(u0), 0], spec.body ?? 'wall', [u0, PLINTH, u1, side.top(u1)], [0.95, 0.95, 0.75, 0.75])
       }
       for (const hole of side.holes) stub(b, hole, 0.09)
     } else {
-      wallRun(b, { width: side.width, top: side.top, holes: side.holes, rows: marks, seed: spec.seed + index * 7.3, shift: index * 3.7, clad })
-      for (const hole of side.holes) joinery(b, hole, spec.seed)
+      const pipes = spec.ends?.filter((item) => item.side === (index === 2 ? 'right' : 'left') && index > 1 && item.pipe !== undefined).map((item) => item.pipe!)
+      const hood = index === 0 && spec.hood !== undefined ? spec.hood + halfL : undefined
+      wallRun(b, { width: side.width, top: side.top, holes: side.holes, rows: marks, seed: spec.seed + index * 7.3, shift: index * 3.7, clad, body: spec.body, pipes, hood })
+      for (const hole of side.holes) {
+        joinery(b, hole, spec.seed)
+        if (index === 0) shutters(b, hole, side.holes, side.width, hood)
+      }
     }
     const end = spec.ends?.find((item) => item.side === (index === 2 ? 'right' : 'left'))
     if (index > 1 && end) endWall(b, spec, end, side.width, side.holes, far)
@@ -917,8 +952,8 @@ const deck = (b: Builder, at: number, face: number, length: number, depth: numbe
   b.box(at, (FOOT - 0.06) / 2, face + depth / 2, length - 0.25, -0.06 - FOOT, depth - 0.25, 'flint')
   if (far) return
   const posts = Math.max(2, Math.round(length / 1.6))
-  for (let index = 0; index <= posts; index += 1) b.box(at - length / 2 + 0.08 + (index / posts) * (length - 0.16), 0.3, face + depth - 0.08, 0.07, 0.55, 0.07, 'timber')
-  b.box(at, 0.6, face + depth - 0.08, length, 0.06, 0.09, 'timber', 0, true)
+  for (let index = 0; index <= posts; index += 1) b.box(at - length / 2 + 0.08 + (index / posts) * (length - 0.16), 0.3, face + depth - 0.08, 0.07, 0.55, 0.07, 'cloth')
+  b.box(at, 0.6, face + depth - 0.08, length, 0.08, 0.09, 'cloth', 0, true)
 }
 
 const fittings = (b: Builder, doorAt: number, doorWidth: number, face: number, right: number, number = true) => {
@@ -952,14 +987,14 @@ type Extras = {
 export const cottage = (spec: Block, extras: Extras = {}, far = false, shift = 0, deep = spec.width) => {
   const b = new Builder()
   b.push(shift, 0, (deep - spec.width) / 2)
-  block(b, spec, far)
+  block(b, { ...spec, hood: extras.porch?.at }, far)
   const face = spec.width / 2
   if (extras.porch) porch(b, extras.porch.at, face, extras.porch.roof, far)
   if (extras.deck) deck(b, extras.deck.at, face + PROUD + 0.01, extras.deck.length, extras.deck.depth, far)
   if (extras.door && !far) fittings(b, extras.door[0], extras.door[1], face, spec.length / 2)
   if (extras.annex) {
     b.push(extras.annex.x, 0, extras.annex.z)
-    block(b, extras.annex, far)
+    block(b, { ...extras.annex, body: 'lean' }, far)
     b.pop()
   }
   if (extras.sunroom) conservatory(b, -spec.length / 2, extras.sunroom.z, extras.sunroom.deep, extras.sunroom.wide, far)
@@ -1142,7 +1177,7 @@ export const church = (_variant = 0, far = false) => {
   b.box(0, 24.05, 0, 0.2, 0.2, 0.2, 'brick', 0.04, true)
   const z = half + 0.16
   arch(0.82, 0, 2.05, z, 'plain')
-  arch(0.64, 0.08, 2.05, z + 0.03, 'wall')
+  arch(0.64, 0.08, 2.05, z + 0.03, 'cloth')
   if (!far) {
     b.box(0, 1.35, z + 0.045, 0.03, 2.5, 0.01, 'iron')
     b.box(0.16, 1.15, z + 0.06, 0.06, 0.16, 0.04, 'iron')

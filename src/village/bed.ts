@@ -505,6 +505,7 @@ export const createBed = (world: Air, shell: Element | null) => {
     })
   }
 
+  let folded = 0
   const follow = (dt: number, shown: number, reduced: boolean) => {
     const { width, height } = size
     travel = (layout.height - (layout.phone ? 20 : 16)) * depth / PX
@@ -539,7 +540,7 @@ export const createBed = (world: Air, shell: Element | null) => {
     camera.far = 200
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld()
-    const top = (height - layout.lip - rise - layout.flags.top) / PX + travel + (1 - shown) * 8
+    const top = (height - layout.lip - rise - layout.flags.top) / PX + travel + (1 - shown) * 8 + folded * 8.5
     flagGroup.position.set(0, top * COS, -top * SIN)
     flagGroup.visible = shown > 0.01
     const half = size.width / 2 / PX + 2
@@ -566,6 +567,7 @@ export const createBed = (world: Air, shell: Element | null) => {
     clear: () => clear,
     layout: () => layout,
     sink: (value: number) => { sunk = value },
+    fold: (value: number) => { folded = value },
     depth: () => depth * (layout.height - (layout.phone ? 20 : 16)),
     ring: () => { swingSpeed += 9 },
     toss: (next: [number, number], long: number) => {

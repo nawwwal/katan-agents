@@ -59,19 +59,35 @@ export const createInk = (size: number) => {
 
     for (const edgeId of Object.keys(land.board.edges)) {
       const built = Boolean(game.roadOwners[edgeId])
-      const points = Array.from({ length: 13 }, (_, index) => {
-        const point = lanePoint(land.board, edgeId, index / 12)
+      const points = Array.from({ length: 25 }, (_, index) => {
+        const point = lanePoint(land.board, edgeId, index / 24)
         return [point.x, point.z] as [number, number]
       })
       if (built) {
-        trace(points, 7.4, '#300000')
-        trace(points, 5.6, '#580000')
-        trace(points, 4.4, '#d40000')
-        trace(points, 0.7, '#ff0000')
+        trace(points, 5.6, '#300000')
+        trace(points, 4.3, '#580000')
+        trace(points, 3.3, '#d40000')
+        trace(points, 0.55, '#ff0000')
         continue
       }
       trace(points, 2.6, '#280000')
       trace(points, 1.5, '#6c0000')
+    }
+    for (const plot of land.plots) {
+      if (plot.terrain !== 'wool' && plot.terrain !== 'ore' && plot.terrain !== 'desert') continue
+      const random = seeded(`${land.seed}/path/${plot.tile.id}`)
+      const from = random() * Math.PI * 2
+      const to = from + Math.PI * (0.7 + random() * 0.5)
+      const by = (random() < 0.5 ? -1 : 1) * (8 + random() * 16)
+      const points = Array.from({ length: 25 }, (_, index) => {
+        const t = index / 24
+        const wide = Math.sin(t * Math.PI) * by + Math.sin(t * 11 + from) * 1.6
+        const x = Math.cos(from) * 60 * (1 - t) + Math.cos(to) * 60 * t - Math.sin(from) * wide
+        const z = Math.sin(from) * 60 * (1 - t) + Math.sin(to) * 60 * t + Math.cos(from) * wide
+        return [plot.x + x, plot.z + z] as [number, number]
+      })
+      trace(points, 1.5, '#200000')
+      trace(points, 0.7, '#3a0000')
     }
     for (const vertexId of Object.keys(land.board.vertices)) {
       const building = game.buildings[vertexId]

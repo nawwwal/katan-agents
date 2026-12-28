@@ -13,7 +13,7 @@ type Rgb = [number, number, number]
 const NEAR = 85
 const FAR = 112
 const BLOCK = 36
-const CLOSE = 22
+const CLOSE = 18
 
 type Track = { points: Float32Array; steps: number; length: number }
 type Walker = Mover & { track: Track; cycle: number }
@@ -27,7 +27,7 @@ const CARRIED = new Set(['walk', 'child', 'dog'])
 export type Life = ReturnType<typeof createLife>
 
 export const createLife = (things: Things) => {
-  const people = things.crowd(models.person(), 24)
+  const people = things.crowd(models.person(), 18)
   const crowdFar = things.crowd(models.personFar(), 64)
   const dogs = things.crowd(models.dog(), 24)
   const cats = things.crowd(models.cat(), 24)
@@ -42,7 +42,8 @@ export const createLife = (things: Things) => {
   const gulls = things.crowd(models.gull(), 26, 1.2, false)
   const furniture = things.heap()
   const templates = new Map<StillKind, THREE.BufferGeometry>(STILLS.map((kind) => [kind, ({
-    van: models.van, car: models.car, bins: models.bins, postbox: models.postbox, board: models.board, pole: models.pole, bench: models.bench, tubs: models.pots,
+    van: models.van, car: models.car, ev: models.ev, parcel: models.parcel, defib: models.defib, shelter: models.stop, fingerpost: models.signpost, scooter: models.scooter,
+    trampoline: models.trampoline, paddling: models.paddling, rotary: models.rotary, solar: models.solar, bins: models.bins, postbox: models.postbox, board: models.board, pole: models.pole, bench: models.bench, tubs: models.pots,
     stall: models.stall, crates: models.crates, bike: models.bicycle, picnic: models.picnic, cone: models.cone, trestle: models.trestle, pram: models.pram, barrow: models.barrow,
   })[kind]()]))
 
@@ -62,7 +63,7 @@ export const createLife = (things: Things) => {
   const here: Place = { x: 0, y: 0, z: 0, yaw: 0, ease: 0 }
   const beside: Place = { x: 0, y: 0, z: 0, yaw: 0, ease: 0 }
   const vanAt: Place[] = Array.from({ length: 4 }, () => ({ x: 0, y: 0, z: 0, yaw: 0, ease: 0 }))
-  const vanTint: Rgb = [0.80, 0.74, 0.58]
+  const vanTint: Rgb = [0.80, 0.81, 0.82]
   const trailerTint: Rgb = [0.72, 0.52, 0.16]
 
   const lay = (route: string[]): Track => {
@@ -206,7 +207,7 @@ export const createLife = (things: Things) => {
     if (focus) street.souls.sort((left, right) => Math.hypot(left.x - eye.x, left.z - eye.z) - Math.hypot(right.x - eye.x, right.z - eye.z))
     for (const item of street.souls) {
       if (!within(item.x, item.z, NEAR) || standing.people + standing.far >= 52) continue
-      const close = standing.people < 18 && Math.hypot(item.x - eye.x, item.z - eye.z) < CLOSE
+      const close = standing.people < 13 && Math.hypot(item.x - eye.x, item.z - eye.z) < CLOSE
       const crowd = close ? people : crowdFar
       crowd.put(close ? standing.people++ : standing.far++, item.x, item.y, item.z, item.yaw, item.size, 0, 0, item.pose, item.wear, item.seed, item.top, item.bottom)
     }
@@ -257,7 +258,7 @@ export const createLife = (things: Things) => {
     let folk = standing.people
     let distant = standing.far
     const dress = (at: Place, size: number, beat: number, stride: number, pose: number, wear: number, seed: number, top: Rgb, bottom: Rgb) => {
-      const close = folk < 24 && Math.hypot(at.x - eye.x, at.z - eye.z) < CLOSE
+      const close = folk < 18 && Math.hypot(at.x - eye.x, at.z - eye.z) < CLOSE
       const crowd = close ? people : crowdFar
       crowd.put(close ? folk++ : distant++, at.x, at.y, at.z, at.yaw, size, beat, stride, pose, wear, seed, top, bottom)
     }
@@ -271,12 +272,12 @@ export const createLife = (things: Things) => {
       let off = walker.off
       on(walker.track, metres, off, here)
       if (focus && Math.hypot(here.x - focus.x, here.z - focus.z) > NEAR) continue
-      for (let index = 0; index < drivers.length; index += 1) if (Math.hypot(here.x - vanAt[index].x, here.z - vanAt[index].z) < 6) off = 1.55
+      for (let index = 0; index < drivers.length; index += 1) if (Math.hypot(here.x - vanAt[index].x, here.z - vanAt[index].z) < 6) off = 1.95
       if (off !== walker.off) on(walker.track, metres, off, here)
       const go = calm ? 0 : 1
       const kind = walker.kind
       if (kind === 'cycle' && !calm) {
-        dress(here, walker.size, metres, 1, POSE.cycle, walker.wear & ~models.WEAR.coat, walker.seed, walker.top, walker.bottom)
+        dress(here, walker.size, metres, 1, POSE.cycle, walker.wear & ~models.WEAR.dress, walker.seed, walker.top, walker.bottom)
         bikes.put(wheels++, here.x, here.y, here.z, here.yaw, walker.size, metres, 1, 0, 0, walker.seed, walker.paint)
         continue
       }

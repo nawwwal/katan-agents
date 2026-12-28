@@ -60,10 +60,10 @@ export type Air = ReturnType<typeof createAir>
 
 export const createAir = () => ({
   uTime: { value: 0 },
-  uSun: { value: new THREE.Vector3(-0.66, 0.68, 0.32).normalize() },
-  uSunCol: { value: new THREE.Color(1.78, 1.65, 1.42) },
-  uSkyCol: { value: new THREE.Color(0.40, 0.50, 0.66) },
-  uBounceCol: { value: new THREE.Color(0.44, 0.44, 0.36) },
+  uSun: { value: new THREE.Vector3(-0.76, 0.56, 0.20).normalize() },
+  uSunCol: { value: new THREE.Color(2.55, 2.28, 1.88) },
+  uSkyCol: { value: new THREE.Color(0.345, 0.445, 0.61) },
+  uBounceCol: { value: new THREE.Color(0.46, 0.43, 0.32) },
   uFogCol: { value: new THREE.Color(0.52, 0.72, 0.93) },
   uGlowCol: { value: new THREE.Color(0.74, 0.82, 0.92) },
   uFog: { value: new THREE.Vector4(0.00088, 0.0030, 0.00014, 0) },
@@ -177,7 +177,7 @@ float gloom(vec3 world) {
 float cloudShade(vec3 world) {
   vec2 q = (world.xz - uSun.xz / uSun.y * (420.0 - world.y)) * 0.00088 - uWind.xy * uTime * 0.0042;
   float c = texture2D(uNoise, q).r * 0.72 + texture2D(uNoise, q * 2.7 + 0.31).b * 0.28;
-  float shade = smoothstep(0.45, 0.62, c);
+  float shade = smoothstep(0.53, 0.66, c);
   return 1.0 - shade * uCloud;
 }
 

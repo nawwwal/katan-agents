@@ -16,8 +16,9 @@ float lump(vec3 x) {
 float body(vec3 p, int fine) {
   float h = (p.y - 900.0) / 2100.0;
   if (h < 0.0 || h > 1.0) return 0.0;
-  float bank = lump(vec3(p.xz * 0.00022 + 7.3, 1.5)) * 0.62 + lump(vec3(p.xz * 0.00061 + 2.1, 4.5)) * 0.38;
-  float room = smoothstep(0.50, 0.80, bank) - pow(h, 0.75) * 0.80;
+  p.xz += (vec2(lump(vec3(p.xz * 0.0008, 3.3)), lump(vec3(p.xz * 0.0008 + 5.0, 8.1))) - 0.5) * 560.0;
+  float bank = lump(vec3(p.xz * 0.00026 + 7.3, 1.5)) * 0.46 + lump(vec3(p.xz * 0.00066 + 2.1, 4.5)) * 0.54;
+  float room = smoothstep(0.545, 0.80, bank) - pow(h, 0.75) * 0.80;
   if (room < -0.22) return 0.0;
   float heap = room + (lump(p * 0.0019) - 0.5) * 0.52 + (lump(p * 0.0045 + 3.1) - 0.5) * 0.28;
   if (fine > 0) heap += (lump(p * 0.0105 + 9.7) - 0.5) * 0.13;
@@ -31,11 +32,11 @@ void main() {
   float slant = max(rd.y, 0.022);
   float from = 900.0 / slant;
   float to = min(2800.0 / slant, from + 11000.0);
-  float leap = (to - from) / 72.0;
+  float leap = (to - from) / 110.0;
   float clear = 1.0;
   vec3 glow = vec3(0.0);
-  float t = from;
-  for (int i = 0; i < 72; i++) {
+  float t = from + leap * hash(vec3(gl_FragCoord.xy, 1.7));
+  for (int i = 0; i < 110; i++) {
     vec3 p = vec3(0.0, 0.0, 0.0) + vec3(rd.x, slant, rd.z) * t;
     float d = body(p, 1);
     if (d > 0.002) {
@@ -43,7 +44,7 @@ void main() {
       for (int k = 1; k <= 5; k++) shade += body(p + uSun * float(k * k) * 30.0, 0) * float(k);
       float lit = exp(-shade * 0.17);
       float h = clamp((p.y - 900.0) / 1500.0, 0.0, 1.0);
-      vec3 tone = mix(mix(vec3(0.545, 0.655, 0.830), vec3(0.720, 0.810, 0.930), h), vec3(1.03, 1.02, 1.0), lit);
+      vec3 tone = mix(mix(vec3(0.545, 0.655, 0.830), vec3(0.720, 0.810, 0.930), h), vec3(1.14, 1.12, 1.08), lit);
       float a = 1.0 - exp(-d * leap * 0.0085);
       glow += tone * a * clear;
       clear *= 1.0 - a;

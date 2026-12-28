@@ -2,7 +2,7 @@ import { fbm2, smooth, type Block } from './kit'
 
 export const brick: Block = {
   variants: ['terraces', 'deep pit', 'brickworks'],
-  bank: 9,
+  bank: 13,
   shape: ({ x, z, u, v, depth, sx, sz }, variant) => {
     const wobble = (fbm2(x * 0.03 + sx, z * 0.03 + sz, 2) - 0.5) * 0.24
     const steps = variant === 1 ? 4 : 3
@@ -11,7 +11,7 @@ export const brick: Block = {
     const step = Math.max(back, sides * 0.62) * steps
     const ledge = (Math.floor(step) + smooth(0.55, 1, step - Math.floor(step))) / steps
     const pool = variant === 1 ? smooth(0.17, 0.05, Math.hypot(u - 0.42, (v - 0.34) * 1.3)) * 2.4 : 0
-    return -3.4 + ledge * (variant === 2 ? 11 : 15) - pool
+    return -7.5 + ledge * (variant === 2 ? 8.5 : 10.5) - pool
   },
   dress: (sow, variant) => {
     sow.prop('digger', -0.50, 0.10, sow.roll() * 6.28)

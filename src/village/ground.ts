@@ -99,6 +99,8 @@ void main() {
 
   vec3 turf = turfColour(q, far);
   turf *= mix(1.0, 0.88 + 0.24 * fine.g, close * 0.5) * stuff(0, q, 0.4);
+  float tread = smoothstep(0.55, 0.98, sin(vWorld.y * 4.4 + mid.r * 7.0 + far.g * 9.0)) * smoothstep(0.018, 0.07, steep) * (1.0 - smoothstep(120.0, 420.0, dist));
+  turf *= 1.0 - 0.13 * tread * smoothstep(0.42, 0.60, fine.r * 0.4 + mid.b * 0.6);
   float drill = sin((q.x * 0.94 + q.y * 0.34) * 1.65);
   float wave = texture2D(uNoise, q * 0.009 - uWind.xy * uTime * 0.07).r;
   vec3 corn = cornColour(q, wave);
@@ -110,8 +112,8 @@ void main() {
   vec3 floorWood = woodColour(far);
   floorWood *= mix(1.0, 0.8 + 0.4 * fine.g, close * 0.6) * stuff(3, q, 0.4);
 
-  vec3 pit = mix(vec3(0.440, 0.120, 0.070), vec3(0.540, 0.175, 0.100), smoothstep(0.3, 0.75, far.r));
-  pit = mix(pit, vec3(0.300, 0.068, 0.042), smoothstep(0.10, 0.45, steep) * 0.7);
+  vec3 pit = mix(vec3(0.355, 0.140, 0.082), vec3(0.455, 0.215, 0.135), smoothstep(0.3, 0.75, far.r));
+  pit = mix(pit, vec3(0.240, 0.082, 0.050), smoothstep(0.10, 0.45, steep) * 0.7);
   float layer = vWorld.y * 0.62 + (mid.r - 0.5) * 0.9;
   float seams = smoothstep(0.62, 0.95, fract(layer)) * smoothstep(0.06, 0.24, steep);
   pit = mix(pit, pit * vec3(1.42, 1.62, 1.70), (1.0 - smoothstep(0.10, 0.34, fract(layer))) * smoothstep(0.06, 0.24, steep) * 0.45);

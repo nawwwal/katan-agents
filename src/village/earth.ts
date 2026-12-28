@@ -1,7 +1,8 @@
 export const EARTH = `
 vec3 turfColour(vec2 q, vec3 far) {
   vec3 turf = mix(vec3(0.125, 0.240, 0.050), vec3(0.205, 0.318, 0.066), smoothstep(0.22, 0.78, far.r));
-  turf = mix(turf, vec3(0.285, 0.350, 0.100), smoothstep(0.48, 0.86, far.b) * 0.6);
+  turf = mix(turf, vec3(0.330, 0.375, 0.125), smoothstep(0.50, 0.70, far.b) * 0.72);
+  turf = mix(turf, vec3(0.088, 0.190, 0.045), smoothstep(0.46, 0.30, far.g) * 0.45);
   return turf;
 }
 vec3 cornColour(vec2 q, float wave) {

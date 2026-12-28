@@ -61,7 +61,7 @@ export const createPlay = (air: Air, things: Things, giant: Giant, camera: THREE
     probe.set(x, y, z).project(camera)
     return { x: (probe.x * 0.5 + 0.5) * width, y: (0.5 - probe.y * 0.5) * height, front: probe.z < 1 }
   }
-  const stand = (tile: { x: number; z: number; number?: number }) => new THREE.Vector2(tile.x * METRES, tile.z * METRES + 4)
+  const stand = (tile: { x: number; z: number; number?: number }) => new THREE.Vector2(tile.x * METRES, tile.z * METRES + 10)
   const centre = (hexId: string) => {
     const plot = land?.plots.find((item) => item.tile.id === hexId)
     return plot ? new THREE.Vector3(plot.x, heightAt(plot.x, plot.z), plot.z) : undefined
@@ -305,7 +305,7 @@ export const createPlay = (air: Air, things: Things, giant: Giant, camera: THREE
     pose(moving ? pace : reduced ? 0.6 : 0.6 + Math.sin(clock * 0.5) * 0.06, lean)
     const lift = robbing && !reduced ? 0.06 * Math.sin(clock * 3) : 0
     const spot = carried ?? undefined
-    giant.uGiant.value.set(spot ? spot.x : robberAt.x, spot ? spot.z : robberAt.y, 70 * (1 + lift + (spot ? 0.12 : 0)), 1)
+    giant.uGiant.value.set(spot ? spot.x : robberAt.x, spot ? spot.z : robberAt.y, 64 * (1 + lift + (spot ? 0.12 : 0)), 1)
     const dark = candidate ? centre(candidate) : centre(robberHex)
     if (dark) {
       const same = Math.hypot(air.uGloom.value.x - dark.x, air.uGloom.value.y - dark.z) < 2

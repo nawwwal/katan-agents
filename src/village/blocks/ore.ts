@@ -15,7 +15,7 @@ export const ore: Block = {
     if (variant === 1) sow.prop('digger', 0.46, 0.0, 2.4)
     sow.scatter(28, 5, 26, (u, v) => { sow.pine(u, v, 0.42 + sow.roll() * 0.5) })
     sow.scatter(18, 5, 34, (u, v) => { sow.shrub(u, v, 0.4 + sow.roll() * 0.6) })
-    sow.scatter(16, 8, 40, (u, v) => { sow.prop('stone', u, v, sow.roll() * 6.28, 1 + sow.roll() * 1.8) })
+    sow.scatter(16, 8, 40, (u, v) => { sow.prop('stone', u, v, sow.roll() * 6.28, 0.5 + sow.roll() * 0.8) })
     sow.scatter(5, 14, 40, (u, v) => { if (v > 0) sow.prop('sheep', u, v, sow.roll() * 6.28) })
   },
 }

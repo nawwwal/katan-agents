@@ -40,7 +40,8 @@ export const plantOut = (land: Land, heightAt: HeightAt, ink: Ink, game: Pick<Ga
         const { x, z } = spot(u, v)
         const tint = roll()
         if (!allowed(x, z, 2.6, 2)) return false
-        const small = allowed(x, z, 2.6, 6) ? 1 : 0.5
+        if (!allowed(x, z, 2.6, 5)) return false
+        const small = allowed(x, z, 2.6, 9) ? 1 : 0.62
         stock.pines.push(plant(x, z, size * small, tint, 0))
         return true
       },
@@ -89,15 +90,15 @@ export const plantOut = (land: Land, heightAt: HeightAt, ink: Ink, game: Pick<Ga
     for (const { side, verge, gate, number } of lane.sides) {
       const gated = (along: number, half = 2) => Math.abs(along - gate) < half
       if (color) {
-        for (let along = ends[0]; along < lane.length - ends[1]; along += 2.05) {
+        for (let along = ends[0]; along < lane.length - ends[1]; along += 1.92) {
           if (gated(along) && verge !== 'cliff') continue
-          const { x, z, yaw } = lane.at(along, 3.3 * side)
+          const { x, z, yaw } = lane.at(along, (2.52 + Math.sin(along * 0.31 + side * 2 + lane.angle * 9) * 0.24) * side)
           if (heightAt(x, z) < 8 || clearance(homes, x, z) < 0.7) continue
-          stock.hedges.push({ x, y: heightAt(x, z) - 0.06, z, yaw, size: 0.96 + roll() * 0.1, tint: 0.35 + roll() * 0.3, leaf: 1, hedge: 1, bloom: BLOSSOM[color] })
+          stock.hedges.push({ x, y: heightAt(x, z) - 0.06, z, yaw, size: 0.86 + Math.sin(along * 0.52 + side) * 0.10 + roll() * 0.16, tint: 0.35 + roll() * 0.3, leaf: 1, hedge: 1, bloom: BLOSSOM[color] })
         }
       }
       if (verge !== 'cliff' && verge !== 'heather') {
-        const { x, z, yaw } = lane.at(gate, 3.5 * side)
+        const { x, z, yaw } = lane.at(gate, 2.7 * side)
         if (clearance(homes, x, z) > 2) {
           prop('gate', { x, z, yaw: yaw + Math.PI / 2, seed: roll() })
           stock.gates.push({ x, z, yaw: yaw + (side > 0 ? -Math.PI / 2 : Math.PI / 2) , number, seed: roll() })
@@ -106,7 +107,7 @@ export const plantOut = (land: Land, heightAt: HeightAt, ink: Ink, game: Pick<Ga
       if ((verge === 'wall' || verge === 'fence') && !color) {
         for (let along = 8; along < lane.length - 8; along += 2.1) {
           if (gated(along)) continue
-          const { x, z, yaw } = lane.at(along, 3.6 * side)
+          const { x, z, yaw } = lane.at(along, 2.9 * side)
           if (clearance(homes, x, z) < 1.4) continue
           prop(verge === 'wall' ? 'walling' : 'rail', { x, z, yaw, seed: roll() })
         }

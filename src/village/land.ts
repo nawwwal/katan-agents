@@ -138,7 +138,7 @@ const bend = (board: Board, id: string) => {
   let value = known.get(id)
   if (!value) {
     const random = seeded(`${board.generation?.seed ?? 'first'}/lane/${id}`)
-    known.set(id, value = [(random() - 0.5) * 9, (random() - 0.5) * 4])
+    known.set(id, value = [(random() < 0.5 ? -1 : 1) * (2.6 + random() * 3.6), (random() < 0.5 ? -1 : 1) * (1.2 + random() * 2.6)])
   }
   return value
 }

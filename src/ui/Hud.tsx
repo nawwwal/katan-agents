@@ -162,7 +162,7 @@ export function Hud(props: HudProps) {
     <button onClick={() => onMuted(!muted)} aria-pressed={!muted}>{muted ? 'Sound off' : 'Sound on'}</button>
     <button onClick={onExitMatch}>Leave</button>
   </>
-  return <div className={`hud ${layout.phone ? 'phone' : ''} ${pendingAction ? 'asking' : ''}`} ref={ref} {...sound}>
+  return <div className={`hud ${layout.phone ? 'phone' : ''} ${pendingAction ? 'asking' : ''} ${yours ? 'yours' : ''}`} ref={ref} {...sound}>
     <ul className="flags" aria-label="Players" style={{ left: layout.flags.left, top: layout.flags.top, gap: layout.flags.gap }}>
       {game.players.map((player) => {
         const award = [game.longestRoad?.playerId === player.id ? ', longest road' : '', game.largestArmy?.playerId === player.id ? ', largest army' : ''].join('')

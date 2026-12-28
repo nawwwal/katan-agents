@@ -115,6 +115,8 @@ export const createWorld = (host: HTMLElement) => {
   const bed = createBed(air, host.closest('.game-shell'))
   const reducing = matchMedia('(prefers-reduced-motion: reduce)')
   let shown = 0
+  let stirred = 0
+  let folded = 0
   let holdUntil = 0
   let bedKey = ''
   let roads = new Set<string>()
@@ -307,7 +309,12 @@ export const createWorld = (host: HTMLElement) => {
     bed.sink(table.open || (!low && mine) || Boolean(told.pendingAction) || bed.clear() > 0.05 ? 0 : low ? 1 : 0.34)
     if (air.uTime.value >= holdUntil) lay()
     bed.step(dt)
+    const away = low && !table.open && !told.pendingAction && bed.clear() < 0.05 && air.uTime.value - stirred > 5
+    folded += ((away ? 1 : 0) - folded) * (1 - Math.exp(-dt * (away ? 2.4 : 7)))
+    if (folded < 0.002) folded = 0
+    bed.fold(folded)
     bed.follow(dt, shown, reducing.matches)
+    say('--fold', `${(folded * -170).toFixed(1)}px`)
     say('--clear', (1 - bed.clear()).toFixed(2))
     say('--bed', `${(bed.depth() + (1 - shown) * 260).toFixed(1)}px`)
     say('--lane', (1 - smooth(18, 70, view.now.d)).toFixed(3))
@@ -371,6 +378,7 @@ export const createWorld = (host: HTMLElement) => {
     }
     if (key !== playKey && terrain) { playKey = key; play.ground(terrain.land, terrain.heightAt, next.game) }
     play.sync(next)
+    if (before && (next.presentation?.revision !== before.presentation?.revision || currentActorId(next.game) !== currentActorId(before.game))) stirred = air.uTime.value
     const wait = play.listen(next, [laid])
     if (next.presentation && next.presentation.revision !== before?.presentation?.revision) {
       if (next.presentation.actionType === 'roll-dice' && next.game.lastRoll) {
@@ -389,6 +397,12 @@ export const createWorld = (host: HTMLElement) => {
   let playKey = ''
   let laid: string | undefined
   const shell = host.closest<HTMLElement>('.game-shell')
+
+  const stir = (event: Event) => {
+    if (event instanceof PointerEvent && event.clientY - host.getBoundingClientRect().top > 130) return
+    stirred = air.uTime.value
+  }
+  for (const name of ['pointermove', 'pointerdown', 'focusin']) shell?.addEventListener(name, stir)
 
   const hands = createHands(host, view, {
     heightAt: (x, z) => ground(x, z),
@@ -458,6 +472,7 @@ export const createWorld = (host: HTMLElement) => {
       cancelAnimationFrame(frame)
       watcher.disconnect()
       hands.dispose()
+      for (const name of ['pointermove', 'pointerdown', 'focusin']) shell?.removeEventListener(name, stir)
       bed.dispose()
       terrain?.dispose()
       homes.dispose()

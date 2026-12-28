@@ -59,7 +59,7 @@ export const settle = (land: Land, heightAt: HeightAt, game: Pick<GameDisplaySta
       const low = Math.min(...levels)
       const high = Math.max(...levels)
       if (low < 11 || high - low > 3.4) return false
-      if (spots.some((spot) => onLane(spot.x, spot.z, 4.6) || clearance(homes, spot.x, spot.z) < 2.2)) return false
+      if (spots.some((spot) => onLane(spot.x, spot.z, 3.1) || clearance(homes, spot.x, spot.z) < 2.2)) return false
       if (homes.some((home) => Math.hypot(home.x - x, home.z - z) < (FOOTPRINT[home.kind].length + print.length) * 0.40)) return false
       homes.push({ kind, vertexId, playerId: building.playerId, color, x, z, y: Math.max(low + 0.25, high - 1.2), yaw, scale: 0.96 + random() * 0.12, seed: random(), pivot })
       return true
@@ -69,13 +69,30 @@ export const settle = (land: Land, heightAt: HeightAt, game: Pick<GameDisplaySta
       const next = index + 1 < angles.length ? angles[index + 1] : angles[0] + Math.PI * 2
       return angle + (next - angle) / 2
     })
-    const limit = city ? 9 : 5
+    const limit = city ? 9 : 6
     let count = 0
     const ring = (radius: number, kinds: HomeKind[], swing = 0) => {
       for (const gap of gaps) {
         if (count >= limit) return
-        const angle = gap + swing
+        const angle = gap + (swing || (random() < 0.5 ? -1 : 1) * 0.56)
         if (put(kinds[Math.floor(random() * kinds.length)], pivot.x + Math.cos(angle) * radius, pivot.z + Math.sin(angle) * radius, facing(-Math.cos(angle), -Math.sin(angle)) + (random() - 0.5) * 0.16)) count += 1
+      }
+    }
+    const beside = (along: number, setback: number, kinds: HomeKind[], hand: 1 | -1) => {
+      for (const lane of lanes) {
+        if (count >= limit) return
+        for (const side of [hand, -hand]) {
+          const t = (along + (random() - 0.5) * 2) / 72
+          const spot = lanePoint(land.board, lane.edgeId, lane.forward ? t : 1 - t)
+          const nx = -Math.sin(lane.angle) * side
+          const nz = Math.cos(lane.angle) * side
+          const kind = kinds[Math.floor(random() * kinds.length)]
+          const gable = random() < 0.45
+          const back = setback + random() * 1.1 + (gable ? FOOTPRINT[kind].length : FOOTPRINT[kind].width) / 2
+          if (!put(kind, spot.x + nx * back, spot.z + nz * back, facing(-nx, -nz) + (gable ? Math.PI / 2 : 0) + (random() - 0.5) * 0.14)) continue
+          count += 1
+          break
+        }
       }
     }
     const line = (along: number, setback: number, kinds: HomeKind[], only?: number) => {
@@ -87,30 +104,36 @@ export const settle = (land: Land, heightAt: HeightAt, game: Pick<GameDisplaySta
         const nx = -Math.sin(lane.angle) * side
         const nz = Math.cos(lane.angle) * side
         const kind = kinds[Math.floor(random() * kinds.length)]
-        const back = setback + FOOTPRINT[kind].width / 2 + random() * 1.4
-        if (put(kind, spot.x + nx * back, spot.z + nz * back, facing(-nx, -nz) + (random() - 0.5) * 0.2)) count += 1
+        const gable = random() < 0.38
+        const back = setback - 1.5 + (gable ? FOOTPRINT[kind].length : FOOTPRINT[kind].width) / 2 + random() * 2.2
+        if (put(kind, spot.x + nx * back, spot.z + nz * back, facing(-nx, -nz) + (gable ? (lane.forward ? side : -side) * -Math.PI / 2 : 0) + (random() - 0.5) * 0.2)) count += 1
       }
     }
+    const hand = random() < 0.5 ? -1 : 1
     if (city) {
       const downhill = [...gaps].sort((left, right) => Math.sin(left) - Math.sin(right))
       for (const angle of downhill) if (put('hall', pivot.x + Math.cos(angle) * 16.5, pivot.z + Math.sin(angle) * 16.5, facing(-Math.cos(angle), -Math.sin(angle)))) break
       for (const angle of [...downhill].reverse()) if (put('church', pivot.x + Math.cos(angle) * 11, pivot.z + Math.sin(angle) * 11, facing(-Math.cos(angle), -Math.sin(angle)))) break
+      beside(15, 3.5, ['long', 'small'], hand)
       ring(17, ['long'], 0.1)
       line(17, 5, ['long', 'small'])
       line(30, 5.2, ['small', 'long', 'barn'])
       line(43, 5, ['small', 'barn'])
     } else if (layout === 'green') {
+      beside(14, 3.8, ['long', 'small'], hand)
       ring(15, ['long', 'long', 'small'])
       line(18, 5, ['long', 'small'])
       line(31, 5, ['barn', 'small'])
     } else if (layout === 'row') {
       const best = lanes.map((lane, slot) => ({ slot, south: Math.abs(Math.cos(lane.angle)) })).sort((left, right) => right.south - left.south)[0].slot
       line(12, 4.8, ['long', 'small'], best)
+      beside(11, 3.4, ['small', 'long'], hand)
       line(25, 4.8, ['long', 'small'], best)
       line(38, 4.8, ['barn', 'small'], best)
       line(14, 5, ['long', 'small'])
     } else {
-      line(13, 4.8, ['long', 'long', 'small'])
+      beside(11, 3.4, ['long', 'small'], hand)
+      beside(20, 3.5, ['small', 'long'], hand === 1 ? -1 : 1)
       line(26, 5, ['barn', 'small', 'long'])
     }
   }

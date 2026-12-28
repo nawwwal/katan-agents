@@ -263,13 +263,13 @@ const bush = (name: string, lean: boolean) => {
 }
 
 const pebbles = (shape: Soft, random: () => number, half: number) => {
-  const source = new THREE.IcosahedronGeometry(1, 1)
+  const source = new THREE.IcosahedronGeometry(1, 0)
   const position = source.getAttribute('position')
-  for (const side of [-1, 1]) for (let row = 0; row < 4; row += 1) for (let slot = 0; slot < 7; slot += 1) {
-    const z = -half + ((slot + 0.5 + (row % 2) * 0.5 + (random() - 0.5) * 0.24) / 7) * half * 2
-    const y = -0.10 + row * 0.185 + (random() - 0.5) * 0.04
-    const size = [0.13 + random() * 0.05, 0.115 + random() * 0.035, 0.185 + random() * 0.06]
-    const tone = 0.70 + random() * 0.30
+  for (const side of [-1, 1]) for (let row = 0; row < 6; row += 1) for (let slot = 0; slot < 12; slot += 1) {
+    const z = -half + ((slot + 0.5 + (row % 2) * 0.5 + (random() - 0.5) * 0.36) / 12) * half * 2
+    const y = -0.10 + row * 0.122 + (random() - 0.5) * 0.035
+    const size = [0.10 + random() * 0.05, 0.072 + random() * 0.030, 0.096 + random() * 0.058]
+    const tone = random() < 0.12 ? 0.42 : 0.66 + random() * 0.36
     const start = shape.positions.length / 3
     for (let index = 0; index < position.count; index += 1) {
       const nx = position.getX(index)
@@ -300,16 +300,16 @@ const hedgerow = (name: string, lean: boolean) => {
   shape.indices.push(from, from + 1, from + 2, from, from + 2, from + 3, from + 4, from + 5, from + 6, from + 4, from + 6, from + 7)
   if (!lean) pebbles(shape, random, half)
   const mounds = lean ? [[0, 0.86, 0, 0.56]] : [[-0.05, 0.92, -0.72, 0.40], [0.08, 1.02, 0.02, 0.46], [-0.02, 0.90, 0.74, 0.40]]
-  for (const [mx, my, mz, r] of mounds) core(shape, new THREE.Vector3(mx, my, mz), r * (lean ? 0.94 : 0.80), r * (lean ? 0.92 : 0.78), lean ? 1.3 : r * 1.25, lean ? 0.30 : 0.22, 0.2, 1)
-  const cards = lean ? 8 : 132
+  for (const [mx, my, mz, r] of mounds) core(shape, new THREE.Vector3(mx, my, mz), r * (lean ? 0.94 : 0.72), r * (lean ? 0.92 : 0.70), lean ? 1.3 : r * 1.2, lean ? 0.30 : 0.10, 0.2, 1)
+  const cards = lean ? 8 : 250
   for (let index = 0; index < cards; index += 1) {
     const across = lean ? -1 + (index / (cards - 1)) * 2 : -1.22 + random() * 2.44
     const angle = ((index * 0.618) % 1) * Math.PI * 1.5 - Math.PI * 0.25
-    const wave = Math.sin(across * 2.9 + 0.6) * 0.09 + (random() - 0.5) * 0.10
+    const wave = Math.sin(across * 2.9 + 0.6) * 0.09 + (random() - 0.4) * 0.16
     const out = new THREE.Vector3(Math.cos(angle), Math.sin(angle), (random() - 0.5) * 0.6).normalize()
     const at = new THREE.Vector3(Math.cos(angle) * (0.50 + wave), 0.90 + Math.sin(angle) * (0.46 + wave), across)
     const flower = lean || index % 9 < 4
-    card(shape, at, jitter(out, random, lean ? 0.2 : 0.9), lean ? 0.95 : (flower ? 0.40 : 0.32) + random() * 0.18, random() * 6.28, [0, flower ? 1 : 0], 0.20 + 0.72 * Math.max(0, out.y * 0.55 + 0.45), 0.4, 0.5, false, out)
+    card(shape, at, jitter(out, random, lean ? 0.2 : 0.9), lean ? 0.95 : (flower ? 0.28 : 0.27) + random() * 0.17, random() * 6.28, [0, flower ? 1 : 0], 0.20 + 0.72 * Math.max(0, out.y * 0.55 + 0.45), 0.4, 0.5, false, out)
   }
   return finishSoft(shape)
 }
@@ -428,7 +428,8 @@ void main() {
       if (uSprayed > 0.5) {
         vec4 spray = texture2D(uSprays, vSpray.xy);
         grown = clamp(spray.rgb / uSprayMean[int(vSpray.z + 0.5)], 0.0, 2.6);
-        float petals = blooming ? smoothstep(0.35, 0.65, leaf.b) * leaf.r : 0.0;
+        float drift = texture2D(uNoise, vWorld.xz * 0.055 + 0.3).g * 0.62 + texture2D(uNoise, vWorld.xz * 0.21 + vWorld.y * 0.13).r * 0.38;
+        float petals = blooming ? smoothstep(0.35, 0.65, leaf.b) * leaf.r * max(smoothstep(0.34, 0.46, drift), uRise) : 0.0;
         leaf = vec4(max(spray.a, petals), mix(0.5, leaf.g, petals), petals, 1.0);
         grown = mix(mix(vec3(dot(grown, vec3(0.3, 0.5, 0.2))), grown, 0.45), vec3(1.0), petals);
       }
@@ -436,7 +437,7 @@ void main() {
       alpha = clamp((leaf.r - 0.42) / width + 0.5, 0.0, 1.0);
       if (alpha < 0.08) discard;
       c = mix(deep, crisp, clamp((leaf.g - 0.5) * 0.7 + vInfo.y * 0.72 + (tint - 0.5) * 0.45 + (clump - 0.5) * 0.3, 0.0, 1.0)) * grown;
-      if (blooming) c = mix(c, vBloom * mix(0.30, 1.15, leaf.g * vInfo.y + 0.25 * leaf.g) * mix(0.70, 1.22, texture2D(uNoise, vWorld.xz * 1.3 + vWorld.y).g) + 0.03, smoothstep(0.35, 0.65, leaf.b));
+      if (blooming) c = mix(c, vBloom * mix(0.30, 1.15, leaf.g * vInfo.y + 0.25 * leaf.g) * mix(0.70, 1.22, texture2D(uNoise, vWorld.xz * 1.3 + vWorld.y).g) + 0.03, smoothstep(0.35, 0.65, leaf.b) * (uSprayed > 0.5 ? step(0.5, leaf.r) : 1.0));
       else c = mix(c, crisp * 0.9, smoothstep(0.35, 0.65, leaf.b));
       ao = mix(0.46, 1.0, vInfo.y);
       through = 0.75;
