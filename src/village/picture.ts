@@ -212,7 +212,9 @@ void main() {
   c += uShaftTint * texture(uShafts, vAt).r * uShaftGain * (truck ? 0.3 : 1.0);
   c = curve(c * uExposure);
   float l = bright(c);
-  c = mix(vec3(l), c, uSaturation);
+  float most = max(c.r, max(c.g, c.b));
+  float pigment = (most - min(c.r, min(c.g, c.b))) / max(most, 1e-4);
+  c = mix(vec3(l), c, uSaturation + (sky ? 0.0 : 0.42 * smoothstep(0.32, 0.60, pigment) * smoothstep(0.16, 0.55, l)));
   c *= mix(uCool, vec3(1.0), smoothstep(0.0, 0.34, l));
   if (!sky) c *= mix(vec3(1.0), uWarm, smoothstep(0.30, 0.85, l));
   vec2 away = (vAt - vec2(0.5, 0.54)) * vec2(1.0, 0.92);
