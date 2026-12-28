@@ -191,7 +191,7 @@ export default function App() {
   const [placementMode, setPlacementMode] = useState<PlacementMode>(null)
   const [pendingAction, setPendingAction] = useState<GameAction>()
   const opening = useMemo(titleGame, [])
-  const onTitle = !game && !previewState && stage !== 'create'
+  const onTitle = !game && !previewState && stage !== 'create' && !(stage === 'lobby' && room?.boardSeed === boardSeed)
   const displayedGame = game ?? previewState?.game ?? (onTitle ? opening : previewGame)
   const actorId = game ? currentActorId(game) : undefined
   const viewerMustAct = Boolean(game && actorId === viewerPlayerId && game.phase !== 'game-over')

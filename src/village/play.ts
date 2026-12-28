@@ -193,10 +193,11 @@ export const createPlay = (air: Air, things: Things, giant: Giant, camera: THREE
     const focus = pending ?? table.hint ?? hovered
     const flags: Stand[] = []
     const rings: Mark[] = []
+    const crowd = goals.length > 24 ? 0.62 : 1
     for (const goal of goals) {
       if (goal.hex) continue
       const away = camera.position.distanceTo(probe.set(goal.x, goal.y, goal.z))
-      const wish = goal.id === pending ? 1.5 : pending ? 0.62 : goal.id === focus ? 1.3 : 1
+      const wish = goal.id === pending ? 1.5 : pending ? 0.62 * crowd : goal.id === focus ? 1.3 : crowd
       const was = grown.get(goal.id) ?? 0
       const now = was + (wish - was) * (1 - Math.exp(-dt * 13))
       grown.set(goal.id, now)

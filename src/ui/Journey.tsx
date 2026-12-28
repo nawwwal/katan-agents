@@ -149,13 +149,13 @@ export function Journey(props: JourneyProps) {
           <Slab>
             <div className="chalk-form">
               <div>
-                <label className="write"><span>Your name</span><input autoFocus={matchMedia('(pointer: fine)').matches} value={name} maxLength={22} autoComplete="nickname" spellCheck={false} onChange={(event) => setName(event.target.value)} /></label>
+                <label className="write"><span>Your name</span><input data-bwignore data-1p-ignore data-lpignore="true" autoFocus={matchMedia('(pointer: fine)').matches} value={name} maxLength={22} autoComplete="nickname" spellCheck={false} onChange={(event) => setName(event.target.value)} /></label>
                 {creating
                   ? <Choice label="Players" options={[[3, '3'], [4, '4']]} value={seatsTotal} onPick={(value) => setSeatsTotal(value as 3 | 4)} />
-                  : <label className="write code"><span>Room code</span><input value={roomCode} maxLength={6} autoCapitalize="characters" autoComplete="off" spellCheck={false} placeholder="ABC234" onChange={(event) => setRoomCode(event.target.value.toUpperCase().replace(/[^A-Z2-9]/g, ''))} /></label>}
+                  : <label className="write code"><span>Room code</span><input data-bwignore data-1p-ignore data-lpignore="true" value={roomCode} maxLength={6} autoCapitalize="characters" autoComplete="off" spellCheck={false} placeholder="ABC234" onChange={(event) => setRoomCode(event.target.value.toUpperCase().replace(/[^A-Z2-9]/g, ''))} /></label>}
               </div>
               {creating ? <div>
-                <label className="write small"><span>Island</span><input inputMode="numeric" autoComplete="off" spellCheck={false} aria-label="Island number" value={seedDraft ?? String(boardSeed)} onChange={(event) => commitSeed(event.target.value)} onBlur={() => setSeedDraft(undefined)} /></label>
+                <label className="write small"><span>Island</span><input data-bwignore data-1p-ignore data-lpignore="true" inputMode="numeric" autoComplete="off" spellCheck={false} aria-label="Island number" value={seedDraft ?? String(boardSeed)} onChange={(event) => commitSeed(event.target.value)} onBlur={() => setSeedDraft(undefined)} /></label>
                 <Choice label="Desert" options={DESERTS} value={boardOptions.desert} onPick={option('desert')} />
                 <Choice label="Harbours" options={HARBOURS} value={boardOptions.harbors} onPick={option('harbors')} />
                 <Choice label="Numbers" options={EVENNESS} value={boardOptions.balancedPips} onPick={option('balancedPips')} />

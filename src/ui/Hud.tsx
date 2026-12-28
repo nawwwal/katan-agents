@@ -103,7 +103,7 @@ function News({ game, humanId, presentation }: { game: GameDisplayState; humanId
   const awards = presentation.awardChanges
   const line = said && player ? `${player.id === humanId ? 'You' : player.name} ${said}.` : presentation.events.at(-1)?.message
   const goods = Object.keys(gains).length ? `You get ${describeResources(gains)}.` : Object.keys(losses).length && who !== humanId ? `You lose ${describeResources(losses)}.` : ''
-  if ((!line || presentation.actionType === 'end-turn') && !awards.length) return null
+  if ((!line || presentation.actionType === 'end-turn' || (who === humanId && !Object.keys(gains).length)) && !awards.length) return null
   return <div className="prop news" data-fleeting="true" data-prop="slate" role="status"><p>{line} {goods}{awards.map((award) => <span key={award}>{award}</span>)}</p></div>
 }
 
