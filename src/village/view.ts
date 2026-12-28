@@ -64,6 +64,7 @@ export const createView = (heightAt: (x: number, z: number) => number, obstacles
   let shelf = 0
   let reach = 1000
   let rise = 0
+  let raised: number | undefined
   let calm = false
   let climb = 0
 
@@ -76,7 +77,7 @@ export const createView = (heightAt: (x: number, z: number) => number, obstacles
     return { value: to + (offset + temp) * exp, velocity: (velocity - omega * temp) * exp }
   }
 
-  const fit = (width: number, height: number, bottom: number) => {
+  const fit = (width: number, height: number, bottom: number, top = 0) => {
     aspect = width / Math.max(1, height)
     shelf = bottom / Math.max(1, height)
     const fov = (fovAt(640) * Math.PI) / 180
@@ -86,7 +87,7 @@ export const createView = (heightAt: (x: number, z: number) => number, obstacles
       const depth = d - y * Math.sin(slope) - z * Math.cos(slope)
       return { x: x / (depth * t * aspect), y: (y * Math.cos(slope) - z * Math.sin(slope)) / (depth * t) }
     }
-    const crown = Math.min(0.46, (aspect < 1 ? 270 : 296) / Math.max(1, height))
+    const crown = Math.min(0.46, (top || (aspect < 1 ? 270 : 296)) / Math.max(1, height))
     const room = 2 - shelf * 2 - crown
     let next = 260
     while (next < FARTHEST) {
@@ -99,7 +100,8 @@ export const createView = (heightAt: (x: number, z: number) => number, obstacles
     const front = at(next, 0, -26, 318).y
     const back = at(next, 0, 8, -308).y
     const spare = room - (back - front)
-    rise = -1 + shelf * 2 + spare * (aspect < 1 ? 0.5 : 0.34) - front
+    raised = -1 + shelf * 2 + spare * (aspect < 1 ? 0.5 : 0.34) - front
+    if (!rise) rise = raised
     const wasHome = Math.abs(goal.d - reach) < 2
     reach = next
     if (wasHome) goal.d = reach
@@ -184,11 +186,12 @@ export const createView = (heightAt: (x: number, z: number) => number, obstacles
     }
     const wanted = heightAt(now.x, now.z)
     floor += (wanted - floor) * (1 - Math.exp(-dt * (calm ? 30 : 7)))
+    rise += ((raised ?? rise) - rise) * (1 - Math.exp(-dt * (calm ? 14 : 4)))
     climb += (crest() - climb) * (1 - Math.exp(-dt * 3.2))
     place()
   }
 
-  const settle = () => { Object.assign(now, goal); for (const key of Object.keys(speed) as Array<keyof Pose>) speed[key] = 0; floor = heightAt(now.x, now.z); climb = crest(); place() }
+  const settle = () => { Object.assign(now, goal); for (const key of Object.keys(speed) as Array<keyof Pose>) speed[key] = 0; floor = heightAt(now.x, now.z); climb = crest(); rise = raised ?? rise; place() }
 
   const bound = () => {
     const far = Math.hypot(goal.x, goal.z)

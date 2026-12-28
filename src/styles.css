@@ -11,6 +11,7 @@ ul, ol { list-style: none; }
 fieldset { border: 0; min-width: 0; }
 .game-shell { position: fixed; inset: 0; overflow: hidden; }
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.board-targets:focus-within { clip-path: none; width: auto; height: auto; margin: 0; left: 50%; bottom: 150px; transform: translateX(-50%); z-index: 4; }
+.board-targets:focus-within { clip-path: none; width: auto; height: auto; margin: 0; left: 50%; bottom: 170px; transform: translateX(-50%); z-index: 4; }
 .board-targets button { position: absolute; opacity: 0; pointer-events: none; }
-.board-targets button:focus-visible { position: static; opacity: 1; padding: 12px 18px; border: 0; border-radius: 4px; background: #27343a; color: #fbfaf4; font-weight: 600; max-width: 92vw; white-space: normal; }
+.board-targets button:focus-visible { position: static; opacity: 1; padding: 20px 26px; border: 0; background: none; outline: 0; box-shadow: none; color: #fbfaf4; font-size: 16px; font-weight: 600; max-width: 92vw; white-space: normal; }
+.board-targets button::first-letter { text-transform: uppercase; }

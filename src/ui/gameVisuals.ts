@@ -36,11 +36,11 @@ export const DEVELOPMENT_NAME: Record<DevelopmentCard, string> = {
 }
 
 export const DEVELOPMENT_SHORT: Record<DevelopmentCard, string> = {
-  knight: 'Move robber · steal 1',
-  'road-building': 'Place 2 free roads',
-  'year-of-plenty': 'Take any 2',
-  monopoly: 'Claim one resource',
-  'victory-point': 'Hidden point',
+  knight: 'Move the giant, take a card',
+  'road-building': 'Lay two free roads',
+  'year-of-plenty': 'Take any two goods',
+  monopoly: 'Take all of one good',
+  'victory-point': 'One hidden point',
 }
 
 export type HandCard = { key: string; resource: Resource; index: number; stacked: number }

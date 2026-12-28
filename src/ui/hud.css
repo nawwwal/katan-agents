@@ -70,9 +70,10 @@
 .live .tag { color: #fff8ef; }
 .cost { position: absolute; top: -62px; transform: translateX(-50%); padding: 14px 20px; font-size: 15px; font-weight: 650; color: var(--chalk); white-space: nowrap; pointer-events: none; }
 
-.ask { position: absolute; left: var(--at-x, 50%); top: var(--at-y, 50%); display: grid; grid-template-columns: auto auto; gap: 0 14px; transform: translate(-50%, -100%); padding-bottom: 34px; justify-items: center; }
+.ask { position: absolute; left: 50%; display: grid; grid-template-columns: auto auto; gap: 0 14px; transform: translate(-50%, -100%); padding-bottom: 34px; justify-items: center; }
 .ask .board { grid-row: 1; min-height: 48px; padding: 14px 20px 10px; font-size: 18px; }
-.ask .stake { grid-row: 1; width: 9px; height: 74px; margin-bottom: -40px; align-self: end; }
+.ask .stake { grid-row: 1; width: 9px; height: 74px; margin-bottom: -16px; align-self: end; }
+.hud.phone .ask .stake { margin-bottom: -40px; }
 .ask .stake:nth-child(1), .ask .yes { grid-column: 1; }
 .ask .stake:nth-child(2), .ask .board:not(.yes) { grid-column: 2; }
 .toast, .trade-watch { position: absolute; left: 50%; bottom: 158px; translate: -50% 0; max-width: min(560px, 92vw); font-size: 16px; font-weight: 600; text-align: center; }
@@ -127,7 +128,7 @@
 .n5 .postcard, .n4 .postcard { width: min(200px, 24vh, 17vw); }
 .postcard img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; filter: saturate(.95); }
 .postcard h3 { margin-top: 10px; font-size: 18px; font-weight: 750; line-height: 1.15; }
-.postcard p { font-size: 14px; color: var(--ink-2); line-height: 1.3; margin-top: 3px; }
+.postcard p { text-wrap: balance; font-size: 14px; color: var(--ink-2); line-height: 1.3; margin-top: 3px; }
 .drying .aside { align-self: end; padding: 24px 30px; }
 
 .noticing { --deck: 90px; }
@@ -181,7 +182,7 @@
 .menu summary { list-style: none; display: grid; gap: 5px; place-content: center; width: 46px; height: 46px; }
 .menu summary::-webkit-details-marker { display: none; }
 .menu summary i { display: block; width: 22px; height: 3px; border-radius: 2px; background: var(--ink); }
-.hud.phone .marks { position: static; display: grid; margin-top: 8px; padding: 6px; }
+.hud.phone .marks { position: static; display: grid; margin-top: 30px; padding: 6px; }
 .hud.phone .marks button { text-align: left; min-height: 46px; padding: 0 18px; font-size: 17px; }
 .hud.phone .words { top: 88px; padding: 0 64px 0 10px; justify-items: start; }
 .hud.phone .headline { font-size: 16px; line-height: 1.28; padding: 11px 16px; text-align: left; }
@@ -194,6 +195,7 @@
 .hud.phone .goods .pile, .hud.phone .dice, .hud.phone .bell { bottom: 44px; }
 .hud.phone .goods .tag, .hud.phone .dice .tag, .hud.phone .bell .tag { bottom: 2px; min-width: 40px; padding: 10px 8px 2px; font-size: 14px; }
 .hud.phone .goods .tag b { font-size: 16px; }
+.stencil { position: absolute; left: 0; right: 0; bottom: 52px; text-align: center; font-style: normal; font-size: 13px; font-weight: 750; color: var(--chalk); opacity: .82; }
 .hud.phone .toast, .hud.phone .trade-watch { bottom: 160px; width: max-content; }
 
 @media (max-width: 1280px) and (min-width: 760px) { .marks { top: 14px; right: 10px; padding: 0 4px; } .marks button { padding: 0 7px; font-size: 14px; } }

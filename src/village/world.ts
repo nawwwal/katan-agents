@@ -183,6 +183,19 @@ export const createWorld = (host: HTMLElement) => {
     return { x: lanes[0].near.x, z: lanes[0].near.z, yaw: lanes[0].yaw, d: 16, look: 0 }
   }
 
+  let standing = 0
+  const frameUp = () => {
+    if (!told?.cinematic) return view.fit(width, height, bedLayout(width, height).height)
+    view.fit(width, height, width < height ? Math.max(214, standing) : 214, width < height ? 60 : 0)
+  }
+  const measure = () => {
+    if (!told?.cinematic || width >= height) return
+    let tallest = 0
+    for (const el of shell?.querySelectorAll('.standing > .slab, .standing > .pennants, .standing > .spread') ?? []) tallest = Math.max(tallest, height - el.getBoundingClientRect().top + 14)
+    if (Math.abs(tallest - standing) < 12) return
+    standing = Math.min(height * 0.62, tallest)
+    frameUp()
+  }
   const resize = () => {
     const box = host.getBoundingClientRect()
     width = Math.max(1, Math.round(box.width))
@@ -190,7 +203,7 @@ export const createWorld = (host: HTMLElement) => {
     ratio = Math.min(devicePixelRatio, tier.ratio, Math.sqrt((tier.name === 'phone' ? 1_500_000 : 5_200_000) / (width * height))) * easing
     renderer.setPixelRatio(ratio)
     renderer.setSize(width, height, false)
-    view.fit(width, height, told?.cinematic ? 214 : bedLayout(width, height).height)
+    frameUp()
     bed.fit(width, height)
   }
   const watcher = new ResizeObserver(resize)
@@ -250,6 +263,7 @@ export const createWorld = (host: HTMLElement) => {
     hands.step(dt)
     if (told?.cinematic && !reducing.matches) view.steer({ yaw: Math.sin(air.uTime.value * 0.07) * 0.10 }, 2)
     view.calm(reducing.matches)
+    air.uWind.value.z = reducing.matches ? 0.12 : 1
     view.step(dt)
     play.step(dt, reducing.matches)
     serve(dt)
@@ -297,6 +311,7 @@ export const createWorld = (host: HTMLElement) => {
 
   const serve = (dt: number) => {
     if (!told) return
+    measure()
     if (table.visit) {
       const mine = village.filter((home) => home.playerId === table.visit)
       table.visit = undefined
@@ -322,13 +337,6 @@ export const createWorld = (host: HTMLElement) => {
     say('--clear', (1 - bed.clear()).toFixed(2))
     say('--bed', `${(bed.depth() + (1 - shown) * 260).toFixed(1)}px`)
     say('--lane', (1 - smooth(18, 70, view.now.d)).toFixed(3))
-    const pending = play.pending()
-    if (pending) {
-      const away = view.camera.position.distanceTo(new THREE.Vector3(pending.x, pending.y, pending.z))
-      const at = play.project(pending.x, pending.y + away * 0.045, pending.z, width, height)
-      say('--at-x', `${Math.min(width - 90, Math.max(90, at.x)).toFixed(1)}px`)
-      say('--at-y', `${Math.min(height - bedLayout(width, height).height - 60, Math.max(110, at.y)).toFixed(1)}px`)
-    }
   }
 
   const lay = () => {

@@ -87,7 +87,7 @@ function MonopolyDialog({ game, humanId, onAction }: Pick<DialogProps, 'game' | 
 
 function RulesDialog({ onClose }: { onClose: () => void }) {
   return <Place title="How to play" className="noticing" onClose={onClose}>
-    <div className="prop notice" data-prop="plank">
+    <div className="prop notice" data-prop="plank" data-clip="true">
       <section className="prop" data-prop="sheet" data-tint="bright"><h3>Win</h3><p>First to 10 points. A house is 1, a town is 2. The longest road (five or more) and the largest army (three knights or more) are 2 each. Some cards hide a point.</p></section>
       <section className="prop" data-prop="sheet" data-tint="bright"><h3>Your turn</h3><p>Roll the dice. Every field with that number pays the houses around it: 1 each, 2 to a town. Then trade and build as much as you like, and ring the bell.</p></section>
       <section className="prop" data-prop="sheet" data-tint="bright"><h3>What things cost</h3><dl>

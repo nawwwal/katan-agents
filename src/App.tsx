@@ -25,12 +25,9 @@ const boardActionTypes = new Set<GameAction['type']>(['place-settlement', 'place
 /** Board actions are identified by their target, which is all a staged one carries. */
 const targetOf = (action: GameAction) => 'vertexId' in action ? action.vertexId : 'edgeId' in action ? action.edgeId : 'hexId' in action ? action.hexId : undefined
 const sameTarget = (left: GameAction, right: GameAction) => left.type === right.type && targetOf(left) === targetOf(right)
-/** All six terrains, or screen readers hear two vocabularies in one sentence. */
-const TERRAIN_NAME: Record<string, string> = { lumber: 'forest', wool: 'pasture', brick: 'hills', grain: 'fields', ore: 'mountains', desert: 'desert' }
-const terrainName = (terrain: string) => TERRAIN_NAME[terrain] ?? terrain
 const boardSector = (x: number, z: number) => {
-  if (Math.hypot(x, z) < 0.7) return 'center'
-  const sectors = ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east']
+  if (Math.hypot(x, z) < 0.7) return 'Middle'
+  const sectors = ['East', 'South-east', 'South', 'South-west', 'West', 'North-west', 'North', 'North-east']
   return sectors[(Math.round(Math.atan2(z, x) / (Math.PI / 4)) + sectors.length) % sectors.length]
 }
 
@@ -306,7 +303,7 @@ export default function App() {
     const game = displayedGame
     const describeHexes = (hexIds: string[]) => hexIds.map((hexId) => {
       const tile = game.board.hexes.find((candidate) => candidate.id === hexId)
-      return tile ? `${terrainName(tile.terrain)}${tile.number ? ` ${tile.number}` : ''}` : undefined
+      return tile ? `${tile.terrain}${tile.number ? ` ${tile.number}` : ''}` : undefined
     }).filter(Boolean).join(', ')
     let description = SPOKEN[action.type] ?? action.type.replaceAll('-', ' ')
     let point: { x: number; z: number } | undefined
@@ -326,9 +323,9 @@ export default function App() {
     if ('hexId' in action) {
       const tile = game.board.hexes.find((candidate) => candidate.id === action.hexId)
       point = tile
-      description = `${description} to ${tile ? `${terrainName(tile.terrain)}${tile.number ? ` ${tile.number}` : ''}` : 'another tile'}`
+      description = `${description} to ${tile ? `${tile.terrain}${tile.number ? ` ${tile.number}` : ''}` : 'another tile'}`
     }
-    return `${description} at the ${point ? boardSector(point.x, point.z) : 'board'}, option ${option + 1} of ${total}`
+    return `${description}. ${point ? `${boardSector(point.x, point.z)}. ` : ''}Spot ${option + 1} of ${total}`
   }
 
   const returnToTitle = () => {
@@ -374,17 +371,22 @@ export default function App() {
       onPlacementMode={setPlacementMode}
       onAction={act}
       onConfirmAction={confirmPendingAction}
-      onCancelAction={() => setPendingAction(undefined)}
+      onCancelAction={() => {
+        const target = pendingAction ? targetOf(pendingAction) : ''
+        setPendingAction(undefined)
+        if (document.activeElement?.matches(':focus-visible')) requestAnimationFrame(() => document.querySelector<HTMLElement>(`.board-targets [data-target="${target}"]`)?.focus())
+      }}
       onMuted={setMuted}
       onExitMatch={returnToTitle}
     />
     <Dialogs game={(game ?? previewState!.game)} humanId={(viewerPlayerId ?? previewState!.viewerPlayerId)} dialog={dialog} agentStatuses={agentStatuses} onClose={() => setDialog(null)} onAction={act} /></> : null}
     {yourMove ? <div className="sr-only board-targets" role="group" aria-label="Board targets">
       {boardActions.map((action, index) => {
-        const target = 'vertexId' in action ? action.vertexId : 'edgeId' in action ? action.edgeId : 'hexId' in action ? action.hexId : index
+        const target = targetOf(action) ?? index
         const mode = action.type === 'build-road' ? 'road' : action.type === 'build-settlement' ? 'settlement' : action.type === 'build-city' ? 'city' : undefined
         return <button
           key={`${action.type}-${target}`}
+          className="prop" data-prop="slate" data-target={target}
           onClick={() => act(action)}
           onFocus={() => { table.hint = String(target); if (mode) setPlacementMode(mode) }}
           onBlur={() => { if (table.hint === String(target)) table.hint = undefined }}

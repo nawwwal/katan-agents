@@ -118,7 +118,7 @@ function Goods({ game, humanId, layout }: { game: GameDisplayState; humanId: str
       key={resource} type="button" data-roving="" tabIndex={index === roving.index ? 0 : -1} onFocus={() => roving.setActive(index)}
       className={`pile ${held[resource] ? '' : 'none'}`} style={{ left: layout.piles[index] - layout.pile / 2, width: layout.pile }}
       aria-label={`${held[resource]} ${RESOURCE_LABEL[resource].toLowerCase()}`}
-    ><span className="prop hang tag" data-prop="tag"><b>{held[resource]}</b>{layout.phone ? null : <i>{RESOURCE_LABEL[resource]}</i>}</span></button>)}
+    >{layout.phone && !held[resource] ? <i className="stencil" aria-hidden="true">{RESOURCE_LABEL[resource]}</i> : null}<span className="prop hang tag" data-prop="tag"><b>{held[resource]}</b>{layout.phone ? null : <i>{RESOURCE_LABEL[resource]}</i>}</span></button>)}
   </div>
 }
 
@@ -185,7 +185,7 @@ export function Hud(props: HudProps) {
       {presentation ? <News key={presentation.revision} game={game} humanId={humanId} presentation={presentation} /> : null}
     </div>
     <TradeWatch game={game} humanId={humanId} />
-    {pendingAction ? <div className="ask" role="group" aria-label="Confirm this spot">
+    {pendingAction ? <div className="ask" style={{ top: size.height - layout.height + 26 }} role="group" aria-label="Confirm this spot" onKeyDown={(event) => { if (event.key === 'Escape') { event.stopPropagation(); props.onCancelAction() } }}>
       <i className="prop stake" data-prop="rail" /><i className="prop stake" data-prop="rail" />
       <button className="prop board yes" data-prop="tag" data-cords={0} data-tint="berry" data-weight="deep" autoFocus={!layout.phone} onClick={props.onConfirmAction}>Build it</button>
       <button className="prop board" data-prop="tag" data-cords={0} data-weight="deep" onClick={props.onCancelAction}>Not yet</button>

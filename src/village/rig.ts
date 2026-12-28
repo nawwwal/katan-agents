@@ -248,8 +248,11 @@ export const createRig = (air: Air, tilt: { sin: number; cos: number }, px: numb
       const el = found[index] as HTMLElement
       const name = el.dataset.prop ?? 'tag'
       if (!el.checkVisibility(el.dataset.fleeting ? { visibilityProperty: true } : undefined)) continue
-      const box = el.getBoundingClientRect()
-      if (!box.width || box.right < -200 || box.left > frame.width + 200 || box.top > frame.height + 200 || box.bottom < -300) continue
+      const whole = el.getBoundingClientRect()
+      const pane = el.parentElement?.dataset.clip ? el.parentElement.getBoundingClientRect() : undefined
+      const box = pane ? new DOMRect(whole.x, Math.max(whole.y, pane.y), whole.width, Math.max(0, Math.min(whole.bottom, pane.bottom) - Math.max(whole.y, pane.y))) : whole
+      if (pane && box.height < 6) continue
+      if (box.width < 4 || el.dataset.target && !el.matches(':focus-visible') || box.right < -200 || box.left > frame.width + 200 || box.top > frame.height + 200 || box.bottom < -300) continue
       if (under?.contains(el)) continue
       if (name === 'ledge') { ledge = frame.height - box.top; continue }
       if (name === 'deck') { floor = Math.max(floor, frame.height - box.top); continue }
@@ -296,7 +299,7 @@ export const createRig = (air: Air, tilt: { sin: number; cos: number }, px: numb
       const calm = kind === 'sheet' ? 0.25 : 1
       const angle = state.angle * calm
       const w = el.offsetWidth / px
-      const h = el.offsetHeight / px
+      const h = (pane ? box.height : el.offsetHeight) / px
       const x = across(cx)
       const y = up(cy)
       const z = DEEP[kind] + (el.dataset.lift ? Number(el.dataset.lift) : 0)

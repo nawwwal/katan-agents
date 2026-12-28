@@ -1126,18 +1126,6 @@ export const signpost = () => bind([
 
 export const pallet = () => bind([{ geometry: box(1.3, 0.14, 1.1, 0, 0.07, 0), tone: OAK }, { geometry: box(1.16, 0.95, 0.98, 0, 0.62, 0), tone: [0.50, 0.17, 0.10] }])
 
-const lump = (rx: number, ry: number, rz: number, x: number, y: number, z: number, turn: number) => {
-  const g = new THREE.IcosahedronGeometry(1, 1)
-  const position = g.getAttribute('position')
-  for (let index = 0; index < position.count; index += 1) {
-    const s = 0.86 + 0.24 * Math.abs(Math.sin(position.getX(index) * 5.1 + position.getY(index) * 3.7 + position.getZ(index) * 4.3 + turn))
-    position.setXYZ(index, position.getX(index) * s, position.getY(index) * s, position.getZ(index) * s)
-  }
-  g.scale(rx, ry, rz)
-  g.computeVertexNormals()
-  return place(g, x, y, z, 0, turn, 0)
-}
-
 const boulder = (rx: number, ry: number, rz: number, x: number, y: number, z: number, turn: number): Piece => {
   const rough = new THREE.IcosahedronGeometry(1, 1)
   rough.deleteAttribute('normal')
