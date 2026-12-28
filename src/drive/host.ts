@@ -3,7 +3,7 @@ import { createDrive, type Board, type Take } from './engine'
 import { crop, spotOf, through, type Window } from './frame'
 import plan from './road.json'
 import { REST, SIGN } from './shapes'
-import { ARRIVE, arriveAt, boards, LEAVE, leaveAt, settled } from './shot'
+import { adrift, ARRIVE, arriveAt, boards, LEAVE, leaveAt, settled } from './shot'
 import { drive } from './store'
 
 export type Aim = 'signs' | 'code' | 'away'
@@ -62,12 +62,12 @@ export const createHost = ({ shell, upper, lower, hook, hung }: Parts) => {
   }
   const compose = (): Take => {
     if (parting) return leaveAt(leaving, parting)
-    const base = calm.matches ? settled(frame) : arriveAt(Math.min(t, ARRIVE), frame)
+    const start = calm.matches ? settled(frame) : { ...arriveAt(Math.min(t, ARRIVE), frame), clock }
+    const base = calm.matches ? start : adrift(t - ARRIVE, start)
     const near = close()
     const still = Math.min(1, t / ARRIVE)
-    base.clock = clock
     base.live = calm.matches ? 0 : base.live
-    base.eye.at = base.eye.at.map((v, i) => mix(v, near[i], lean.at) + (i === 0 ? driftX.at * still : i === 1 ? driftY.at * still : 0)) as Vec
+    base.eye.at = base.eye.at.map((v, i) => mix(v, near[i] + (v - REST.at[i]) * 0.3, lean.at) + (i === 0 ? driftX.at * still : i === 1 ? driftY.at * still : 0)) as Vec
     base.boards = boards()
     for (const name of ['upper', 'lower'] as const) base.boards[name] = { lift: lifts[name].at, press: dents[name].at }
     if (quick && arriving < TEAR && !calm.matches) { base.tear = Math.max(0.001, arriving / TEAR); base.from = 'clear' }

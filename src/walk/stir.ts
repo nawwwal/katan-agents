@@ -1,4 +1,3 @@
-import { poseGiant, GIANT } from '../life/giant'
 import type { PartName, Pose } from './cast'
 import { readHeight, SPAN, WALLS, type Country } from './survey'
 import type { View } from './view'
@@ -26,6 +25,10 @@ const on = (m: Float32Array, n: Float32Array) => {
   return out
 }
 
+export type Crook = { x: number; y: number; z: number; tall: number; pose: number }
+const LURK: Array<[number, number]> = [[0, 1.8], [1, 1.2], [0, 0.6], [2, 1.3], [0, 1.4], [4, 1.6], [2, 0.7], [3, 1.6], [0, 1.1], [5, 0.9], [6, 2.2], [1, 0.8]]
+const ROUND = LURK.reduce((sum, [, long]) => sum + long, 0)
+
 const LEG = 0.45
 const REACH = 0.16
 const CYCLE = 0.533
@@ -43,7 +46,6 @@ export const createStir = (first: Country) => {
   const flockOf = () => country.actors.filter(({ kind }) => kind === 'sheep').map((home) => ({ home, x: home.x, z: home.z, yaw: home.yaw, walked: home.seed * 3, wait: home.seed * 9, bow: 1, goal: undefined as { x: number; z: number } | undefined, shy: 0 }))
   let flock = flockOf()
   let robber: { x: number; z: number } | undefined
-  let facing = 0
   const nest = { x: 0, z: 0 }
 
   const flocks = (dt: number, view: View) => flock.forEach((ewe) => {
@@ -152,23 +154,18 @@ export const createStir = (first: Country) => {
       put('wing', on(bird, grid(0, 0.05, -0.04, { roll: beatUp, stretch: [1, 1, -1] })))
     }
 
-    if (robber) {
-      const tall = 25
-      const k = tall / GIANT.high
-      const want = Math.atan2(view.x - robber.x, view.z - robber.z)
-      const turn = wrap(want - facing)
-      if (Math.abs(turn) > 0.22) facing += turn * 0.035
-      const stand = grid(robber.x, under(robber.x, robber.z) - 0.3, robber.z, { yaw: facing })
-      for (const [x0, y0, x1, y1] of poseGiant(beat)) {
-        const [ax, ay, bx, by] = [(x0 - GIANT.wide / 2) * k, tall - y0 * k, (x1 - GIANT.wide / 2) * k, tall - y1 * k]
-        put('chalk', on(stand, grid(ax, ay, 0, { tip: Math.atan2(by - ay, bx - ax), stretch: [Math.hypot(bx - ax, by - ay) + 0.25, GIANT.thick * k, GIANT.thick * k] })), true)
-      }
-    }
     return poses
   }
 
   return {
     settle: (next: Country) => { country = next; flock = flockOf() },
+    crook: (beat: number, view: View): Crook | undefined => {
+      if (!robber) return
+      let left = beat % ROUND
+      const met = Math.hypot(robber.x - view.x, robber.z - view.z) < 17
+      const [pose] = met ? [7] : LURK.find(([, long]) => { left -= long; return left < 0 }) ?? LURK[0]
+      return { ...robber, y: under(robber.x, robber.z), tall: 15 * (1 + Math.sin(Math.floor(beat * 6) * 0.42) * 0.006), pose }
+    },
     haunt: (spot?: { x: number; z: number }) => { robber = spot },
     step: (dt: number, beat: number, view: View) => {
       flocks(dt, view)

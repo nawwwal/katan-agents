@@ -50,7 +50,7 @@ const titleGame = () => {
   return toDisplayState(getPlayerView(state, state.players[0].id))
 }
 
-const SPOKEN: Partial<Record<GameAction['type'], string>> = { 'place-settlement': 'build a house', 'build-settlement': 'build a house', 'place-road': 'lay a road', 'build-road': 'lay a road', 'build-city': 'grow a town', 'move-robber': 'send the giant' }
+const SPOKEN: Partial<Record<GameAction['type'], string>> = { 'place-settlement': 'build a house', 'build-settlement': 'build a house', 'place-road': 'lay a road', 'build-road': 'lay a road', 'build-city': 'grow a town', 'move-robber': 'send the robber' }
 
 export default function App() {
   const initialRoomCode = useMemo(() => new URLSearchParams(window.location.search).get('room')?.toUpperCase().replace(/[^A-Z2-9]/g, '').slice(0, 6) ?? '', [])

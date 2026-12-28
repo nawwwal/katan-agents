@@ -55,7 +55,6 @@ const PARTS = {
   sheet: cloth('white', 1.2, 1.1),
   towel: cloth('azure', 0.9, 1.3),
   shirt: cloth('coral', 0.8, 0.85),
-  chalk: { solid: (s) => { s.slab(0, -0.5, -0.5, 1, 0.5, 0.5, 'white') } },
 } satisfies Record<string, Part>
 
 export type PartName = keyof typeof PARTS

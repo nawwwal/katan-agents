@@ -12,7 +12,11 @@ const save = async (name, look, type = 'image/jpeg') => {
   await fetch('http://localhost:8799/' + name, { method: 'POST', body: blob })
   return name
 }
-const reel = async (from, to, fps, tag, w = 1440, h = 900) => { drive.size(w, h); let n = 0; for (let t = from; t <= to + 1e-6; t += 1 / fps, n += 1) await save(`${tag}${String(n).padStart(4, '0')}.jpg`, t <= shot.ARRIVE + 0.5 ? shot.arriveAt(t, crop(w, h)) : shot.leaveAt(t - shot.ARRIVE - 0.5, { ...shot.settled(crop(w, h)), live: 1, clock: t })); return n }
+const takeAt = (t, window, rest = 7) => {
+  const held = (at) => shot.adrift(at - shot.ARRIVE, { ...shot.arriveAt(Math.min(at, shot.ARRIVE), window), clock: at })
+  return t <= shot.ARRIVE + rest ? held(t) : { ...shot.leaveAt(t - shot.ARRIVE - rest, held(shot.ARRIVE + rest)), clock: t }
+}
+const reel = async (from, to, fps, tag, w = 1440, h = 900, rest = 7) => { drive.size(w, h); let n = 0; for (let t = from; t <= to + 1e-6; t += 1 / fps, n += 1) await save(`${tag}${String(n).padStart(4, '0')}.jpg`, takeAt(t, crop(w, h), rest)); return n }
 Object.assign(window, { drive, shot, crop, save, reel })
-drive.ready.then(() => { document.title = 'ready' }, (e) => { document.title = 'failed ' + e.message; window.fail = e.message })
+drive.ready.then(async () => { await new Promise((done) => setTimeout(done, 1200)); document.title = 'ready'; const asked = new URLSearchParams(location.search); if (asked.has('reel')) { document.title = 'n ' + await reel(0, shot.ARRIVE + 7 + shot.LEAVE, 30, asked.get('reel')) } }, (e) => { document.title = 'failed ' + e.message; window.fail = e.message })
 </script>

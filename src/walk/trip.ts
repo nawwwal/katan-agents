@@ -125,12 +125,12 @@ export const createTrip = async (shell: HTMLElement, host: HTMLElement) => {
   const paint = (dt: number) => {
     if (mode === 'dive') {
       const view = swoop(t, ratio(), end!, under)
-      painter.show(view, beat, 1, stir!.step(dt, beat, view))
+      painter.show(view, beat, 1, stir!.step(dt, beat, view), stir!.crook(beat, view))
       painter.print(view, Math.min(1, (t * LENGTH) / TEAR), Math.min(1, (t * LENGTH) / 0.8))
       return
     }
     end = walker!.step(dt, wish(), quiet)
-    painter.show(end, beat, quiet ? 0 : 1, stir!.step(quiet ? 0 : dt, beat, end))
+    painter.show(end, beat, quiet ? 0 : 1, stir!.step(quiet ? 0 : dt, beat, end), stir!.crook(beat, end))
     painter.print(end)
   }
   const home = () => {

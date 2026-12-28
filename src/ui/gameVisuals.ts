@@ -36,7 +36,7 @@ export const DEVELOPMENT_NAME: Record<DevelopmentCard, string> = {
 }
 
 export const DEVELOPMENT_SHORT: Record<DevelopmentCard, string> = {
-  knight: 'Move the giant, take a card',
+  knight: 'Move the robber, take a card',
   'road-building': 'Lay two free roads',
   'year-of-plenty': 'Take any two goods',
   monopoly: 'Take all of one good',
@@ -87,4 +87,3 @@ export const BUILD_COSTS: Record<BuildKind, Partial<Resources>> = {
   development: { ore: 1, grain: 1, wool: 1 },
 }
 
-export const inVillageWords = (message: string) => message.replace(/\brobber\b/g, 'giant')

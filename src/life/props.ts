@@ -1,5 +1,5 @@
 import { nearness } from '../painted/frame'
-import { GIANT, poseGiant } from './giant'
+import art from './art.json'
 import digs from './digs.json'
 import { cutout, type Put } from './sprites'
 
@@ -67,36 +67,65 @@ export const drawDiggers = (put: Put, fields: number[], blocked: number, beat: n
   }
 })
 
-export const createGiant = () => {
+const STEPS = art.steps
+export const TALL = 156
+const PACE = 13
+const IDLE: Array<[number, number]> = [[11, 1.5], [8, 1.7], [9, 1.1], [8, 0.5], [10, 1.2], [8, 1.3], [12, 1.5], [10, 0.6], [8, 1.1], [13, 0.9], [8, 0.8], [14, 2], [9, 0.8]]
+const ROUND = IDLE.reduce((sum, [, long]) => sum + long, 0)
+
+export const standOf = (at: Spot): Spot => ({ x: at.x - 30 * nearness(at.y), y: at.y + 42 * nearness(at.y) })
+
+export type Stride = { pose: number; foot: Spot; size: number; face: number; high: number }
+export const anchorOf = (pose: number) => STEPS[pose][0]
+
+export const createRobber = () => {
   let from: Spot | undefined
   let to: Spot | undefined
-  let left = 0
-  const LONG = 1.7
+  let since = 0
+  let pointer: Spot | undefined
+  let strides = 0
+  let stride: Stride | undefined
+  const show = (put: Put, now: Stride) => {
+    const { pose, foot, size, face, high } = now
+    const name = `robber${pose}`
+    const [, , , tall] = cutout(name)
+    const [anchor] = STEPS[pose]
+    put(name, [size * face, 0, -size * 0.8, -size * 0.2], [foot.x - size * face * anchor + size * 0.8 * tall, foot.y + size * 0.2 * tall - size * 5], [0.16, 0.06, 0.38, 0.5], 1, true)
+    if (!stride) put(name, [size * face, 0, 0, size], [foot.x - size * face * anchor, foot.y - size * tall - high], [1, 1, 1, 1], 1, 'clear')
+  }
   return {
+    get stride() { return stride },
+    look: (at?: Spot) => { pointer = at },
     haunt: (at: Spot | undefined) => {
       if (at?.x === to?.x && at?.y === to?.y) return
       from = to
       to = at
-      left = from && to ? LONG : 0
+      since = 0
+      stride = undefined
+      strides = from && to ? Math.max(2, Math.min(5, Math.round(Math.hypot(to.x - from.x, to.y - from.y) / 105))) : 0
     },
-    draw: (put: Put, clock: number, dt: number) => {
+    draw: (put: Put, dt: number) => {
       if (!to) return
-      left = Math.max(0, left - dt)
-      const part = from ? 1 - left / LONG : 1
-      const u = soft(0, 1, part)
-      const at = from ? { x: from.x + (to.x - from.x) * u, y: from.y + (to.y - from.y) * u - Math.sin(u * Math.PI) * 26 } : to
-      const k = ((98 * nearness(at.y)) / GIANT.high) * (1 + Math.sin(u * Math.PI) * 0.35 * Number(left > 0))
-      const bones = poseGiant(left > 0 ? clock * 4.4 : clock)
-      for (const flat of [true, false]) for (const [x0, y0, x1, y1] of bones) {
-        const [dx, dy] = [(x1 - x0) * k, (y1 - y0) * k]
-        const long = Math.hypot(dx, dy) || 1
-        const thick = GIANT.thick * k * (flat ? 1.8 : 1.42)
-        const [ux, uy] = [dx / long, dy / long]
-        const over = thick * 0.42
-        const [ax, ay] = [at.x + (x0 - GIANT.wide / 2) * k - ux * over + uy * (thick / 2), at.y + (y0 - GIANT.high / 2) * k - uy * over - ux * (thick / 2)]
-        const drop = flat ? thick * 0.3 : 0
-        put('chalk', [(ux * (long + over * 2)) / 400, (uy * (long + over * 2)) / 400, (-uy * thick) / 20, (ux * thick) / 20], [ax + drop, ay + drop], flat ? [0.2, 0.09, 0.4, 0.42] : [1.16, 1.13, 1.04, 1], 1, flat)
+      since += dt
+      const beat = Math.floor(since * PACE)
+      if (from && beat < strides * 4) {
+        const [start, end] = [standOf(from), standOf(to)]
+        const [paces, part] = [Math.floor(beat / 4), beat % 4]
+        const u = Math.min(1, (paces + 1 + (part === 3 ? 0.4 : 0)) / strides)
+        const foot = { x: start.x + (end.x - start.x) * u, y: start.y + (end.y - start.y) * u }
+        const swell = 1 + 0.28 * Math.sin(Math.min(1, beat / (strides * 4)) * Math.PI)
+        stride = { pose: (paces % 2) * 4 + part, foot, size: (TALL * nearness(foot.y) * swell) / 270, face: end.x < start.x ? -1 : 1, high: part === 3 ? 16 : part === 0 ? 5 : 0 }
+        show(put, stride)
+        return
       }
+      stride = undefined
+      const foot = standOf(to)
+      const size = (TALL * nearness(foot.y)) / 270
+      const caught = pointer && Math.abs(pointer.x - foot.x) < 34 && pointer.y < foot.y + 8 && pointer.y > foot.y - TALL
+      let left = (since - (strides * 4) / PACE) % ROUND
+      const [pose] = caught ? [15] : IDLE.find(([, long]) => { left -= long; return left < 0 }) ?? IDLE[0]
+      const lift = 1 + Math.sin(Math.floor(since * 6) * 0.42) * 0.007
+      show(put, { pose, foot, size: size * lift, face: 1, high: 0 })
     },
   }
 }

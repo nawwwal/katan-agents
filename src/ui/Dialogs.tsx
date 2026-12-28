@@ -7,7 +7,7 @@ import type { DialogName } from './Hud'
 import { Neighbours } from './Cast'
 import { Goods, Place, Slab, Still, Tag } from './Slate'
 import { TradeResponse, TradeTable } from './Trade'
-import { BUILD_COSTS, DEVELOPMENT_ART, DEVELOPMENT_CARDS, DEVELOPMENT_NAME, DEVELOPMENT_SHORT, describeResources, inVillageWords, resourceTotal } from './gameVisuals'
+import { BUILD_COSTS, DEVELOPMENT_ART, DEVELOPMENT_CARDS, DEVELOPMENT_NAME, DEVELOPMENT_SHORT, describeResources, resourceTotal } from './gameVisuals'
 
 type DialogProps = {
   game: GameDisplayState
@@ -25,7 +25,7 @@ type DialogProps = {
 const step = (resource: Resource, by: number) => (current: Resources) => ({ ...current, [resource]: Math.max(0, current[resource] + by) })
 
 const waiting = (game: GameDisplayState, humanId: string) => currentActorId(game) !== humanId ? 'Cards are played on your own turn.'
-  : game.phase === 'move-robber' ? 'Move the giant first.'
+  : game.phase === 'move-robber' ? 'Move the robber first.'
     : game.phase === 'setup-settlement' || game.phase === 'setup-road' ? 'Cards wait until everyone has settled.'
       : game.playedDevelopmentThisTurn ? 'You have played a card this turn.'
         : game.phase !== 'pre-roll' && game.phase !== 'action' ? 'Finish this first.'
@@ -117,7 +117,7 @@ function RulesDialog({ game, humanId, muted, onMuted, onLeave, onDialog, onClose
         <dt>Town</dt><dd>{describeResources(BUILD_COSTS.city)}, on a house of yours</dd>
         <dt>Card</dt><dd>{describeResources(BUILD_COSTS.development)}</dd>
       </dl></section>
-      <section className="prop" data-prop="sheet" data-tint="bright"><h3>Seven</h3><p>Nobody gets paid. Anyone holding more than seven puts half back. You send the chalk giant to a new field, which stops paying, and take a card from someone living beside it.</p></section>
+      <section className="prop" data-prop="sheet" data-tint="bright"><h3>Seven</h3><p>Nobody gets paid. Anyone holding more than seven puts half back. You send the robber to a new field, which stops paying, and take a card from someone living beside it.</p></section>
       <section className="prop" data-prop="sheet" data-tint="bright"><h3>Building</h3><p>Houses need two empty lanes between them and one of your roads. Roads start from your own roads or houses.</p></section>
       <section className="prop" data-prop="sheet" data-tint="bright"><h3>Getting around</h3><p>Drag to move, scroll or pinch to go closer, double tap to walk in. Keys: arrows move, plus and minus go closer or back, comma and full stop turn, 0 shows the whole island.</p></section>
     </div>
@@ -128,7 +128,7 @@ function HistoryDialog({ game, onClose }: Pick<DialogProps, 'game' | 'onClose'>)
   const events = game.events.slice(-60).toReversed()
   return <Place title="What happened" onClose={onClose}>
     <Slab title="What happened" className="logbook">
-      {events.length ? <ol className="log" tabIndex={0} aria-label="Events, newest first">{events.map((event) => <li key={event.id} className={game.players.find((player) => player.id === event.playerId)?.color ?? ''}>{inVillageWords(event.message)}</li>)}</ol> : <p>Nothing yet.</p>}
+      {events.length ? <ol className="log" tabIndex={0} aria-label="Events, newest first">{events.map((event) => <li key={event.id} className={game.players.find((player) => player.id === event.playerId)?.color ?? ''}>{event.message}</li>)}</ol> : <p>Nothing yet.</p>}
     </Slab>
   </Place>
 }

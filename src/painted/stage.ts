@@ -8,6 +8,9 @@ import { table } from './table'
 import { truckPieces } from './truck'
 import { drive } from '../drive/store'
 import { voyage } from './voyage'
+import { veilOf } from '../life/air'
+import { anchorOf, type Stride } from '../life/props'
+import { cutout } from '../life/sprites'
 import { createLife, type Life } from '../life/life'
 import shape from './island.json'
 
@@ -24,6 +27,8 @@ export type StageProps = {
 }
 
 const REACH = 30
+const isGoal = (piece: Piece) => piece.kind === 'post' || piece.kind === 'path'
+const isMark = (piece: Piece): piece is Extract<Piece, { kind: 'cut' }> => piece.kind === 'cut' && (piece.art === 'robber' || piece.number !== undefined)
 const whenIdle = (work: () => void) => { if ('requestIdleCallback' in window) requestIdleCallback(work, { timeout: 6000 }); else setTimeout(work, 1500) }
 const targetOf = (action?: GameAction) => action && ('vertexId' in action ? action.vertexId : 'edgeId' in action ? action.edgeId : 'hexId' in action ? action.hexId : undefined)
 
@@ -59,6 +64,7 @@ export const createStage = (host: HTMLElement) => {
   let ratio = 1
   let laid = ''
   let life: Life | undefined
+  const veil = veilOf()
   let gone = false
   let due = 0
   const show = createShow()
@@ -82,7 +88,7 @@ export const createStage = (host: HTMLElement) => {
     return page.getImageData(0, 0, image.naturalWidth, image.naturalHeight)
   }
   art('field-map', 'field-map.png')
-  for (const name of ['bloom', 'frame-house', 'frame-town']) art(name)
+  for (const name of ['living', 'bloom', 'frame-house', 'frame-town']) art(name)
   const fieldAt = (at: Point) => {
     if (!ground || at.x < 0 || at.y < 0 || at.x >= WIDE || at.y >= HIGH) return
     const column = Math.floor((at.x / WIDE) * ground.width)
@@ -235,21 +241,47 @@ export const createStage = (host: HTMLElement) => {
       const haunted = hexes.findIndex((tile) => tile.id === robberHexId)
       const hill = shape.fields[robberHexId as keyof typeof shape.fields]
       life?.haunt(haunted < 0 ? undefined : { index: haunted, ...hill })
+      const hovering = goals.find((goal) => goal.field !== undefined && goal.id === (look.pending ?? look.hovered))
       still.width = canvas.width
       still.height = canvas.height
       place(quill)
       if (!life) quill.drawImage(land, 0, 0, WIDE, HIGH)
-      paint(quill, pieces.filter((piece) => piece.kind !== 'field' && !(life && piece.kind === 'cut' && piece.art === 'giant' && piece.x === hill?.at[0] && piece.y === hill.at[1])))
+      const upright = pieces.filter((piece) => piece.kind !== 'field' && !(life && isMark(piece) && (piece.number !== undefined || hovering === undefined)))
+      paint(quill, upright.filter((piece) => !isGoal(piece)))
+      quill.globalCompositeOperation = life ? 'source-atop' : 'source-over'
+      quill.drawImage(veil, 0, 0, WIDE, HIGH)
+      quill.globalCompositeOperation = 'source-over'
+      paint(quill, upright.filter(isGoal))
+      life?.mark(
+        islandPieces(props.game, goals, look).flatMap((piece) => piece.kind === 'cut' && piece.number !== undefined ? [{ number: piece.number, x: piece.x, y: piece.y, tall: piece.tall }] : []),
+        pieces.flatMap((piece) => piece.kind === 'cut' && /^(house|town)-/.test(piece.art) ? [{ x: piece.x, y: piece.y, tall: piece.tall }] : []),
+        props.game.phase === 'move-robber' || props.game.phase === 'discard',
+      )
       if (art('island') && !drive.present) lift()
       if (!props.cinematic) paint(quill, truckPieces(props.game, viewer?.resources ?? emptyResources(), table))
     }
     pen.setTransform(1, 0, 0, 1, 0, 0)
     pen.clearRect(0, 0, canvas.width, canvas.height)
     pen.drawImage(still, 0, 0)
-    if (!show.busy) return
+    life?.glow(show.busy ? props.game.board.hexes.map((tile) => ages.lamp(tile.id)) : [])
+    const stride = life?.stride
+    if (!show.busy && !stride) return
     place(pen)
-    paint(pen, [...islandPieces(props.game, [], { ages, only: 'moving' }), ...show.goods(clock)])
+    if (stride) stalk(stride)
+    if (!show.busy) return
+    paint(pen, [...islandPieces(props.game, [], { ages, only: 'moving' }).filter((piece) => !(life && isMark(piece))), ...show.goods(clock)])
     ask()
+  }
+
+  const stalk = ({ pose, foot, size, face, high }: Stride) => {
+    const sheet = art('living')
+    if (!sheet) return
+    const [x, y, wide, tall] = cutout(`robber${pose}`)
+    pen.save()
+    pen.translate(foot.x, foot.y - high)
+    pen.scale(size * face, size)
+    pen.drawImage(sheet, x, y, wide, tall, -anchorOf(pose), -tall, wide, tall)
+    pen.restore()
   }
 
   const spot = (event: PointerEvent): Point => {
@@ -291,7 +323,7 @@ export const createStage = (host: HTMLElement) => {
     const [isle, goods] = [page(), page()]
     if (life) life.portrait(isle.on, isle.sheet.width)
     else isle.on.drawImage(land, 0, 0, WIDE, HIGH)
-    paint(isle.on, islandPieces(props!.game, [], {}).filter((piece) => piece.kind !== 'field'))
+    paint(isle.on, islandPieces(props!.game, [], {}).filter((piece) => piece.kind !== 'field' && !(life && isMark(piece))))
     paint(goods.on, truckPieces(props!.game, viewer?.resources ?? emptyResources()))
     return { isle: isle.sheet, goods: goods.sheet }
   }
@@ -334,7 +366,7 @@ export const createStage = (host: HTMLElement) => {
   })
   watcher.observe(host)
   const quiet = table.listen(redo)
-  void createLife(living, fieldAt).then((made) => {
+  void createLife(living, fieldAt, () => ask()).then((made) => {
     if (gone || !made) { made?.dispose(); return }
     life = made
     life.size(canvas.width, canvas.height, fit.left * ratio, fit.top * ratio, fit.scale * ratio)

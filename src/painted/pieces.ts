@@ -1,13 +1,14 @@
 import type { GameAction, GameDisplayState, PlayerColor, Terrain } from '../game/types'
 import { nearness } from './frame'
 import { GROWN, homePieces, lanePieces, PLOTTED } from './grow'
+import { standOf, TALL } from '../life/props'
 import shape from './island.json'
 
 export type PlacementMode = 'road' | 'settlement' | 'city' | null
 
 export type Piece =
   | { kind: 'field'; id: string; art: string; mask: number[] }
-  | { kind: 'cut'; art: string; x: number; y: number; tall: number; anchor: 'middle' | 'foot'; faint?: number; rise?: number; above?: number; below?: number; turn?: number }
+  | { kind: 'cut'; art: string; number?: number; x: number; y: number; tall: number; anchor: 'middle' | 'foot'; faint?: number; rise?: number; above?: number; below?: number; turn?: number }
   | { kind: 'path'; points: number[][]; thick: number; seat: PlayerColor }
   | { kind: 'lane'; points: number[][]; thick: number; front: number }
   | { kind: 'bloom'; row: number; column: number; x: number; y: number; wide: number }
@@ -34,9 +35,9 @@ export const goalsOf = (game: GameDisplayState, placementMode: PlacementMode, in
   return []
 }) : []
 
-export type Ages = { of: (id: string) => number; backwards: (id: string) => boolean; pulse: (hexId: string) => number }
+export type Ages = { of: (id: string) => number; backwards: (id: string) => boolean; pulse: (hexId: string) => number; lamp: (hexId: string) => number }
 export type Look = { pending?: string; hovered?: string; color?: PlayerColor; ages?: Ages; only?: 'still' | 'moving' }
-const SETTLED: Ages = { of: () => GROWN, backwards: () => false, pulse: () => 1 }
+const SETTLED: Ages = { of: () => GROWN, backwards: () => false, pulse: () => 1, lamp: () => 0 }
 const footOf = (piece: Piece) => piece.kind === 'shade' ? piece.y - 14 : 'y' in piece ? piece.y : 0
 
 const numeral = (y: number) => Math.max(31, 25 + (y / 1.707 - 95) * 0.08)
@@ -47,9 +48,9 @@ export const islandPieces = (game: GameDisplayState, goals: Goal[], { pending, h
   const chosen = goals.find((goal) => goal.id === (pending ?? hovered))
   const fields = board.hexes.flatMap((tile): Piece[] => LAND[tile.terrain] ? [{ kind: 'field', id: tile.id, art: LAND[tile.terrain]!, mask: FIELDS[tile.id].mask }] : [])
   const wanted = (id: string) => !only || (ages.of(id) < GROWN) === (only === 'moving')
-  const giant = (hexId: string): Piece => {
-    const { x, y } = spot(FIELDS[hexId].at)
-    return { kind: 'cut', art: 'giant', x, y, tall: 98 * nearness(y), anchor: 'middle' }
+  const robber = (hexId: string): Piece => {
+    const { x, y } = standOf(spot(FIELDS[hexId].at))
+    return { kind: 'cut', art: 'robber', x, y, tall: TALL * nearness(y), anchor: 'foot' }
   }
   const roads = Object.entries(game.roadOwners).flatMap(([edgeId, playerId]) => wanted(edgeId) ? lanePieces(edgeId, dyed[playerId], ages.of(edgeId), ages.backwards(edgeId)) : [])
   const marks = board.hexes.flatMap((tile): Piece[] => {
@@ -59,8 +60,8 @@ export const islandPieces = (game: GameDisplayState, goals: Goal[], { pending, h
     const blocked = tile.id === board.robberHexId || chosen?.id === tile.id
     const near = nearness(y)
     return [
-      ...(blocked ? [giant(tile.id)] : []),
-      ...(tile.number ? [{ kind: 'cut', art: `number-${tile.number}`, x: x + (blocked ? 64 * near : 0), y: y + (blocked ? 20 * near : 0), tall: numeral(y) * (blocked ? 0.86 : 1) * pulse, anchor: 'middle' } as const] : []),
+      ...(blocked ? [robber(tile.id)] : []),
+      ...(tile.number ? [{ kind: 'cut', art: `number-${tile.number}`, number: tile.number, x: x + (blocked ? 50 * near : 0), y: y + (blocked ? 16 * near : 0), tall: numeral(y) * (blocked ? 0.86 : 1) * pulse, anchor: 'middle' } as const] : []),
     ]
   })
   const free = only === 'moving' ? [] : goals.flatMap((goal): Piece[] => {

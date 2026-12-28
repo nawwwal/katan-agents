@@ -40,6 +40,14 @@ Sources:
 | Eight people, each paintable in any player's colour | One person per colour |
 | Pick your person in the lobby, where you see who is taken | Eight faces on the join board |
 | If two people want the same person, the second gets the next free one | An error |
+| The robber is a masked burglar with a sack of stolen goods, as tall as the hill he blocks, in 16 drawn poses | A chalk outline of a giant |
+| He tiptoes across the island with each foot planted, in front of everything, in under two seconds | Sliding or fading to the new field |
+| The numbers are cut into each field: mown wheat, chalk in turf, a clearing in the pines, carved rock, a dug step in clay | Number tokens standing on the hill |
+| A paying field and its number light up together | The number swelling |
+| Depth from air: far fields melt into peach and lilac, near ones go darker, and the steps between are printed dots | Every field equally strong; camera blur |
+| A seven turns the whole island to dusk until the robber is placed. His own field stays in violet shade | A message only |
+| The launch shot never settles: slow camera, sliding sky, gusts, petals, gulls, smoke, a dog in eight drawn wind poses | Quiet after it arrives |
+| One flash of two flat colours as the truck passes and as it pulls away | Shaking the camera harder |
 | Sheep, trees and diggers move at 12 poses a second; clouds, water and the camera stay smooth | Everything smooth, which looked like sliding cutouts |
 
 ## Checks
@@ -50,7 +58,8 @@ Sources:
 | Paint sticks to the ground while you walk | VERIFIED: 7.8 to 10.5 of 255 difference following the ground, 21 to 31 without it |
 | Walking stays smooth | VERIFIED at 1440x900 @2x: median 8.3 ms, p95 8.5 ms. Measured before the last props were added |
 | Building, paying out and trading stay smooth | VERIFIED at 1440x900 @2x while recording: median 8.3 ms, p95 10.3 ms, worst 83 ms |
-| A real match works with characters | VERIFIED in a local room with two test players: lobby, setup, rolls, roads, a seven, discard, the giant |
+| A real match works with characters | VERIFIED in a local room with two test players: lobby, setup, rolls, roads, a seven, discard, moving the robber (still drawn as the chalk giant then) |
+| The launch screen and board stay smooth with the new air | VERIFIED at 1301x847 @2x: median 8.3 ms, p95 10.3 ms, worst 10.4 ms. While recording a payout and two robber moves: worst 25 ms |
 | Trade works | VERIFIED in the preview with the real rules: offer, wait, accept. Counter-offers and refusals were not played by hand |
 | Rules, rooms and MCP still work | VERIFIED: every `npm test` check up to `check:agent`, which times out on this Mac on `main` too |
 | It looks like the approved paintings | INCONCLUSIVE until Adi says so |

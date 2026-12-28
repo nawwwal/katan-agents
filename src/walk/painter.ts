@@ -1,8 +1,9 @@
 import { createKit, fetchArt, strokes } from '../dive/kit'
-import { LAND, LAND_AT, LEAF, LEAF_AT, MEADOW_AT, SEA, SEA_AT, PRINT, SKY, SKY_AT, SOLID, SOLID_AT } from './brush'
+import { CROOK, CROOK_AT, LAND, LAND_AT, LEAF, LEAF_AT, MEADOW_AT, SEA, SEA_AT, PRINT, SKY, SKY_AT, SOLID, SOLID_AT } from './brush'
 import { STROKE, type Foliage } from './foliage'
 import { mixPaints, PAINT_NAMES, TUBES } from './paints'
 import { SOLID_STRIDE } from './solid'
+import type { Crook } from './stir'
 import { buildCast, type PartName, type Pose } from './cast'
 import { CELLS, FIELDS, readHeight, STEP, type Country } from './survey'
 import { BOARD, frameOf, SUN, sunFrame, type View } from './view'
@@ -24,6 +25,7 @@ export const createPainter = (canvas: HTMLCanvasElement) => {
   const meadow = built(MEADOW_AT, LEAF, units)
   const sky = built(SKY_AT, SKY, units)
   const sea = built(SEA_AT, SEA, units)
+  const crooked = built(CROOK_AT, CROOK, { ...units, figure: 8 })
   const finish = built(SKY_AT, PRINT, { page: 0, grain: 1, isle: 2, goods: 3 })
   const stage = makeStage()
 
@@ -61,6 +63,7 @@ export const createPainter = (canvas: HTMLCanvasElement) => {
     rings.forEach((r, k) => { for (let i = 0; i < 32; i += 1) { const a = (i / 32) * Math.PI * 2; points.push(Math.cos(a) * r, 0, Math.sin(a) * r); const [p, q] = [1 + k * 32 + i, 1 + k * 32 + ((i + 1) % 32)]; if (k) order.push(p - 32, q, p, p - 32, q - 32, q); else order.push(0, q, p) } })
     return { points: new Float32Array(points), order: new Uint32Array(order) }
   })())
+  const card = upload({ points: new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), order: new Uint32Array([0, 1, 2, 0, 2, 3]) })
   const blade = gl.createBuffer()
   gl.bindBuffer(gl.ARRAY_BUFFER, blade)
   gl.bufferData(gl.ARRAY_BUFFER, BLADE, gl.STATIC_DRAW)
@@ -168,6 +171,17 @@ export const createPainter = (canvas: HTMLCanvasElement) => {
       gl.drawArraysInstanced(gl.TRIANGLE_FAN, 0, BLADE.length / 2, Math.min(chunk.count, Math.ceil(chunk.count * part)))
     }
   }
+  let crook: Crook | undefined
+  const paintCrook = (lens: Lens) => {
+    if (!crook || !shelf.figure) return
+    crooked.use()
+    crooked.grid('view', lens.matrix)
+    crooked.num('right', ...lens.right)
+    crooked.num('stand', crook.x, crook.y, crook.z, crook.tall)
+    crooked.num('pose', crook.pose)
+    bind(8, shelf.figure)
+    draw(card)
+  }
   const paintSolids = () => { gl.bindVertexArray(dressed!.solids.hold); gl.drawArrays(gl.TRIANGLES, 0, dressed!.solids.count) }
 
   const cast = (into: ReturnType<typeof shade>, lens: Lens, share: (chunk: Foliage['chunks'][number]) => number) => {
@@ -182,6 +196,7 @@ export const createPainter = (canvas: HTMLCanvasElement) => {
     gl.polygonOffset(1.5, 3)
     for (const [program, paint] of [[land, () => draw(dressed!.ground)], [solid, paintSolids]] as const) { program.use(); program.grid('view', lens.matrix); if (program === solid) { program.grid('move', still); program.num('drop', 0) } paint() }
     paintLeaves(lens, share, 0)
+    if (into === nearShade) paintCrook(lens)
     gl.disable(gl.POLYGON_OFFSET_FILL)
   }
 
@@ -213,8 +228,10 @@ export const createPainter = (canvas: HTMLCanvasElement) => {
     }
   }
 
-  const show = (view: View, beat: number, gust = 1, poses: Pose[] = []) => {
+  const show = (view: View, beat: number, gust = 1, poses: Pose[] = [], thief?: Crook) => {
     if (!dressed) return
+    if (thief?.x !== crook?.x || thief?.z !== crook?.z) shaded = [1e9, 1e9]
+    crook = thief
     const ratio = kit.wide / kit.high
     const lens = frameOf(view, ratio)
     const [cx, cz] = [view.x + lens.ahead[0] * NEAR_REACH * 0.7, view.z + lens.ahead[2] * NEAR_REACH * 0.7]
@@ -226,7 +243,7 @@ export const createPainter = (canvas: HTMLCanvasElement) => {
     stage.open()
     gl.disable(gl.BLEND)
     for (const [name, unit] of Object.entries(units)) bind(unit, name === 'near' ? nearShade.deep : name === 'wide' ? wideShade.deep : shelf[name])
-    for (const program of [land, solid, leaf, meadow, sea, sky]) {
+    for (const program of [land, solid, leaf, meadow, sea, sky, crooked]) {
       program.use()
       program.num('sun', ...SUN)
       program.num('eye', view.x, view.y, view.z)
@@ -246,6 +263,7 @@ export const createPainter = (canvas: HTMLCanvasElement) => {
     paintSolids()
     gl.disable(gl.CULL_FACE)
     perform(lens, poses)
+    paintCrook(lens)
     const wideAngle = Math.hypot(lens.tan * ratio, lens.tan)
     paintLeaves(lens, (chunk) => {
       const [dx, dy, dz] = [chunk.x - view.x, chunk.y - view.y, chunk.z - view.z]
@@ -307,6 +325,8 @@ export const createPainter = (canvas: HTMLCanvasElement) => {
     finish.num('size', kit.wide, kit.high)
     finish.num('tear', tear)
     finish.num('drop', drop)
+    finish.num('sun', ...SUN)
+    finish.num('grade', tear * (1 - Math.min(1, Math.max(0, (view.y - country!.under(view.x, view.z) - 30) / 120))))
     finish.num('crop', Math.min(1, ratio / 1.5), Math.min(1, 1.5 / ratio), 0)
     finish.grid('home', frameOf(BOARD, 1.5).matrix)
     draw(cover)
@@ -320,7 +340,7 @@ export const createPainter = (canvas: HTMLCanvasElement) => {
       shelf.isle = kit.texture(isle)
       shelf.goods = kit.texture(goods, { solid: true })
     },
-    ready: fetchArt('/paint/walk/sky.webp').then((art) => { shelf.sky = kit.texture(art) }),
+    ready: Promise.all([fetchArt('/paint/walk/sky.webp').then((art) => { shelf.sky = kit.texture(art) }), fetchArt('/paint/walk/robber.webp', true).then((art) => { shelf.figure = kit.texture(art) })]),
     size: kit.size,
     dispose: kit.dispose,
   }

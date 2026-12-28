@@ -1,3 +1,5 @@
+import { AIR } from './air'
+
 const HEAD = `#version 300 es
 precision highp float;
 precision highp int;`
@@ -16,7 +18,13 @@ uniform sampler2D land;
 uniform sampler2D map;
 uniform sampler2D fields;
 uniform sampler2D grain;
+uniform sampler2D marks;
+uniform float glows[20];
+uniform float haunted;
+uniform float mood;
 const vec2 PAGE = vec2(1536.0, 1024.0);
+${AIR}
+float carved(vec2 p) { return texture(marks, p / PAGE).r; }
 const vec3 SHADE = vec3(0.7, 0.62, 0.9);
 float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.547); }
 float drift(vec2 p) {
@@ -52,6 +60,11 @@ void main() {
   if (kind > 0.5 && kind < 1.5) from.x -= mask.b * (sin(px.x * 0.05 + px.y * 0.11 - beat * 2.6) * 0.8 + gust * 2.6);
 
   vec3 colour = texture(land, from / PAGE).rgb;
+  float ajar = (1.0 - isle) * smoothstep(560.0, 120.0, px.y) + 0.35 * smoothstep(260.0, 110.0, px.y);
+  if (ajar > 0.02) {
+    colour.r = texture(land, (from + vec2(1.7, 0.4) * ajar) / PAGE).r;
+    colour.b = texture(land, (from - vec2(1.7, 0.4) * ajar) / PAGE).b;
+  }
   if (px.y < 108.0 && id == 0 && mask.b > 0.02) {
     vec2 away = px - vec2(57.0, 108.0);
     vec2 along = normalize(mix(normalize(away), normalize(vec2(1.0, -0.2)), smoothstep(200.0, 900.0, px.x)));
@@ -92,6 +105,43 @@ void main() {
     float cover = drift(vec2(px.x * 0.0026 - clock * 0.021, px.y * 0.0056 + 4.0)) + (mark.r - 0.5) * 0.2;
     colour *= mix(vec3(1.0), SHADE, smoothstep(0.54, 0.72, cover) * 0.6 * isle * smoothstep(780.0, 720.0, px.y));
   }
+  float soft = 0.62 / (5.4 * view.z);
+  float shut = abs(float(id) - haunted) < 0.5 ? 1.0 : 0.0;
+  float lamp = glows[id];
+  float body = id > 0 ? carved(from) : 0.0;
+  if (shut > 0.5) {
+    float gloom = smoothstep(0.0, 0.55, mask.b);
+    colour = mix(colour, colour * vec3(0.52, 0.42, 0.84), gloom);
+    colour = mix(colour, vec3(0.17, 0.07, 0.36), dots(px, gloom * 0.34, soft) * 0.55);
+  }
+  if (lamp > 0.0) {
+    float ring = smoothstep(0.0, 0.7, mask.b);
+    colour = mix(colour, min(vec3(1.0), colour * 1.16 + vec3(0.13, 0.05, 0.0)), lamp * ring);
+    colour = mix(colour, vec3(1.0, 0.86, 0.42), dots(px, (lamp * ring - body * 1.4) * 0.34, soft) * lamp * 0.55);
+  }
+  colour = breathe(colour, px, clock, soft, 1.0, mood);
+  if (id > 0) {
+    float comb = kind < 1.5 || kind > 2.5 && kind < 3.5 ? texture(grain, vec2(from.x * 0.021, from.y * 0.0036)).g : texture(grain, from * vec2(0.0062, 0.0105)).g;
+    float jag = (comb - 0.5) * (kind < 1.5 ? 0.42 : kind < 2.5 ? 0.30 : kind < 3.5 ? 0.46 : 0.26);
+    if (body > 0.004) {
+      float open = smoothstep(0.44, 0.54, body + jag * smoothstep(0.02, 0.4, body) * smoothstep(1.0, 0.7, body));
+      float tall = kind > 2.5 && kind < 3.5 ? 1.5 : kind > 4.5 ? 1.35 : kind < 1.5 ? 1.15 : 0.8;
+      float near = 0.62 + (px.y - 110.0) * 0.00062;
+      float wall = 1.0 - smoothstep(0.32, 0.56, carved(from + vec2(-1.9, -2.0) * tall * near) + jag * 0.4);
+      float rim = smoothstep(0.30, 0.55, carved(from + vec2(-3.0, -2.4) * near)) * (1.0 - open);
+      vec3 pale = kind < 1.5 ? vec3(1.0, 0.95, 0.74) : kind < 2.5 ? vec3(1.0, 0.97, 0.88) : kind < 3.5 ? vec3(1.0, 0.93, 0.70) : kind < 4.5 ? vec3(1.0, 0.92, 0.93) : vec3(1.0, 0.88, 0.74);
+      vec3 dark = kind < 1.5 ? vec3(0.62, 0.30, 0.16) : kind < 2.5 ? vec3(0.20, 0.26, 0.24) : kind < 3.5 ? vec3(0.08, 0.10, 0.28) : kind < 4.5 ? vec3(0.27, 0.12, 0.44) : vec3(0.45, 0.07, 0.20);
+      float brushed = texture(grain, vec2(from.x * 0.0042, from.y * 0.019) + float(id) * 0.37).r;
+      vec3 bed = pale * (0.90 + 0.12 * smoothstep(0.25, 0.75, brushed));
+      bed = mix(bed, colour * 1.45, 0.10 + 0.22 * smoothstep(0.66, 0.86, brushed));
+      bed = mix(bed, mix(dark, pale, 0.18), wall * 0.68);
+      bed = mix(bed, bed * vec3(0.64, 0.55, 0.92), max(shut * 0.6, mood * 0.4));
+      bed = mix(bed, vec3(1.0, 1.0, 0.94), lamp);
+      colour = mix(colour, dark, smoothstep(0.02, 0.42, body) * (1.0 - open) * mix(0.74, 1.0, lamp));
+      colour = mix(colour, min(vec3(1.0), pale * vec3(1.0, 0.86, 0.62)), rim * 0.42);
+      colour = mix(colour, bed, open);
+    }
+  }
   ink = vec4(colour, 1.0);
 }`
 
@@ -105,6 +155,7 @@ uniform vec4 view;
 uniform vec2 span;
 out vec2 uv;
 out vec2 spot;
+out vec2 page;
 flat out vec4 dye;
 flat out vec2 state;
 void main() {
@@ -114,6 +165,7 @@ void main() {
   dye = tint;
   state = place.zw;
   vec2 px = place.xy + axes.xy * own.x + axes.zw * own.y;
+  page = px;
   vec2 on = (px * view.z + view.xy) / span;
   gl_Position = vec4(on.x * 2.0 - 1.0, 1.0 - on.y * 2.0, 0.0, 1.0);
 }`
@@ -121,17 +173,32 @@ void main() {
 export const SPRITE_FRAGMENT = `${HEAD}
 in vec2 uv;
 in vec2 spot;
+in vec2 page;
 flat in vec4 dye;
 flat in vec2 state;
 out vec4 ink;
 uniform sampler2D art;
 uniform sampler2D grain;
+uniform vec4 view;
+uniform float clock;
+uniform float mood;
+${AIR}
 void main() {
-  vec4 c = texture(art, uv / vec2(textureSize(art, 0)));
   float hold = dye.a;
+  if (state.y > 1.5) {
+    vec2 p = spot / vec2(400.0, 20.0) * 2.0 - 1.0;
+    float reach = p.x > 0.15 ? pow((1.0 - p.x) / 0.85, 0.8) : pow((1.0 + p.x) / 1.15, 0.62);
+    float edge = 0.86 * reach - abs(p.y + 0.10 * sin(p.x * 5.0));
+    float body = clamp(edge / max(fwidth(edge), 0.0001) + 0.5, 0.0, 1.0);
+    vec3 fold = mix(dye.rgb, dye.rgb * vec3(0.62, 0.36, 0.72), step(0.06 + 0.18 * p.x, p.y));
+    ink = vec4(mix(fold, vec3(1.0, 0.86, 0.60), step(p.y, -0.46 * reach) * 0.55), 1.0) * body * hold;
+    return;
+  }
+  vec4 c = texture(art, uv / vec2(textureSize(art, 0)));
   if (state.x < 1.0) {
     float mark = texture(grain, spot * vec2(0.0016, 0.0032)).r;
     hold *= smoothstep(mark - 0.05, mark + 0.05, state.x * 1.2 - 0.1);
   }
+  if (state.y < 0.5 && c.a > 0.004) c.rgb = c.a * breathe(min(c.rgb / c.a, vec3(1.0)), page, clock, 0.12 / view.z, state.y < -0.5 ? 0.10 : 0.85, mood);
   ink = state.y > 0.5 ? vec4(dye.rgb, 1.0) * c.a * hold : vec4(c.rgb * dye.rgb, c.a) * hold;
 }`

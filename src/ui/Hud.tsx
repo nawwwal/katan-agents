@@ -11,7 +11,7 @@ import { voyage } from '../painted/voyage'
 import { Person, useFaces } from './Cast'
 import { Frame } from './Frame'
 import { Tag } from './Slate'
-import { BUILD_COSTS, DEVELOPMENT_ART, DEVELOPMENT_NAME, DEVELOPMENT_SHORT, RESOURCE_LABEL, describeResources, inVillageWords, resourceTotal } from './gameVisuals'
+import { BUILD_COSTS, DEVELOPMENT_ART, DEVELOPMENT_NAME, DEVELOPMENT_SHORT, RESOURCE_LABEL, describeResources, resourceTotal } from './gameVisuals'
 import { useControlSound } from './uiSound'
 
 export type DialogName = 'trade' | 'cards' | 'rules' | 'history' | null
@@ -39,7 +39,7 @@ const ASK: Partial<Record<GameDisplayState['phase'], string>> = {
   'pre-roll': 'Roll the dice.',
   action: 'Build, trade, or ring the bell.',
   discard: 'You hold more than seven. Put half back.',
-  'move-robber': 'Pick a field for the giant. That field stops paying.',
+  'move-robber': 'Pick a field for the robber. That field stops paying.',
   'choose-victim': 'Choose who to take a card from.',
   'road-building': 'Lay two roads for free.',
   'year-of-plenty': 'Take any two goods.',
@@ -69,7 +69,7 @@ const headline = (props: HudProps) => {
 
 const SAID: Partial<Record<GameAction['type'], string>> = {
   'place-settlement': 'built a house', 'build-settlement': 'built a house', 'place-road': 'laid a road', 'build-road': 'laid a road', 'build-city': 'grew a town',
-  'buy-development': 'bought a card', 'maritime-trade': 'traded at the harbour', 'offer-trade': 'made an offer', 'counter-trade': 'made a counter offer', 'move-robber': 'moved the giant',
+  'buy-development': 'bought a card', 'maritime-trade': 'traded at the harbour', 'offer-trade': 'made an offer', 'counter-trade': 'made a counter offer', 'move-robber': 'moved the robber',
 }
 
 const robbed = (presentation: GamePresentation | undefined, humanId: string) => {
@@ -101,14 +101,14 @@ function News({ game, humanId, presentation }: { game: GameDisplayState; humanId
     const shaded = game.board.hexes.find((hex) => hex.id === game.board.robberHexId)
     const stopped = shaded?.number === sum && shaded.vertices.some((vertexId) => game.buildings[vertexId]?.playerId === humanId)
     const won = Object.keys(gains).length ? `You get ${describeResources(gains)}.` : ''
-    const outcome = stopped ? `${won} The giant is on your ${won ? 'other ' : ''}field, so it pays nothing.` : won || 'Nothing for you.'
+    const outcome = stopped ? `${won} The robber is on your ${won ? 'other ' : ''}field, so it pays nothing.` : won || 'Nothing for you.'
     const others = game.players.filter((player) => player.id !== humanId).flatMap((player) => {
       const won = Object.fromEntries(RESOURCES.filter((resource) => (presentation.resourceDeltas[player.id]?.[resource] ?? 0) > 0).map((resource) => [resource, presentation.resourceDeltas[player.id]?.[resource]]))
       return Object.keys(won).length ? [`${player.name} gets ${describeResources(won)}`] : []
     })
     return <div className="said news roll" role="status">
       <strong>{sum}</strong>
-      <p>{sum === 7 ? (game.phase === 'move-robber' && currentActorId(game) === humanId ? 'The giant is awake. Pick a field for it.' : 'The giant is awake.') : outcome}{sum !== 7 && others.length ? <span> {others.join('. ')}.</span> : null}</p>
+      <p>{sum === 7 ? (game.phase === 'move-robber' && currentActorId(game) === humanId ? 'The robber is loose. Pick a field for him.' : 'The robber is loose.') : outcome}{sum !== 7 && others.length ? <span> {others.join('. ')}.</span> : null}</p>
     </div>
   }
   const claim = presentation.events.find((event) => event.type === 'monopoly')
@@ -129,8 +129,7 @@ function News({ game, humanId, presentation }: { game: GameDisplayState; humanId
   </div>
   const you = game.players.find((candidate) => candidate.id === humanId)?.name ?? ''
   const spoken = presentation.events.at(-1)?.message
-  const told = spoken && inVillageWords(spoken)
-  const line = said && player ? `${player.id === humanId ? 'You' : player.name} ${said}.` : who === humanId && told?.startsWith(`${you} `) ? `You${told.slice(you.length)}` : told?.replace(` from ${you}.`, ' from you.').replace(` ${you}'s `, ' your ')
+  const line = said && player ? `${player.id === humanId ? 'You' : player.name} ${said}.` : who === humanId && spoken?.startsWith(`${you} `) ? `You${spoken.slice(you.length)}` : spoken?.replace(` from ${you}.`, ' from you.').replace(` ${you}'s `, ' your ')
   const brief = who !== humanId && currentActorId(game) === humanId && !Object.keys(gains).length && !Object.keys(losses).length && !awards.length
   const goods = Object.keys(gains).length ? `You get ${describeResources(gains)}.` : Object.keys(losses).length && who !== humanId ? `You lose ${describeResources(losses)}.` : ''
   if ((!line || presentation.actionType === 'end-turn' || (who === humanId && !Object.keys(gains).length)) && !awards.length) return null
@@ -190,7 +189,7 @@ export function Hud(props: HudProps) {
       </ul>
       <nav className="homes" aria-label="Game"><Tag onClick={() => onDialog('rules')}>Notes</Tag><Tag data-walk onClick={() => voyage.go?.()}>Walk in</Tag></nav>
       <div className="prop turn" data-prop="slate">
-        {error ? <p className="headline" role="alert">{inVillageWords(error)}</p> : <>
+        {error ? <p className="headline" role="alert">{error}</p> : <>
           <p className="headline" aria-live="polite" key={`line-${presentation?.revision ?? 0}`}><strong>{who}</strong> <span>{about ?? what}</span></p>
           {presentation ? <News key={`news-${presentation.revision}`} game={game} humanId={humanId} presentation={presentation} /> : null}
           <Theft game={game} humanId={humanId} presentation={presentation} />

@@ -30,7 +30,7 @@ vec3 haze(vec3 tone, vec3 at) {
   float far = length(ray);
   float toward = dot(ray / far, sun) * 0.5 + 0.5;
   vec3 air = mix(vec3(0.42, 0.26, 0.74), vec3(0.98, 0.50, 0.36), toward * toward * toward);
-  return mix(tone, air, 0.42 * (1.0 - exp(-max(0.0, far - 40.0) / 420.0)) * mix(1.0, 0.16, smoothstep(30.0, 420.0, eye.y)));
+  return mix(tone, air, 0.62 * (1.0 - exp(-max(0.0, far - 26.0) / 230.0)) * mix(1.0, 0.16, smoothstep(30.0, 420.0, eye.y)));
 }
 `
 const GRAIN = `
@@ -284,6 +284,34 @@ void main() {
   ink = vec4(tone * (0.94 + 0.12 * hair.r), 1.0);
 }`
 
+export const CROOK_AT = `#version 300 es
+in vec3 point;
+uniform mat4 view;
+uniform vec3 right;
+uniform vec4 stand;
+uniform float pose;
+out vec2 uv;
+out vec3 world;
+void main() {
+  vec2 cell = vec2(point.x * 0.5 + 0.5, point.y * 0.5 + 0.5);
+  uv = vec2((mod(pose, 4.0) + cell.x) / 4.0, (floor(pose / 4.0) + 1.0 - cell.y) / 2.0);
+  float metre = stand.w / 440.0;
+  vec3 flat_right = normalize(vec3(right.x, 0.0, right.z));
+  world = stand.xyz + flat_right * point.x * 192.0 * metre + vec3(0.0, (cell.y * 512.0 - 14.0) * metre, 0.0);
+  gl_Position = view * vec4(world, 1.0);
+}`
+
+export const CROOK = `${HEAD}
+uniform sampler2D figure;
+in vec2 uv;
+in vec3 world;
+out vec4 ink;
+void main() {
+  vec4 c = texture(figure, uv);
+  if (c.a < 0.5) discard;
+  ink = vec4(haze(min(vec3(1.0), c.rgb / c.a), world), 1.0);
+}`
+
 export const CAST = `#version 300 es
 precision highp float;
 void main() {}`
@@ -333,11 +361,31 @@ uniform vec3 crop;
 uniform float tear;
 uniform float drop;
 uniform vec2 size;
+uniform vec3 sun;
+uniform float grade;
 in vec3 ray;
+float dots(vec2 px, float tone) {
+  vec2 cell = fract(mat2(0.866, 0.5, -0.5, 0.866) * px / 5.4) - 0.5;
+  float want = sqrt(clamp(tone, 0.0, 1.0)) * 0.74;
+  float soft = 0.62 * 1440.0 / (5.4 * size.x);
+  return smoothstep(want + soft, want - soft, length(cell)) * step(0.004, tone);
+}
 out vec4 ink;
 void main() {
   vec2 uv = gl_FragCoord.xy / size;
   vec3 tone = texture(page, uv).rgb;
+  if (grade > 0.0) {
+    vec2 px = gl_FragCoord.xy * 1440.0 / size.x;
+    float toward = max(0.0, dot(normalize(ray), sun));
+    float glow = pow(toward, 7.0);
+    float light = dot(tone, vec3(0.3, 0.55, 0.15));
+    float core = smoothstep(0.985, 0.94, toward);
+    tone = mix(tone, vec3(1.0, 0.66, 0.36), glow * 0.26 * core * grade);
+    tone = mix(tone, vec3(1.0, 0.80, 0.46), dots(px, (glow - 0.12) * 0.75) * 0.24 * core * grade);
+    float under = smoothstep(0.42, 0.0, uv.y) * 0.5 + smoothstep(0.30, 0.0, min(uv.x, 1.0 - uv.x)) * 0.32;
+    tone *= mix(vec3(1.0), vec3(0.56, 0.48, 0.84), clamp(under, 0.0, 1.0) * grade * (1.0 - 0.55 * smoothstep(0.5, 0.9, light)));
+    tone = mix(tone, vec3(0.13, 0.05, 0.34), dots(px + 2.7, (under - 0.30) * 0.55 * (1.0 - light)) * 0.34 * grade);
+  }
   if (tear < 1.0) {
     vec3 hit = eye + ray * (ray.y < -0.001 ? min(9000.0, (39.0 - eye.y) / ray.y) : 9000.0);
     vec4 q = home * vec4(hit, 1.0);

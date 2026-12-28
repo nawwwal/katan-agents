@@ -2,8 +2,9 @@ import type { Kit } from '../dive/kit'
 import art from './art.json'
 import { SPRITE_FRAGMENT, SPRITE_VERTEX } from './paint'
 
-export type Put = (name: string, axes: number[], at: number[], tint: number[], life?: number, flat?: boolean) => void
-export const cutout = (name: string) => (art as Record<string, number[]>)[name]
+export type Kind = boolean | 'clear' | 'petal'
+export type Put = (name: string, axes: number[], at: number[], tint: number[], life?: number, kind?: Kind) => void
+export const cutout = (name: string) => (art as unknown as Record<string, number[]>)[name]
 const FLOATS = 16
 
 export const createSprites = (kit: Kit, slots: Record<string, number>) => {
@@ -25,19 +26,21 @@ export const createSprites = (kit: Kit, slots: Record<string, number>) => {
     gl.vertexAttribDivisor(2 + slot, 1)
   }
   let count = 0
-  const put: Put = (name, axes, at, tint, life = 1, flat = false) => {
+  const put: Put = (name, axes, at, tint, life = 1, kind = false) => {
     if (count >= 900) return
-    store.set([...cutout(name), ...axes, at[0], at[1], life, flat ? 1 : 0, ...tint], count * FLOATS)
+    store.set([...cutout(name), ...axes, at[0], at[1], life, kind === 'clear' ? -1 : kind === 'petal' ? 2 : kind ? 1 : 0, ...tint], count * FLOATS)
     count += 1
   }
   return {
     put,
     clear: () => { count = 0 },
-    draw: (view: number[]) => {
+    draw: (view: number[], clock: number, mood: number) => {
       if (!count) return
       program.use()
       program.num('view', view[0], view[1], view[2], 0)
       program.num('span', kit.wide, kit.high)
+      program.num('clock', clock)
+      program.num('mood', mood)
       gl.bindVertexArray(hold)
       gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
       gl.bufferSubData(gl.ARRAY_BUFFER, 0, store, 0, count * FLOATS)

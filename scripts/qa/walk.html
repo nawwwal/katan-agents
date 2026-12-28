@@ -52,13 +52,13 @@
   stir.haunt({ x: field.x * 72, z: field.z * 72 })
   const watch = (x, z, far, tall = 1.7, turn = 0.6) => { const yaw = turn; const [vx, vz] = [x + Math.sin(yaw) * far, z + Math.cos(yaw) * far]; const y = Math.max(ground(vx, vz), 0) + tall; return { x: vx, z: vz, y, yaw, pitch: Math.atan2(Math.max(0, ground(x, z)) + 1 - y, far), roll: 0, fov: 0.95 } }
   for (const kind of ['sheep', 'digger', 'tractor', 'washing', 'turbine', 'stack']) { const it = country.actors.find((one) => one.kind === kind); if (it) views[kind] = watch(it.x, it.z, kind === 'turbine' ? 40 : kind === 'sheep' ? 6 : 14, 2.4) }
-  views.giant = watch(field.x * 72, field.z * 72, 80, 26, 3.4)
+  views.robber = watch(field.x * 72, field.z * 72, 34, 3, 3.4)
   { const a = 0 + (14 * 2.6 * -1) / 455; views.boat = watch(Math.cos(a) * 455, Math.sin(a) * 455, 26, 4, 5) }
   const wanted = asked.get('at')?.split(';').map((text) => text.includes(',') ? stand(...text.split(',').map(Number)) : views[text]) ?? Object.values(views)
   const names = asked.get('at')?.split(';') ?? Object.keys(views)
   for (const [i, view] of wanted.entries()) {
     for (let i = 0; i < 40; i += 1) stir.step(0.05, 12 + i * 0.05, view)
-    painter.show(view, 14, 1, stir.step(0.05, 14, view))
+    painter.show(view, 14, 1, stir.step(0.05, 14, view), stir.crook(14, view))
     painter.print(view)
     const blob = await new Promise((done) => canvas.toBlob(done, 'image/jpeg', 0.92))
     await post(`${asked.get('name') ?? 'w'}-${names[i].replaceAll(',', '_')}.jpg`, blob)

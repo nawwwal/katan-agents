@@ -106,12 +106,13 @@ export const createShow = () => {
   const ages = (clock: number): Ages => ({
     of: (id) => { const growth = growing.get(id); return growth ? Math.max(0, clock - growth.start) : GROWN },
     backwards: (id) => growing.get(id)?.backwards ?? false,
-    pulse: (id) => { const start = paying.get(id); if (start === undefined) return 1; const u = (clock - start) / 0.9; return 1.0001 + 0.42 * Math.sin(Math.min(1, u) * Math.PI) * (1 - u * 0.3) },
+    pulse: (id) => { const start = paying.get(id); if (start === undefined) return 1; const u = Math.min(1, (clock - start) / 0.9); return 1.0001 + 0.42 * Math.sin(Math.min(1, u) * Math.PI) * (1 - u * 0.3) },
+    lamp: (id) => { const start = paying.get(id); if (start === undefined) return 0; const u = (clock - start) / 1.5; return Math.min(1, u * 12) * Math.max(0, 1 - u) ** 0.7 },
   })
   const settle = (clock: number) => {
     const before = growing.size + paying.size
     for (const [id, { start }] of growing) if (clock - start > 2.6) growing.delete(id)
-    for (const [id, start] of paying) if (clock - start > 0.9) paying.delete(id)
+    for (const [id, start] of paying) if (clock - start > 1.5) paying.delete(id)
     flights = flights.filter(({ start, last }) => clock < start + last)
     return growing.size + paying.size !== before
   }

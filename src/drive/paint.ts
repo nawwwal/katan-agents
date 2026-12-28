@@ -165,7 +165,26 @@ void main() {
   }
   vec2 uv = (px / vec2(1536.0, 1024.0) - frame.xy) / frame.zw;
   vec3 colour = texture(far, uv).rgb;
-  float wet = live > 0.0 ? texture(sea, uv).r * live : 0.0;
+  vec2 place = live > 0.0 ? texture(sea, uv).rg * live : vec2(0.0);
+  float wet = place.r;
+  if (place.g > 0.01) {
+    vec2 ray = px - vec2(383.0, 192.0);
+    float calm = place.g * smoothstep(44.0, 150.0, length(ray));
+    float bristle = texture(grain, px * vec2(0.0009, 0.0021)).r;
+    float turn = clock / 11.0;
+    float one = fract(turn), two = fract(turn + 0.5);
+    vec2 slide = ray * 0.17 + vec2(46.0, -9.0);
+    vec2 a = (px - slide * (one - 0.5) * calm) / vec2(1536.0, 1024.0);
+    vec2 b = (px - slide * (two - 0.5) * calm) / vec2(1536.0, 1024.0);
+    vec3 first = texture(far, (a - frame.xy) / frame.zw).rgb;
+    vec3 second = texture(far, (b - frame.xy) / frame.zw).rgb;
+    float share = abs(one - 0.5) * 2.0;
+    vec3 sky = mix(first, second, smoothstep(bristle - 0.10, bristle + 0.10, share * 1.2 - 0.1));
+    float wide = atan(ray.y, ray.x);
+    float shaft = sin(wide * 17.0 + clock * 0.13) * 0.5 + sin(wide * 29.0 - clock * 0.09) * 0.5;
+    sky += vec3(0.13, 0.08, 0.01) * smoothstep(0.35, 0.6, shaft) * exp(-length(ray) / 520.0);
+    colour = mix(colour, sky, smoothstep(0.0, 0.5, place.g));
+  }
   if (wet > 0.01) {
     float deep = max(0.0, px.y - 203.0);
     float rung = log(1.0 + deep * 0.0058) / 0.014;
@@ -196,8 +215,15 @@ uniform sampler2D grain;
 uniform float tear;
 uniform float ratio;
 uniform vec2 solid;
+uniform float flash;
+vec3 struck(vec3 c) {
+  float light = dot(c, vec3(0.3, 0.55, 0.15));
+  vec3 low = flash > 1.5 ? vec3(0.16, 0.05, 0.42) : vec3(0.10, 0.05, 0.40);
+  vec3 high = flash > 1.5 ? vec3(1.0, 0.80, 0.30) : vec3(1.0, 0.24, 0.42);
+  return mix(low, light > 0.66 ? vec3(1.0, 0.95, 0.80) : high, step(0.40, light));
+}
 void main() {
-  if (tear <= 0.0) { ink = vec4(texture(now, uv).rgb, 1.0) * solid.x; return; }
+  if (tear <= 0.0) { vec3 only = texture(now, uv).rgb; ink = vec4(flash > 0.5 ? struck(only) : only, 1.0) * solid.x; return; }
   vec4 mark = texture(grain, uv * vec2(0.62 * ratio, 0.62));
   float gate = tear * 1.24 - 0.12;
   float lead = smoothstep(mark.r - 0.012, mark.r + 0.012, gate);

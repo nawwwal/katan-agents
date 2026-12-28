@@ -1,3 +1,4 @@
+import plan from './road.json'
 import { sheet, type Mesh } from '../dive/shapes'
 import { FRAME, unproject, type Eye, type Lens, type Vec } from '../dive/space'
 
@@ -23,6 +24,7 @@ export const flank = (x: number) => FLANK.a / ((x - FRAME.wide / 2) / ROAD.focal
 const NEAR = 5
 const LOOP = 9
 export const CORNER = 12.9
+const dog = plan.dog.frame
 const LEFT = { x: -9, z: CORNER, to: [2.4, 19.6], long: Math.hypot(11.4, 6.7) }
 const RIGHT = { near: [3.45, 4.94], far: [2.6, 18.6], long: 13.66 }
 
@@ -53,6 +55,7 @@ export const roadShapes = (pieces: Record<string, number[]>) => ({
   post: card(pieces.post, SIGN + 0.05),
   upper: card(pieces.upper, SIGN),
   lower: card(pieces.lower, SIGN),
+  dog: same(10, 8, (u, v) => { const x = dog[0] + 4 + u * (dog[2] - 8); return at(x, dog[1] + dog[3] - 4 - v * (dog[3] - 8), flank(x)) }),
   truck: same(56, 4, (u, v) => { const x = mix(-90, 412, u); return at(x, 1070 - v * 1070, flank(x)) }),
 })
 export type RoadName = keyof ReturnType<typeof roadShapes>
