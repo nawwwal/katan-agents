@@ -1,5 +1,5 @@
 import type { Terrain } from '../../game/types'
-import { fbm2, ridged, seeded, smooth } from '../noise'
+import { fbm2, ridged, smooth } from '../noise'
 
 export { fbm2, ridged, smooth }
 
@@ -51,8 +51,6 @@ export const crags = (u: number, v: number, sx: number, sz: number, spread: numb
   }
   return top
 }
-
-export const chance = (text: string) => seeded(text)
 
 export const HEATHER: Tint = [0.46, 0.20, 0.50]
 export const MAY: Tint = [0.88, 0.87, 0.82]

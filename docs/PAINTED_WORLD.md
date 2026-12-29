@@ -23,6 +23,20 @@ Sources:
 - Strokes that keep their size on screen: Bénard, Bousseau and Thollot, Dynamic Solid Textures, 2009. https://doi.org/10.1145/1507149.1507169
 - Fewer, larger leaves far away: Cook, Halstead, Planck and Ryu, Stochastic Simplification of Aggregate Detail, 2007. https://doi.org/10.1145/1276377.1276476
 
+## Where things go
+
+The rules engine splits the board into fields, edges and corners. The country uses the same three parts, and one file owns each.
+
+| Part | Owner | Decides |
+| --- | --- | --- |
+| Field | `src/village/blocks/<terrain>.ts` | shape of the ground, where the number sits, trees, crops, rock, props |
+| Edge | `src/village/lanes.ts` | what stands on each side of a lane |
+| Corner | `src/village/corners.ts` | how a settlement is laid out: round a green, at a crossroads, or in a row |
+
+`src/village/plant.ts` puts the three together and `src/walk/` paints them. Every field has the same flat seven-metre rim, so any field can sit beside any other.
+
+Variety comes from the board seed plus the name of the part, such as `<seed>/homes/<corner>`. The same room always grows the same island, and changing one field does not move anything in another. To add a kind of field, write one file that exports a `Block` and list it in `blocks/index.ts`.
+
 ## Decisions
 
 | Decision | Passed over |
@@ -97,7 +111,6 @@ Sources:
 - The boy walks through nothing but does not dodge you, and a player on fast walk leaves him behind until he comes back into range.
 - Harbours show on the board but are not built in the 3D island.
 - There is no switch in the game to pause the motion. Only the system setting for reduced motion is honoured.
-- The old three.js village is still in the repo and should be deleted once this look is final.
 
 ## Credits
 

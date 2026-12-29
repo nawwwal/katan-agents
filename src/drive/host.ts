@@ -1,4 +1,4 @@
-import { matrixOf, type Vec } from '../dive/space'
+import { matrixOf, type Vec } from '../gl/space'
 import { createDrive, type Board, type Take } from './engine'
 import { crop, spotOf, through, type Window } from './frame'
 import plan from './road.json'

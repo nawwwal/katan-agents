@@ -1,4 +1,4 @@
-import { createKit, fetchArt, strokes } from '../dive/kit'
+import { createKit, fetchArt, strokes } from '../gl/kit'
 import { CROOK, CROOK_AT, LAND, LAND_AT, LEAF, LEAF_AT, MEADOW_AT, SEA, SEA_AT, PRINT, SKY, SKY_AT, SOLID, SOLID_AT } from './brush'
 import { STROKE, type Foliage } from './foliage'
 import { mixPaints, PAINT_NAMES, TUBES } from './paints'
@@ -353,4 +353,3 @@ export const createPainter = (canvas: HTMLCanvasElement) => {
     dispose: kit.dispose,
   }
 }
-export type Painter = NonNullable<ReturnType<typeof createPainter>>

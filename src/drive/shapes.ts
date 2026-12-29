@@ -1,6 +1,6 @@
 import plan from './road.json'
-import { sheet, type Mesh } from '../dive/shapes'
-import { FRAME, unproject, type Eye, type Lens, type Vec } from '../dive/space'
+import { sheet, type Mesh } from '../gl/shapes'
+import { FRAME, unproject, type Eye, type Lens, type Vec } from '../gl/space'
 
 export const ROAD: Lens = { focal: 1100, horizon: 690 }
 export const REST: Eye = { at: [0, 1.5, 0], yaw: 0, pitch: 0, roll: 0, lens: ROAD }

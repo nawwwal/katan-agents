@@ -22,10 +22,7 @@
     "check:agent": "node agent-runner/check.mjs",
     "pack:agent": "npm pack ./agent-runner --pack-destination ./public",
     "test": "npm run check:board && npm run check:engine && npm run check:integrity && npm run check:rules && npm run check:simulation && npm run check:rooms && npm run check:mcp && npm run check:hosted-mcp && npm run check:budget && npm run check:qa-rules && npm run check:qa-assets && npm run check:invite && npm run check:dice-fairness && npm run check:agent",
-    "qa": "tsx scripts/qa/run.ts",
     "mates": "tsx scripts/qa/mates.ts",
-    "look": "python3 scripts/qa/look.py",
-    "qa:visual": "tsx scripts/qa/visual.ts",
     "typecheck": "tsc -b",
     "lint": "oxlint src server",
     "build": "tsc -b && vite build",
@@ -33,25 +30,23 @@
     "check:budget": "KATAN_MCP_RATE_LIMIT=100000 tsx server/mcp-budget.check.ts"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.29.0",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "@vercel/analytics": "^2.0.1",
-    "ioredis": "^5.11.1",
-    "react": "^19.2.7",
-    "react-dom": "^19.2.7",
-    "three": "0.180.0",
-    "ws": "^8.21.0",
-    "zod": "^4.4.3"
+    "ioredis": "^6.2.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "ws": "^8.23.4",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@types/node": "^26.1.1",
-    "@types/react": "^19.2.17",
-    "@types/react-dom": "^19.2.3",
-    "@types/three": "^0.185.1",
-    "@types/ws": "^8.18.1",
-    "@vitejs/plugin-react": "^6.0.3",
-    "oxlint": "^1.73.0",
-    "tsx": "^4.23.0",
-    "typescript": "6.0.3",
-    "vite": "^8.1.4"
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/ws": "^8.18.2",
+    "@vitejs/plugin-react": "^6.4.0",
+    "oxlint": "^1.100.0",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
   }
 }

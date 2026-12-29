@@ -2,7 +2,6 @@ export type AgentClient = 'codex' | 'claude'
 
 export const KATAN_AGENT_VERSION = '0.2.0'
 export const KATAN_AGENT_PACKAGE = `nawwwal-katan-live-agent-${KATAN_AGENT_VERSION}.tgz`
-export const KATAN_AGENT_GUIDE_URL = 'https://github.com/nawwwal/katan-agents/blob/main/docs/LOCAL_AGENTS.md'
 export const ADD_MCP_VERSION = '1.14.0'
 
 const normalizeCode = (code: string) => code.trim().toUpperCase().replace(/[^A-Z2-9]/g, '').slice(0, 6)
@@ -42,8 +41,6 @@ export const buildAgentMcpInstallCommand = (client: AgentClient, serverUrl: stri
     ? `codex mcp add katan --url ${shellQuote(endpoint)}`
     : `claude mcp add --transport http --scope user katan ${shellQuote(endpoint)}`
 }
-
-export const buildAgentPlayPrompt = (code: string) => `Join Katan room ${normalizeCode(code)} under the name the runner gives you. Read the bundled player playbook, play the personality in your seat brief, and keep playing until the game ends.`
 
 // One artifact the host copies once and any player pastes into any MCP-capable
 // agent. It leans on the hosted MCP endpoint, the one protocol every serious

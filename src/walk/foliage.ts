@@ -1,5 +1,4 @@
-import type { Stock } from '../village/plant'
-import type { Plant } from '../village/plants'
+import type { Plant, Stock } from '../village/plant'
 import { seeded } from '../village/noise'
 import { FOOTPRINT, type Home } from '../village/plots'
 import { roofOf } from './houses'

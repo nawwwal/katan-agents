@@ -1,4 +1,4 @@
-import type { Kit } from '../dive/kit'
+import type { Kit } from '../gl/kit'
 import art from './art.json'
 import { SPRITE_FRAGMENT, SPRITE_VERTEX } from './paint'
 

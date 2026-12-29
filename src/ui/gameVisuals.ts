@@ -1,14 +1,6 @@
 import type { DevelopmentCard, Harbor, Resource, Resources } from '../game/types'
 import { RESOURCES } from '../game/types'
 
-export const RESOURCE_IMAGE: Record<Resource, string> = {
-  brick: '/assets/resource-brick.webp',
-  lumber: '/assets/resource-lumber.webp',
-  ore: '/assets/resource-ore.webp',
-  grain: '/assets/resource-grain.webp',
-  wool: '/assets/resource-wool.webp',
-}
-
 export const RESOURCE_LABEL: Record<Resource, string> = {
   brick: 'Brick',
   lumber: 'Lumber',
@@ -43,34 +35,8 @@ export const DEVELOPMENT_SHORT: Record<DevelopmentCard, string> = {
   'victory-point': 'One hidden point',
 }
 
-export type HandCard = { key: string; resource: Resource; index: number; stacked: number }
-
-/**
- * Turns a resource count into card objects. Three lumber is three cards, not a
- * chip reading "3". Above the threshold a resource collapses into one stack
- * carrying a numeral, which also keeps the rendered node count inside the
- * animation budget. Shared so the trade table shows the same hand as the HUD
- * rather than a second widget that merely resembles it.
- */
-export const buildHand = (resources: Resources): HandCard[] => {
-  const total = RESOURCES.reduce((sum, resource) => sum + resources[resource], 0)
-  const threshold = total <= 12 ? 4 : total <= 18 ? 3 : total <= 26 ? 2 : 1
-  const cards: HandCard[] = []
-  for (const resource of RESOURCES) {
-    const count = resources[resource]
-    if (!count) continue
-    if (count > threshold) cards.push({ key: `${resource}-stack`, resource, index: 0, stacked: count })
-    else for (let index = 0; index < count; index += 1) cards.push({ key: `${resource}-${index}`, resource, index, stacked: 0 })
-  }
-  return cards
-}
-
 /** Counts a partial resource map. */
 export const resourceTotal = (values: Partial<Resources>) => RESOURCES.reduce((sum, resource) => sum + (values[resource] ?? 0), 0)
-
-/** One card object per unit held, for a face-up stack that has to be countable. */
-export const spreadResources = (values: Partial<Resources>) =>
-  RESOURCES.flatMap((resource) => Array.from({ length: values[resource] ?? 0 }, (_, index) => ({ key: `${resource}-${index}`, resource })))
 
 /** "2 lumber, 1 ore", or "nothing". Used in every trade label and live region. */
 export const describeResources = (values: Partial<Resources>) => {

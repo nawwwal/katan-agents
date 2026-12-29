@@ -1,6 +1,6 @@
 import { FLAP } from '../life/sky'
 import { cutout, type Put } from '../life/sprites'
-import type { Vec } from '../dive/space'
+import type { Vec } from '../gl/space'
 import { spotOf } from './frame'
 
 export const breeze = (clock: number) => {

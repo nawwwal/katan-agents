@@ -31,7 +31,3 @@ SOFTWARE.
 Copyright 2020 The Besley Project Authors (https://github.com/indestructible-type/Besley)
 
 Licensed under the SIL Open Font License, Version 1.1. The full license is in [public/assets/ui/fonts/besley-LICENSE.txt](public/assets/ui/fonts/besley-LICENSE.txt).
-
-## Poly Haven scans
-
-Scanned models and textures from [Poly Haven](https://polyhaven.com), released under CC0. The full list is in [public/village/SOURCES.md](public/village/SOURCES.md).

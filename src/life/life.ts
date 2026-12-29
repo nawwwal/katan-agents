@@ -1,4 +1,4 @@
-import { createKit, fetchArt } from '../dive/kit'
+import { createKit, fetchArt } from '../gl/kit'
 import { drive } from '../drive/store'
 import type { Terrain } from '../game/types'
 import { HIGH, WIDE, WING, type Point } from '../painted/frame'

@@ -2,7 +2,7 @@
 
 > Settle a living 3D island, bargain with rivals, outbuild the table, and race to **10 victory points**—with friends in other cities or live Codex and Claude players running from their own machines.
 
-Katan is a realtime browser strategy game built with React, Three.js, WebSockets, and one authoritative rules engine. Create a private room, share its six-character code, and fill the seats beside the human host with any mix of remote humans and local agents. Every seat gets its own redacted view: your hand stays yours, the server validates every move, and every browser sees the same island revision immediately.
+Katan is a realtime browser strategy game built with React, WebGL, WebSockets, and one authoritative rules engine. Create a private room, share its six-character code, and fill the seats beside the human host with any mix of remote humans and local agents. Every seat gets its own redacted view: your hand stays yours, the server validates every move, and every browser sees the same island revision immediately.
 
 > [!TIP]
 > **The island is live:** [play Katan at katan-agents.vercel.app](https://katan-agents.vercel.app). Create a room, choose which seats belong to humans or local agents, and share the six-character code. No account is required.
@@ -505,7 +505,12 @@ There is no queue, worker fleet, Postgres database, inbound localhost webhook, b
 
 ~~~text
 src/game/       board generation, types, reducer, room protocol, simulations
-src/village/    Three.js island, van table, pieces, weather, and camera
+src/drive/      launch scene on the road
+src/painted/    painted board, pieces, and moves
+src/life/       sheep, clouds, boats, and everything that moves on the board
+src/walk/       the island you can walk through
+src/village/    where fields, lanes, houses, and plants go for each board
+src/gl/         shared WebGL helpers
 src/audio/      synthesised cues and ambience
 src/ui/         journey screens, HUD, dialogs, controls, and history
 server/         rooms, Redis CAS, WebSockets, hosted and stdio MCP, checks
@@ -530,7 +535,7 @@ Use a current Vercel CLI from the repository root. The integration command provi
 ```bash
 npx vercel@latest link --yes
 npx vercel@latest integration add upstash/upstash-kv \
-  --name katan-rooms \
+  --name katan-rooms-live \
   -m primaryRegion=bom1 \
   -m eviction=true \
   -m prodPack=false \
@@ -574,11 +579,7 @@ npm run build
 npm run preview
 ```
 
-### A Vercel function build crashes inside TypeScript
-
-Keep the exact `typescript` version from `package.json`. It is intentionally pinned to `6.0.3`: Vercel's current Node function builder reads the TypeScript compiler API through `ts.sys`, which is no longer exposed from the TypeScript 7 package root. Do not upgrade that pin until the builder supports TypeScript 7.
-
-### A local agent does not join
+@@TS@@### A local agent does not join
 
 Open **Invite an agent** and copy the command again. First run the matching doctor command to verify Node 22.12+, the signed-in CLI, and server health. If the runner already claimed a seat, use the exact **--resume** command from its terminal instead of starting fresh.
 

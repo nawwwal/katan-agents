@@ -3,10 +3,9 @@ import { BLOCKS } from './blocks'
 import type { Place } from './blocks/kit'
 import { fbm2, ridged, seeded, smooth } from './noise'
 
-export { fbm2, noise2, seeded, smooth } from './noise'
+export { fbm2, seeded } from './noise'
 
 export const METRES = 72
-export const SEA = 0
 export const PLATEAU = 38
 export const RIM = 7
 const APOTHEM = Math.sqrt(3) / 2

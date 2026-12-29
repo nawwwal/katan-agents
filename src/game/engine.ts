@@ -20,11 +20,6 @@ import {
 
 const COLORS: PlayerColor[] = ['coral', 'blue', 'amber', 'ivory']
 
-/**
- * Seat colours in seat order. The lobby needs these before a game exists, so they
- * live here rather than being re-listed anywhere else.
- */
-export const PLAYER_COLORS: readonly PlayerColor[] = COLORS
 export const playerColorForSeat = (index: number): PlayerColor => COLORS[index % COLORS.length]
 const NAMES = ['You', 'Marlow', 'Ansel', 'Solveig']
 const COSTS = {

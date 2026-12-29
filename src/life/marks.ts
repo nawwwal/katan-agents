@@ -1,4 +1,4 @@
-import type { Kit } from '../dive/kit'
+import type { Kit } from '../gl/kit'
 import { HIGH, WIDE } from '../painted/frame'
 
 export type Mark = { number: number; x: number; y: number; tall: number }

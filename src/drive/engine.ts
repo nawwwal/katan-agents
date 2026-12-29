@@ -1,8 +1,8 @@
-import { createKit, fetchArt, type Program } from '../dive/kit'
-import { COVER } from '../dive/paint'
-import { sheet } from '../dive/shapes'
+import { createKit, fetchArt, type Program } from '../gl/kit'
+import { COVER } from '../gl/paint'
+import { sheet } from '../gl/shapes'
 import { createSprites } from '../life/sprites'
-import { matrixOf, type Eye, type Vec } from '../dive/space'
+import { matrixOf, type Eye, type Vec } from '../gl/space'
 import { through, type Window } from './frame'
 import { CLOSE, DISTANCE, MOVE, NEARBY, YONDER } from './paint'
 import { dogAt, drawSkies, drawWind } from './wind'
@@ -155,4 +155,3 @@ export const createDrive = (canvas: HTMLCanvasElement) => {
     dispose: kit.dispose,
   }
 }
-export type Drive = NonNullable<ReturnType<typeof createDrive>>

@@ -61,13 +61,13 @@ export const landing = (land: Land, heightAt: HeightAt, game: Pick<GameDisplaySt
   return choices[0]
 }
 
-export const before = (view: Pick<Landing, 'eye' | 'yaw'>, x: number, z: number) => {
+const before = (view: Pick<Landing, 'eye' | 'yaw'>, x: number, z: number) => {
   const dx = x - view.eye.x
   const dz = z - view.eye.z
   return { ahead: -dx * Math.sin(view.yaw) - dz * Math.cos(view.yaw), across: dx * Math.cos(view.yaw) - dz * Math.sin(view.yaw) }
 }
 
-export const inView = (view: Pick<Landing, 'eye' | 'yaw'>, x: number, z: number, open = 0.3, far = 90, pad = 0) => {
+const inView = (view: Pick<Landing, 'eye' | 'yaw'>, x: number, z: number, open = 0.3, far = 90, pad = 0) => {
   const { ahead, across } = before(view, x, z)
   return ahead > 3 && ahead < far && Math.abs(across) < ahead * open + pad
 }

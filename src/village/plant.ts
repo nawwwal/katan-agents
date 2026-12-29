@@ -3,11 +3,12 @@ import { BLOCKS } from './blocks'
 import { HEATHER, MAY, type Prop, type Sower, type Tint } from './blocks/kit'
 import { clearance } from './corners'
 import { BLOSSOM, FOOTPRINT, type HeightAt, type Home } from './plots'
-import type { Ink } from './ink'
 import { fbm2, METRES, PLATEAU, RIM, seeded, vertexPoint, type Land } from './land'
 import { layLanes } from './lanes'
-import type { Plant } from './plants'
-import type { Stand } from './things'
+
+export type Plant = { x: number; y: number; z: number; yaw: number; size: number; tint: number; leaf: number; hedge: number; bloom: [number, number, number] }
+type Stand = { x: number; y: number; z: number; yaw: number; size?: number; tint?: Tint; seed?: number }
+type Marks = { read: (x: number, z: number) => { track: number; numeral: number; yard: number } }
 
 export type Stock = { pines: Plant[]; trees: Plant[]; shrubs: Plant[]; hedges: Plant[]; climbers: Plant[]; props: Map<Prop, Stand[]>; gates: Array<{ x: number; z: number; yaw: number; number?: number; seed: number }> }
 
@@ -15,7 +16,7 @@ const NONE: Tint = [0, 0, 0]
 const HIGHEST = PLATEAU + 26
 const GORSE: Tint = [0.80, 0.50, 0.02]
 
-export const plantOut = (land: Land, heightAt: HeightAt, ink: Pick<Ink, 'read'>, game: Pick<GameDisplayState, 'roadOwners' | 'players' | 'buildings'>, homes: Home[]): Stock => {
+export const plantOut = (land: Land, heightAt: HeightAt, ink: Marks, game: Pick<GameDisplayState, 'roadOwners' | 'players' | 'buildings'>, homes: Home[]): Stock => {
   const stock: Stock = { pines: [], trees: [], shrubs: [], hedges: [], climbers: [], props: new Map(), gates: [] }
   const free = (x: number, z: number, reach: number, ahead = 2) => {
     for (let step = -1; step <= ahead; step += 1) for (const side of [-1, 0, 1]) {
@@ -65,7 +66,7 @@ export const plantOut = (land: Land, heightAt: HeightAt, ink: Pick<Ink, 'read'>,
         const seed = roll()
         const solid = kind !== 'sheep' && kind !== 'stone' && kind !== 'bale'
         if (!allowed(x, z, solid ? 3 : 1.2, 0)) return false
-        prop(kind, { x, z, yaw, size, tint, seed, pose: kind === 'sheep' ? 3 : 0 })
+        prop(kind, { x, z, yaw, size, tint, seed })
         return true
       },
       scatter: (count, from, to, put) => {

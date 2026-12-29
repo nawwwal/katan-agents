@@ -320,10 +320,6 @@ void main() {
   ink = vec4(haze(min(vec3(1.0), c.rgb / c.a), world), 1.0);
 }`
 
-export const CAST = `#version 300 es
-precision highp float;
-void main() {}`
-
 export const SKY_AT = `#version 300 es
 in vec3 point;
 uniform vec3 right;
