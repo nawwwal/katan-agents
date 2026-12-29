@@ -44,7 +44,7 @@ Variety comes from the board seed plus the name of the part, such as `<seed>/hom
 | The painting stays stuck to the 3D island on the way down. The island is bent to line up with the painted corners and borders from above, and relaxes to life size as you land | Tearing the painting open (the first version: it read as two pictures); a fade or a separate mode |
 | What you build is one object in both views: the same cottage, or the same church and three lodges, at the same angle, in the owner's colour, with the same flower hedges along built roads only. It stands at board size from above and shrinks to life size | A cluster of different village houses at each corner (the first version: nobody recognised their own house) |
 | The flight looks up the ground, trees and roofs under it and lifts over them. A click finds a path round hills, trees, walls and houses, and stops at the nearest place you can stand | A straight line to the click, which went through hills |
-| Land at your own house | Land in the middle |
+| Land on open road facing your own house, 19 m back for a house and 27 m for a town, wherever the fewest hedges stand in the way | A fixed 11 m back, which could put your face in a hedge; land in the middle |
 | Lane hedges flower in the owner's colour | Coloured roads |
 | On the board, what you own blooms in your colour | Coloured ribbons and tokens |
 | Free corners are small flags in your colour, open lanes are dashes in your colour | Blue squares, white dashes |

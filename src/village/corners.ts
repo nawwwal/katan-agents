@@ -61,7 +61,7 @@ export const settle = (land: Land, heightAt: HeightAt, game: Pick<GameDisplaySta
         const levels = spots.map((spot) => heightAt(x + spot.x, z + spot.z))
         const [low, high] = [Math.min(...levels), Math.max(...levels)]
         const y = heightAt(x, z)
-        let cost = away + Math.max(0, high - low - 1.5) * 2.4 + Math.max(0, 14 - low) * 40 + Math.abs(y - heightAt(pivot.x, pivot.z)) * 0.6
+        let cost = away + Math.max(0, high - low - 1.5) * 2.4 + Math.max(0, 14 - low) * 40 + Math.abs(y - heightAt(pivot.x, pivot.z)) * 0.6 + Math.max(0, heightAt(pivot.x, pivot.z) - y - 1.2) * 7
         if (cost >= best.cost) continue
         for (const path of paths) { const gap = reachOf({ x, z, yaw: FRONT, kind }, path.x, path.z); if (gap < 3.9) cost += (3.9 - gap) * 14 }
         for (const spot of spots) { const gap = clearance(homes, x + spot.x, z + spot.z); if (gap < 2.6) cost += (2.6 - gap) * 30 }
@@ -74,17 +74,17 @@ export const settle = (land: Land, heightAt: HeightAt, game: Pick<GameDisplaySta
   return homes
 }
 
-export const landing = (land: Land, heightAt: HeightAt, game: Pick<GameDisplayState, 'roadOwners' | 'buildings'>, homes: Home[], vertexId: string) => {
+export const landing = (land: Land, heightAt: HeightAt, game: Pick<GameDisplayState, 'roadOwners' | 'buildings'>, homes: Home[], shut: (x: number, z: number) => boolean, vertexId: string) => {
   const { board } = land
   const pivot = vertexPoint(board, vertexId)
   const mine = homes.filter((home) => home.vertexId === vertexId)
   const lives = game.buildings[vertexId]?.playerId
   const middle = mine.length ? { x: mine.reduce((sum, home) => sum + home.x, 0) / mine.length, z: mine.reduce((sum, home) => sum + home.z, 0) / mine.length } : pivot
-  const back = mine.length > 1 ? 21 : mine.length ? 11 : 14
-  const choices = board.vertices[vertexId].edges.map((edgeId) => {
+  const wanted = mine.length > 1 ? 27 : mine.length ? 19 : 14
+  const choices = board.vertices[vertexId].edges.flatMap((edgeId) => (mine.length ? [9, 11, 13, 15, 17, 19, 21, 23, 25] : [14]).map((back) => {
     const forward = board.edges[edgeId].vertices[0] === vertexId
     const eye = lanePoint(board, edgeId, forward ? back / METRES : 1 - back / METRES)
-    const lean = mine.length ? 0.62 : 0
+    const lean = mine.length ? 0.72 : 0
     const aim = { x: pivot.x + (middle.x - pivot.x) * lean, z: pivot.z + (middle.z - pivot.z) * lean }
     const [dx, dz] = [aim.x - eye.x, aim.z - eye.z]
     const [hx, hz] = [eye.x - middle.x, eye.z - middle.z]
@@ -92,7 +92,10 @@ export const landing = (land: Land, heightAt: HeightAt, game: Pick<GameDisplaySt
     const facing = mine.length ? (hx * LOOKS.x + hz * LOOKS.z) / far : -dz / (Math.hypot(dx, dz) || 1)
     const owner = game.roadOwners[edgeId]
     const climb = Math.abs(heightAt(eye.x, eye.z) - heightAt(middle.x, middle.z))
-    return { x: eye.x, z: eye.z, yaw: Math.atan2(-dx, -dz), score: facing * 2.4 + (!owner ? 0 : owner === lives ? 1.2 : 0.4) - Math.max(0, climb - 2) * 0.3 }
-  })
+    const yaw = Math.atan2(-dx, -dz)
+    let blocked = 0
+    for (const turn of [-0.3, -0.15, 0, 0.15, 0.3]) for (let ahead = 1; ahead < Math.min(12, far - 7); ahead += 0.5) if (shut(eye.x - Math.sin(yaw + turn) * ahead, eye.z - Math.cos(yaw + turn) * ahead)) { blocked += (1 - ahead / 12) / 5; break }
+    return { x: eye.x, z: eye.z, yaw, score: facing * 2.4 + (!owner ? 0 : owner === lives ? 1.2 : 0.4) - Math.max(0, climb - 2) * 0.6 - blocked * 5 - (mine.length ? Math.abs(far - wanted) * 0.16 : 0) - (shut(eye.x, eye.z) ? 9 : 0) }
+  }))
   return choices.reduce((best, next) => next.score > best.score ? next : best)
 }

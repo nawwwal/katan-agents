@@ -218,18 +218,20 @@ export const survey = (game: Layout): Country => {
   furnish(solid, stock.props)
   const foliage = createFoliage()
   foliage.grow(solid, stock, homes)
+  const lanes = Object.keys(game.board.edges).map((id) => laneOf(game.board, id, 24))
+  const walls = fence(homes, stock, lanes)
+  const shut = (x: number, z: number) => (walls[Math.floor((z / SPAN + 0.5) * WALLS) * WALLS + Math.floor((x / SPAN + 0.5) * WALLS)] & 1) > 0
   const landings = Object.fromEntries(Object.keys(game.board.vertices).map((id) => {
-    const { x, z, yaw } = landing(land, heightAt, game, homes, id)
+    const { x, z, yaw } = landing(land, heightAt, game, homes, shut, id)
     return [id, { x, z, yaw }]
   }))
   const plain = solid.count
   raise(solid, homes)
-  const lanes = Object.keys(game.board.edges).map((id) => laneOf(game.board, id, 24))
   const actors: Actor[] = (['sheep', 'digger', 'tractor', 'turbine', 'washing', 'stack'] as const).flatMap((kind) => (stock.props.get(kind) ?? []).map(({ x, y, z, yaw, size = 1, seed }) => ({ kind, x, y: kind === 'stack' ? y + 12.2 * size : y, z, yaw, size: kind === 'stack' ? 2.2 * size : size, seed: seed ?? Math.abs(Math.sin(x * 12.9 + z * 78.2)) })))
   for (const home of homes) for (const [lx, ly, lz] of fluesOf(home)) {
     actors.push({ kind: 'chimney', x: home.x + lx * Math.cos(home.yaw) + lz * Math.sin(home.yaw), y: home.y + ly, z: home.z - lx * Math.sin(home.yaw) + lz * Math.cos(home.yaw), yaw: 0, size: 0.8, seed: Math.abs(Math.sin(home.x + home.z)), root: home.root })
   }
-  return { actors, heights, fields, shift, plain, tops: crowns(heights, stock, homes), map: canvas.transferToImageBitmap(), solids: solid.finish(), foliage: foliage.finish(), homes, landings, walls: fence(homes, stock, lanes), lanes }
+  return { actors, heights, fields, shift, plain, tops: crowns(heights, stock, homes), map: canvas.transferToImageBitmap(), solids: solid.finish(), foliage: foliage.finish(), homes, landings, walls, lanes }
 }
 
 export { METRES }
