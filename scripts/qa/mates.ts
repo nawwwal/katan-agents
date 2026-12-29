@@ -47,7 +47,7 @@ for (const name of names) {
   const asked = { turn: '' }
   const connect = () => {
     const socket = new WebSocket(`${base.replace(/^http/, 'ws')}/api/ws`)
-    const beat = setInterval(() => socket.send(JSON.stringify({ type: 'ping' })), 15000)
+    const beat = setInterval(() => { if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: 'ping' })) }, 15000)
     socket.on('open', () => socket.send(JSON.stringify({ type: 'hello', code: code.toUpperCase(), token })))
     socket.on('error', () => undefined)
     socket.on('close', () => {

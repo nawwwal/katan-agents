@@ -4,33 +4,16 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { currentActorId } from './engine'
 import { toDisplayState } from './room'
 import type { AgentStatus, BoardOptions, GameAction, GameDisplayState } from './types'
-import type { RoomCredentials, RoomView, ServerRoomMessage } from './room'
+import { openRoomLink, type RoomConnectionState } from './roomLink'
+import type { RoomCredentials, RoomView } from './room'
 
-export type { GamePresentation }
+export type { GamePresentation, RoomConnectionState }
 
-export type RoomConnectionState = 'idle' | 'connecting' | 'connected' | 'reconnecting'
+type RoomLink = ReturnType<typeof openRoomLink>
 
 const SESSION_PREFIX = 'katan:room-seat'
 const CHARACTER_KEY = 'katan:character'
 const lastCharacter = () => { try { return localStorage.getItem(CHARACTER_KEY) ?? undefined } catch { return undefined } }
-
-/**
- * How often the seat asks the room whether it is still there. The room answers
- * for the seat rather than for the socket, so an unanswered beat means the room
- * is gone or the connection died without saying so.
- */
-const HEARTBEAT_MS = 15_000
-
-/**
- * The longest wait between reconnects. The old ceiling was five seconds and the
- * backoff reset the moment a socket opened, so a seat that was being opened and
- * immediately closed, which is exactly what a throttled seat gets, reconnected
- * about four times a second and held the throttle open for the whole table.
- */
-const MAX_RECONNECT_MS = 10_000
-
-/** Consecutive attempts that never reached a snapshot before we say so out loud. */
-const UNREACHABLE_AFTER = 3
 
 /**
  * How long a hidden tab keeps its socket before letting go of it.
@@ -79,10 +62,9 @@ export const useGame = () => {
   const [submitting, setSubmitting] = useState(false)
   const [connectionState, setConnectionState] = useState<RoomConnectionState>(credentials ? 'connecting' : 'idle')
   const [presentation, setPresentation] = useState<GamePresentation>()
-  const socketRef = useRef<WebSocket | undefined>(undefined)
+  const linkRef = useRef<RoomLink | undefined>(undefined)
   const roomRef = useRef<RoomView | undefined>(undefined)
   const gameRef = useRef<GameDisplayState | undefined>(undefined)
-  const pendingRevisionRef = useRef<number | undefined>(undefined)
 
   const applySnapshot = useCallback((nextRoom: RoomView) => {
     const currentRoom = roomRef.current
@@ -100,15 +82,7 @@ export const useGame = () => {
     const shown = gameRef.current
     const dealtAgain = shown && (next.revision < shown.revision || (shown.phase === 'game-over' && next.phase !== 'game-over'))
     const previous = dealtAgain ? undefined : shown
-    if (dealtAgain) {
-      pendingRevisionRef.current = undefined
-      setSubmitting(false)
-      setPresentation(undefined)
-    }
-    if (pendingRevisionRef.current !== undefined && next.revision >= pendingRevisionRef.current) {
-      pendingRevisionRef.current = undefined
-      setSubmitting(false)
-    }
+    if (dealtAgain) setPresentation(undefined)
     if (previous && next.revision > previous.revision) {
       const happened = presentationOf(previous, next, nextRoom.viewerPlayerId)
       if (happened) setPresentation(happened)
@@ -119,163 +93,43 @@ export const useGame = () => {
 
   useEffect(() => {
     if (!credentials) return
-    let stopped = false
-    let reconnectTimer = 0
-    let heartbeat = 0
-    let reconnectDelay = 250
-    let failures = 0
-    // Asleep is not stopped. The effect is still live and the seat is still
-    // ours; we simply hold no socket until the tab is looked at again.
-    let sleeping = false
+    const link = openRoomLink({
+      url: `${window.location.origin.replace(/^http/, 'ws')}/api/ws`,
+      credentials,
+      hidden: () => document.hidden,
+      onRoom: applySnapshot,
+      onState: setConnectionState,
+      onError: setError,
+      onSubmitting: setSubmitting,
+      onGone: () => {
+        sessionStorage.removeItem(sessionKey(credentials.code))
+        setCredentials(undefined)
+        gameRef.current = undefined
+        setGame(undefined)
+        setPresentation(undefined)
+        setConnectionState('idle')
+      },
+    })
+    linkRef.current = link
     let sleepTimer = 0
-
-    const connect = () => {
-      if (stopped || sleeping) return
-      if (document.hidden) {
-        sleep()
-        return
-      }
-      setConnectionState((state) => state === 'connected' ? 'reconnecting' : 'connecting')
-      const socket = new WebSocket(`${window.location.origin.replace(/^http/, 'ws')}/api/ws`)
-      socketRef.current = socket
-      // Per attempt: whether this socket ever became a live seat, whether the room
-      // gave a reason for refusing it, and whether a heartbeat is outstanding.
-      let seated = false
-      let told = false
-      let awaitingBeat = false
-      socket.addEventListener('open', () => {
-        // The backoff deliberately does not reset here. Opening is not the same as
-        // being let in, and resetting on open is what turned a brief throttle into
-        // a reconnect storm that kept the throttle alive.
-        setConnectionState((state) => state === 'reconnecting' ? 'reconnecting' : 'connecting')
-        socket.send(JSON.stringify({ type: 'hello', code: credentials.code, token: credentials.token }))
-        heartbeat = window.setInterval(() => {
-          if (socket.readyState !== WebSocket.OPEN) return
-          // Nothing came back from the last beat, so this connection is not live
-          // however open it looks. Drop it and let the reconnect find out why.
-          if (awaitingBeat) {
-            socket.close()
-            return
-          }
-          awaitingBeat = true
-          socket.send(JSON.stringify({ type: 'ping' }))
-        }, HEARTBEAT_MS)
-      })
-      socket.addEventListener('message', (event) => {
-        awaitingBeat = false
-        let message: ServerRoomMessage
-        try {
-          message = JSON.parse(String(event.data)) as ServerRoomMessage
-        } catch {
-          setError('Lost the thread of the room. Reconnecting.')
-          socket.close()
-          return
-        }
-        if (message.type === 'snapshot') {
-          seated = true
-          failures = 0
-          reconnectDelay = 250
-          setConnectionState('connected')
-          applySnapshot(message.room)
-        } else if (message.type === 'error') {
-          told = true
-          setError(message.error.message)
-          if (message.requestId) {
-            pendingRevisionRef.current = undefined
-            setSubmitting(false)
-          }
-          if (['invalid_seat_token', 'room_not_found'].includes(message.error.code)) {
-            stopped = true
-            window.clearTimeout(reconnectTimer)
-            window.clearInterval(heartbeat)
-            sessionStorage.removeItem(sessionKey(credentials.code))
-            setCredentials(undefined)
-            gameRef.current = undefined
-            setGame(undefined)
-            setPresentation(undefined)
-            pendingRevisionRef.current = undefined
-            setSubmitting(false)
-            setConnectionState('idle')
-            socket.close()
-          }
-        }
-        else if (message.type === 'ack') setError(undefined)
-      })
-      socket.addEventListener('close', () => {
-        window.clearInterval(heartbeat)
-        if (socketRef.current === socket) socketRef.current = undefined
-        if (stopped || sleeping) return
-        if (document.hidden) {
-          sleep()
-          return
-        }
-        // A move that was in flight did not land. Releasing it is what keeps the
-        // next tap from being swallowed by a submit that can never resolve.
-        const lostMove = pendingRevisionRef.current !== undefined
-        if (lostMove) {
-          pendingRevisionRef.current = undefined
-          setSubmitting(false)
-        }
-        if (!seated) failures += 1
-        setConnectionState('reconnecting')
-        if (failures >= UNREACHABLE_AFTER && !told) setError('Cannot reach the room. Still trying, and your seat is held.')
-        else if (lostMove && !told) setError('That move did not reach the room. Try it again in a second.')
-        reconnectTimer = window.setTimeout(connect, reconnectDelay + Math.random() * reconnectDelay * 0.3)
-        reconnectDelay = Math.min(reconnectDelay * 2, MAX_RECONNECT_MS)
-      })
-      socket.addEventListener('error', () => socket.close())
-    }
-
-    const sleep = () => {
-      if (sleeping) return
-      sleeping = true
-      window.clearTimeout(sleepTimer)
-      window.clearTimeout(reconnectTimer)
-      window.clearInterval(heartbeat)
-      // A move cannot be in flight after a hidden minute, but if one somehow
-      // is, release it so the first tap after waking is not swallowed.
-      if (pendingRevisionRef.current !== undefined) {
-        pendingRevisionRef.current = undefined
-        setSubmitting(false)
-      }
-      setConnectionState('reconnecting')
-      socketRef.current?.close()
-      socketRef.current = undefined
-    }
-
-    const wake = () => {
-      if (!sleeping) return
-      sleeping = false
-      window.clearTimeout(sleepTimer)
-      reconnectDelay = 250
-      failures = 0
-      connect()
-    }
-
     const onVisibility = () => {
       window.clearTimeout(sleepTimer)
-      if (document.hidden && socketRef.current?.readyState === WebSocket.OPEN) sleepTimer = window.setTimeout(sleep, IDLE_SLEEP_MS)
-      else if (document.hidden) sleep()
-      else wake()
+      if (document.hidden && link.awake()) sleepTimer = window.setTimeout(link.sleep, IDLE_SLEEP_MS)
+      else if (document.hidden) link.sleep()
+      else link.wake()
     }
-    const onPageShow = () => { if (!document.hidden) wake() }
+    const onPageShow = () => { if (!document.hidden) link.wake() }
 
     document.addEventListener('visibilitychange', onVisibility)
-    window.addEventListener('pagehide', sleep)
+    window.addEventListener('pagehide', link.sleep)
     window.addEventListener('pageshow', onPageShow)
-
-    if (document.hidden) sleep()
-    else connect()
     return () => {
-      stopped = true
       document.removeEventListener('visibilitychange', onVisibility)
-      window.removeEventListener('pagehide', sleep)
+      window.removeEventListener('pagehide', link.sleep)
       window.removeEventListener('pageshow', onPageShow)
       window.clearTimeout(sleepTimer)
-      window.clearTimeout(reconnectTimer)
-      window.clearInterval(heartbeat)
-      socketRef.current?.close()
-      socketRef.current = undefined
+      link.close()
+      linkRef.current = undefined
     }
   }, [applySnapshot, credentials])
 
@@ -313,37 +167,24 @@ export const useGame = () => {
     }
   }, [remember])
 
-  const send = useCallback((message: object) => {
-    if (socketRef.current?.readyState !== WebSocket.OPEN) {
-      setError('Still reconnecting. That move did not go through, so try it again in a second.')
-      return false
-    }
-    socketRef.current.send(JSON.stringify(message))
-    return true
-  }, [])
+  const ask = useCallback((message: Parameters<RoomLink['ask']>[0]) => linkRef.current?.ask(message) ?? false, [])
 
   const submit = useCallback((action: GameAction) => {
     const current = gameRef.current
-    if (!current || pendingRevisionRef.current !== undefined) return false
-    const sent = send({ type: 'action', requestId: crypto.randomUUID(), expectedRevision: current.revision, action })
-    if (sent) {
-      pendingRevisionRef.current = current.revision
-      setSubmitting(true)
-    }
-    return sent
-  }, [send])
+    return current ? ask({ type: 'action', requestId: crypto.randomUUID(), expectedRevision: current.revision, action }) : false
+  }, [ask])
 
-  const start = useCallback(() => send({ type: 'start', requestId: crypto.randomUUID() }), [send])
+  const start = useCallback(() => ask({ type: 'start', requestId: crypto.randomUUID() }), [ask])
 
   const pickCharacter = useCallback((character: CharacterId) => {
     try { localStorage.setItem(CHARACTER_KEY, character) } catch { void 0 }
-    return send({ type: 'character', requestId: crypto.randomUUID(), character })
-  }, [send])
+    return ask({ type: 'character', requestId: crypto.randomUUID(), character })
+  }, [ask])
 
   const reset = useCallback(() => {
     if (credentials) sessionStorage.removeItem(sessionKey(credentials.code))
-    socketRef.current?.close()
-    socketRef.current = undefined
+    linkRef.current?.close()
+    linkRef.current = undefined
     roomRef.current = undefined
     gameRef.current = undefined
     setCredentials(undefined)
@@ -351,7 +192,6 @@ export const useGame = () => {
     setGame(undefined)
     setError(undefined)
     setSubmitting(false)
-    pendingRevisionRef.current = undefined
     setConnectionState('idle')
     setPresentation(undefined)
   }, [credentials])
