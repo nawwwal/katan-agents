@@ -23,6 +23,8 @@ export const pilesOf = (held: Record<Resource, number>, side = view.side) => {
   return shown.map((resource, index) => ({ resource, count: held[resource], x: bed.left + pitch * (index + 0.5), room: pitch - 12 }))
 }
 
+let thrown: [number, number] = [5, 2]
+
 export const truckPieces = (game: GameDisplayState, held: Record<Resource, number>, { spend = {}, laid = false }: { spend?: Partial<Record<Resource, number>>; laid?: boolean } = {}): Piece[] => {
   if (laid) return []
   const goods = pilesOf(held).flatMap(({ resource, count, x, room }) => {
@@ -37,7 +39,8 @@ export const truckPieces = (game: GameDisplayState, held: Record<Resource, numbe
       return { kind: 'cut', art, x: at, y: lipAt(at) + 8 - row * tall * (resource === 'brick' ? 0.62 : 0.44) - (index >= most - leaving ? 18 : 0), tall, anchor: 'foot' }
     }).reverse()
   })
-  const [left, right] = game.lastRoll ?? [5, 2]
+  thrown = game.lastRoll ?? thrown
+  const [left, right] = thrown
   const { dice, bell } = bedAt()
   return [
     ...goods,

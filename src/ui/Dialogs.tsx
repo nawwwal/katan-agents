@@ -1,11 +1,10 @@
 import { useState } from 'react'
 import { currentActorId } from '../game/engine'
-import { visibleScore } from '../game/room'
 import type { AgentStatus, DevelopmentCard, GameAction, GameDisplayState, Resource, Resources } from '../game/types'
 import { emptyResources } from '../game/types'
 import type { DialogName } from './Hud'
 import { Neighbours } from './Cast'
-import { Goods, Place, Slab, Still, Tag } from './Slate'
+import { Goods, Place, Slab, Tag } from './Slate'
 import { TradeResponse, TradeTable } from './Trade'
 import { BUILD_COSTS, DEVELOPMENT_ART, DEVELOPMENT_CARDS, DEVELOPMENT_NAME, DEVELOPMENT_SHORT, describeResources, resourceTotal } from './gameVisuals'
 
@@ -35,13 +34,12 @@ function CardsDialog({ game, humanId, onClose, onAction }: Pick<DialogProps, 'ga
   const player = game.players.find((candidate) => candidate.id === humanId)!
   const playable = game.legalActions.filter((action): action is Extract<GameAction, { type: 'play-development' }> => action.type === 'play-development')
   const kinds = DEVELOPMENT_CARDS.flatMap((card: DevelopmentCard) => { const count = player.development.filter((held) => held === card).length; return count ? [{ card, count }] : [] })
-  return <Place title="Your cards" className={`drying n${kinds.length}`} onClose={onClose} acts={kinds.length ? <p className="painted">Your cards</p> : null}>
+  return <Place title="Your cards" className={`drying n${kinds.length}`} bench onClose={onClose}>
     {kinds.length ? <>
-      <i className="prop post left" data-prop="rail" /><i className="prop post right" data-prop="rail" /><i className="prop line" data-prop="cord" />
       <ul className="cards">{kinds.map(({ card, count }) => {
         const action = playable.find((candidate) => candidate.card === card)
         return <li key={card}>
-          <div className="prop postcard" data-prop="sheet" data-tint="bright" data-peg="true">
+          <div className="prop postcard" data-prop="sheet" data-tint="bright">
             <img src={DEVELOPMENT_ART[card]} alt="" draggable={false} />
             <h3>{DEVELOPMENT_NAME[card]}{count > 1 ? <b> ×{count}</b> : null}</h3>
             <p>{DEVELOPMENT_SHORT[card]}</p>
@@ -49,8 +47,8 @@ function CardsDialog({ game, humanId, onClose, onAction }: Pick<DialogProps, 'ga
           {action ? <Tag cords={2} onClick={() => { if (onAction(action)) onClose() }}>Play it</Tag> : null}
         </li>
       })}</ul>
-      {kinds.some(({ card }) => card !== 'victory-point') && !playable.length ? <Slab className="aside"><p>{waiting(game, humanId)}</p></Slab> : null}
-    </> : <Slab title="Your cards"><p>None yet. One costs {describeResources(BUILD_COSTS.development)}.</p></Slab>}
+      {kinds.some(({ card }) => card !== 'victory-point') && !playable.length ? <Slab className="aside" framed><p>{waiting(game, humanId)}</p></Slab> : null}
+    </> : <Slab title="Your cards" framed><p>None yet. One costs {describeResources(BUILD_COSTS.development)}.</p></Slab>}
   </Place>
 }
 
@@ -100,46 +98,34 @@ function MonopolyDialog({ game, humanId, onAction }: Pick<DialogProps, 'game' | 
 
 function RulesDialog({ game, humanId, muted, onMuted, onLeave, onDialog, onClose }: Pick<DialogProps, 'game' | 'humanId' | 'muted' | 'onMuted' | 'onLeave' | 'onDialog' | 'onClose'>) {
   const held = game.players.find((player) => player.id === humanId)?.development.length ?? 0
-  return <Place title="Notes" className="noticing" onClose={onClose} acts={<>
+  return <Place title="Notes" className="noticing" bench onClose={onClose} acts={<>
     <Tag onClick={() => onDialog('history')}>What happened</Tag>
     {held ? <Tag onClick={() => onDialog('cards')}>Your cards</Tag> : null}
     <Tag onClick={() => onMuted(!muted)} aria-pressed={!muted}>{muted ? 'Sound is off' : 'Sound is on'}</Tag>
     <Tag onClick={onLeave}>Leave the game</Tag>
   </>}>
-    <Still name="roof" />
-    <i className="prop stake left" data-prop="rail" /><i className="prop stake right" data-prop="rail" />
-    <div className="prop notice" data-prop="plank" data-clip="true">
-      <section className="prop" data-prop="sheet" data-tint="bright"><h3>Win</h3><p>First to 10 points. A house is 1, a town is 2. The longest road (five or more) and the largest army (three knights or more) are 2 each. Some cards hide a point.</p></section>
-      <section className="prop" data-prop="sheet" data-tint="bright"><h3>Your turn</h3><p>Roll the dice. Every field with that number pays the houses around it: 1 each, 2 to a town. Then trade and build as much as you like, and ring the bell.</p></section>
-      <section className="prop" data-prop="sheet" data-tint="bright"><h3>What things cost</h3><dl>
+    <Slab framed>
+      <section><h3>Winning</h3><p>First to 10 points. A house is 1, a town is 2. The longest road (five or more) and the largest army (three knights or more) are 2 each. Some cards hide a point.</p></section>
+      <section><h3>Your turn</h3><p>Roll the dice. Every field with that number pays the houses around it: 1 each, 2 to a town. Then trade and build as much as you like, and ring the bell.</p></section>
+      <section><h3>What things cost</h3><dl>
         <dt>Road</dt><dd>{describeResources(BUILD_COSTS.road)}</dd>
         <dt>House</dt><dd>{describeResources(BUILD_COSTS.settlement)}</dd>
         <dt>Town</dt><dd>{describeResources(BUILD_COSTS.city)}, on a house of yours</dd>
         <dt>Card</dt><dd>{describeResources(BUILD_COSTS.development)}</dd>
       </dl></section>
-      <section className="prop" data-prop="sheet" data-tint="bright"><h3>Seven</h3><p>Nobody gets paid. Anyone holding more than seven puts half back. You send the robber to a new field, which stops paying, and take a card from someone living beside it.</p></section>
-      <section className="prop" data-prop="sheet" data-tint="bright"><h3>Building</h3><p>Houses need two empty lanes between them and one of your roads. Roads start from your own roads or houses.</p><p>A house on a corner roped to a boat trades there: 2 or 3 of a good for any 1. Everyone else pays 4.</p></section>
-      <section className="prop" data-prop="sheet" data-tint="bright"><h3>Getting around</h3><p>Drag to move, scroll or pinch to go closer, double tap to walk in. Keys: arrows move, plus and minus go closer or back, comma and full stop turn, 0 shows the whole island.</p></section>
-    </div>
+      <section><h3>Rolling a seven</h3><p>Nobody gets paid. Anyone holding more than seven puts half back. You send the robber to a new field, which stops paying, and take a card from someone living beside it.</p></section>
+      <section><h3>Building</h3><p>Houses need two empty lanes between them and one of your roads. Roads start from your own roads or houses. A corner roped to a boat trades 2 or 3 of a good for any 1. Everywhere else it takes 4.</p></section>
+      <section><h3>Walking around</h3><p>Click any field, or Walk in, to stand in its lane. Arrow keys or W, A, S and D walk, dragging looks around, and Escape brings you back to the board.</p></section>
+    </Slab>
   </Place>
 }
 
 function HistoryDialog({ game, onClose }: Pick<DialogProps, 'game' | 'onClose'>) {
   const events = game.events.slice(-60).toReversed()
-  return <Place title="What happened" onClose={onClose}>
-    <Slab title="What happened" className="logbook">
+  return <Place title="What happened" className="telling" bench onClose={onClose}>
+    <Slab title="What happened" framed>
       {events.length ? <ol className="log" tabIndex={0} aria-label="Events, newest first">{events.map((event) => <li key={event.id} className={game.players.find((player) => player.id === event.playerId)?.color ?? ''}>{event.message}</li>)}</ol> : <p>Nothing yet.</p>}
     </Slab>
-  </Place>
-}
-
-function VictoryDialog({ game, humanId }: Pick<DialogProps, 'game' | 'humanId'>) {
-  const [seen, setSeen] = useState(false)
-  const winner = game.players.find((player) => player.id === game.winnerId)
-  if (seen) return null
-  const line = winner ? winner.id === humanId ? 'You win' : `${winner.name} wins` : 'The game is over'
-  return <Place title="The game is over" closeLabel="Look around" className="won" bare onClose={() => setSeen(true)}>
-    <Slab className="tally"><p><strong>{line}</strong> with {winner ? visibleScore(game, winner.id) : 10} points.</p></Slab>
   </Place>
 }
 
@@ -152,7 +138,7 @@ export function Dialogs(props: DialogProps) {
   if (mine && game.phase === 'choose-victim') return <VictimDialog game={game} onAction={onAction} />
   if (mine && game.phase === 'year-of-plenty') return <PlentyDialog key={game.revision} game={game} onAction={onAction} />
   if (mine && game.phase === 'monopoly') return <MonopolyDialog game={game} humanId={humanId} onAction={onAction} />
-  if (game.phase === 'game-over') return <VictoryDialog game={game} humanId={humanId} />
+  if (game.phase === 'game-over') return null
   if (dialog === 'trade') return <TradeTable game={game} humanId={humanId} onClose={onClose} onAction={onAction} />
   if (dialog === 'cards') return <CardsDialog game={game} humanId={humanId} onClose={onClose} onAction={onAction} />
   if (dialog === 'rules') return <RulesDialog {...props} />

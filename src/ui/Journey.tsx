@@ -5,7 +5,7 @@ import type { BoardConstraint, BoardOptions, DesertPlacement, GameDisplayState, 
 import type { RoomView } from '../game/room'
 import type { CharacterId } from '../game/cast'
 import type { RoomConnectionState } from '../game/useGame'
-import { Lineup, Neighbours, Person, useFaces } from './Cast'
+import { Lineup, Neighbours } from './Cast'
 import { Frame } from './Frame'
 import { Scene } from './Scene'
 import { leanAt, rimAt } from '../painted/stall'
@@ -72,7 +72,6 @@ function Choice<T extends string | number | boolean>({ label, options, value, on
 
 export function Journey(props: JourneyProps) {
   const { stage, room, game, viewerPlayerId, busy, connectionState, error, initialRoomCode = '', boardSeed, boardOptions, boardRelaxed, onShuffleBoard, onBoardSeed, onBoardOptions, onCreate, onBack, onStart, onCharacter, onEnter, onRematch } = props
-  const faces = useFaces()
   const [name, setName] = useState('')
   const [seatsTotal, setSeatsTotal] = useState<3 | 4>(3)
   const [copied, setCopied] = useState<'code' | 'link' | 'agent'>()
@@ -84,20 +83,21 @@ export function Journey(props: JourneyProps) {
     const winner = game.players.find((player) => player.id === game.winnerId)
     const mine = winner?.id === viewerPlayerId
     const score = (id: string) => visibleScore(game, id, viewerPlayerId)
-    const standings = game.players.toSorted((left, right) => score(right.id) - score(left.id))
+    const standings = game.players.toSorted((left, right) => Number(right.id === game.winnerId) - Number(left.id === game.winnerId) || score(right.id) - score(left.id))
+    const [first, second, ...rest] = standings
+    const along = [second, first, ...rest]
+    const nameOf = (id: string) => id === viewerPlayerId ? 'You' : game.players.find((player) => player.id === id)?.name
+    const has = (id?: string) => id === viewerPlayerId ? 'You have' : `${id ? nameOf(id) : 'Nobody'} has`
     const title = mine ? 'You win the island' : `${winner?.name ?? 'Someone'} wins the island`
     return <Scene name="summary" title={title}>
-      <div className="won">
-        {winner && faces[winner.id] ? <Person className="winner" who={faces[winner.id]} color={winner.color} /> : null}
-        <Slab title={title} framed>
-          <ol className="standings">{standings.map((player) => {
-            const extras = [game.longestRoad?.playerId === player.id ? 'longest road' : '', game.largestArmy?.playerId === player.id ? 'largest army' : ''].filter(Boolean).join(', ')
-            return <li key={player.id}><i data-seat={player.color} aria-hidden="true" /><strong>{player.id === viewerPlayerId ? 'You' : player.name}{extras ? <span>{extras}</span> : null}</strong><b>{score(player.id)}<span className="sr-only"> points</span></b></li>
-          })}</ol>
-          {room && !room.isHost ? <p className="quiet">The host can start another.</p> : null}
+      <Frame className="bench won">
+        <Slab className="told" framed title={title}>
+          <p>{has(game.longestRoad?.playerId)} the longest road. {has(game.largestArmy?.playerId)} the largest army.{room && !room.isHost ? ' The host can start another.' : ''}</p>
         </Slab>
-        <div className="tags">{room?.isHost ? <Tag onClick={onRematch}>Play again</Tag> : null}<Tag onClick={onBack}>Leave</Tag></div>
-      </div>
+        <Neighbours people={along.map((player) => ({ id: player.id, color: player.color, won: player.id === game.winnerId }))} />
+        <ol className="names" aria-label="Final points">{standings.map((player) => { const x = leanAt(along.indexOf(player), along.length); return <li key={player.id} style={{ left: x, '--rim': `${rimAt(x)}px` } as React.CSSProperties}><Pennant color={player.color}><b>{score(player.id)}</b><span className="sr-only"> points, </span> {nameOf(player.id)}</Pennant></li> })}</ol>
+        <div className="acts">{room?.isHost ? <Tag cords={2} className="big" onClick={onRematch}>Play again</Tag> : null}<Tag cords={2} className="big" onClick={onBack}>Leave</Tag></div>
+      </Frame>
     </Scene>
   }
 

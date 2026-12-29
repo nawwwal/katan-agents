@@ -20,11 +20,11 @@ export const RESOURCE_LABEL: Record<Resource, string> = {
 export const DEVELOPMENT_CARDS = ['knight', 'road-building', 'year-of-plenty', 'monopoly', 'victory-point'] as const satisfies readonly DevelopmentCard[]
 
 export const DEVELOPMENT_ART: Record<DevelopmentCard, string> = {
-  knight: '/village/card-knight.webp',
-  'road-building': '/village/card-road-building.webp',
-  'year-of-plenty': '/village/card-year-of-plenty.webp',
-  monopoly: '/village/card-monopoly.webp',
-  'victory-point': '/village/card-victory-point.webp',
+  knight: '/paint/card-knight.webp',
+  'road-building': '/paint/card-road-building.webp',
+  'year-of-plenty': '/paint/card-year-of-plenty.webp',
+  monopoly: '/paint/card-monopoly.webp',
+  'victory-point': '/paint/card-victory-point.webp',
 }
 
 export const DEVELOPMENT_NAME: Record<DevelopmentCard, string> = {

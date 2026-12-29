@@ -56,6 +56,15 @@ export const createShow = () => {
       growing.set(id, { start: clock, backwards: false })
       lands.push({ id, at: { x: CORNERS[id][0], y: CORNERS[id][1] } })
     }
+    if (now.phase === 'game-over' && was.phase !== 'game-over') {
+      const winner = { x: leanAt(1, now.players.length), y: RIM - 120 }
+      now.board.hexes.toSorted((a, b) => between(FIELDS[a.id].at, winner) - between(FIELDS[b.id].at, winner)).forEach((tile, i) => {
+        paying.set(tile.id, clock + 0.5 + i * 0.09)
+        if (tile.terrain === 'desert') return
+        const [x, y] = FIELDS[tile.id].at
+        for (let round = 0; round < 3; round += 1) send(tile.terrain, { x: x + (round - 1) * 26, y }, winner, clock + 0.6 + i * 0.09 + round * 0.5)
+      })
+    }
     let line = 0
     for (const event of events) {
       const kind = presentation!.actionType
@@ -106,8 +115,8 @@ export const createShow = () => {
   const ages = (clock: number): Ages => ({
     of: (id) => { const growth = growing.get(id); return growth ? Math.max(0, clock - growth.start) : GROWN },
     backwards: (id) => growing.get(id)?.backwards ?? false,
-    pulse: (id) => { const start = paying.get(id); if (start === undefined) return 1; const u = Math.min(1, (clock - start) / 0.9); return 1.0001 + 0.42 * Math.sin(Math.min(1, u) * Math.PI) * (1 - u * 0.3) },
-    lamp: (id) => { const start = paying.get(id); if (start === undefined) return 0; const u = (clock - start) / 1.5; return Math.min(1, u * 12) * Math.max(0, 1 - u) ** 0.7 },
+    pulse: (id) => { const start = paying.get(id); if (start === undefined) return 1; const u = Math.max(0, Math.min(1, (clock - start) / 0.9)); return 1.0001 + 0.42 * Math.sin(Math.min(1, u) * Math.PI) * (1 - u * 0.3) },
+    lamp: (id) => { const start = paying.get(id); if (start === undefined) return 0; const u = Math.max(0, (clock - start) / 1.5); return Math.min(1, u * 12) * Math.max(0, 1 - u) ** 0.7 },
   })
   const settle = (clock: number) => {
     const before = growing.size + paying.size

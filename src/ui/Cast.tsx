@@ -14,12 +14,12 @@ export function Person({ who, color, className = '', style }: { who: CharacterId
   return <img className={`person ${className}`} src={`/paint/cast/${who}-${color}.webp`} alt="" draggable={false} style={{ ...phase(who), ...style }} />
 }
 
-export type Leaner = { id: string; color: PlayerColor; mood?: 'bright' | 'dusk' | 'no'; onPick?: () => void; onFace?: () => void }
+export type Leaner = { id: string; color: PlayerColor; mood?: 'bright' | 'dusk' | 'no'; won?: boolean; onPick?: () => void; onFace?: () => void }
 
 export function Neighbours({ people }: { people: Leaner[] }) {
   const faces = useFaces()
-  return <div className="neighbours" aria-hidden="true">{people.map(({ id, color, mood = 'bright', onPick, onFace }, index) => faces[id]
-    ? <button key={id} type="button" tabIndex={-1} className="leaner" data-mood={mood} disabled={!onPick && !onFace} onClick={onPick ?? onFace} onPointerEnter={onFace} style={{ left: leanAt(index, people.length), bottom: 1012 - rimAt(leanAt(index, people.length)) }}><Person who={faces[id]} color={color} /></button>
+  return <div className="neighbours" aria-hidden="true">{people.map(({ id, color, mood = 'bright', won, onPick, onFace }, index) => faces[id]
+    ? <button key={id} type="button" tabIndex={-1} className="leaner" data-mood={mood} data-won={won || undefined} disabled={!onPick && !onFace} onClick={onPick ?? onFace} onPointerEnter={onFace} style={{ left: leanAt(index, people.length), bottom: 1012 - rimAt(leanAt(index, people.length)) }}><Person who={faces[id]} color={color} /></button>
     : null)}</div>
 }
 

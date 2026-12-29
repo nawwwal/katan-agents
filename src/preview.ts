@@ -82,7 +82,7 @@ const buildUiPreview = (stage: UiPreviewStage): Preview => {
     if (!next || !advance(next)) break
   }
   state.players[0].resources ={ brick: 4, lumber: 3, ore: 5, grain: 3, wool: 2 }
-  state.players[0].development = ['knight', 'knight', 'year-of-plenty', 'victory-point']
+  state.players[0].development = stage === 'cards' ? ['knight', 'knight', 'road-building', 'year-of-plenty', 'monopoly', 'victory-point'] : ['knight', 'knight', 'year-of-plenty', 'victory-point']
   state.players[1].playedKnights = 3
   state.largestArmy = { playerId: state.players[1].id, size: 3 }
   state.longestRoad = { playerId: state.players[0].id, length: 5 }

@@ -36,12 +36,13 @@ export const createGardener = (under: (x: number, z: number) => number, shut: (x
     const far = Math.hypot(dx, dz)
     const level = Math.abs(view.y - under(here.x, here.z)) < 5
     if (dt && far > 62 && level && dx * -Math.sin(view.yaw) + dz * -Math.cos(view.yaw) > 0) { meet(view, 60); return [] }
-    clock += dt
+    const side = wrap(Math.atan2(-dz, dx) - here.yaw)
+    const noticed = mood === 'pour' && level && far < 11 && !met && side > 0.1 && side < 2.6
+    clock += dt * (noticed ? 1.7 : 1)
     since += dt
     const beat = mood === 'pour' ? Math.floor(clock * POUR.rate) % POUR.count : Math.floor(since * 12)
-    const side = wrap(Math.atan2(-dz, dx) - here.yaw)
-    if (mood === 'pour' && level && far < 8.5 && !met && side > 0.1 && side < 2.6 && DOWN.has(beat)) [mood, since, met] = ['greet', 0, true]
-    if (far > 13) met = false
+    if (noticed && DOWN.has(beat)) [mood, since, met] = ['greet', 0, true]
+    if (far > 16) met = false
     const last = 4 + WAVE.long + WATCH.long
     if (mood === 'greet' && beat >= last + 4) [mood, clock] = ['pour', 0]
     const pose = mood === 'pour' ? beat

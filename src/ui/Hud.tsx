@@ -142,6 +142,8 @@ function News({ game, humanId, presentation }: { game: GameDisplayState; humanId
   return <div className={`said news ${brief ? 'brief' : ''}`} role="status"><p>{line} {goods}{awards.map((award) => <span key={award}>{award}</span>)}</p></div>
 }
 
+const toFirstSpot = () => requestAnimationFrame(() => requestAnimationFrame(() => { if (document.activeElement === document.body) document.querySelector<HTMLButtonElement>('.board-targets button')?.focus({ preventScroll: true }) }))
+
 const takeIdleFocus = (button: HTMLButtonElement | null) => { if (button && document.activeElement === document.body) button.focus({ preventScroll: true }) }
 
 type Cost = Partial<Record<Resource, number>>
@@ -189,6 +191,7 @@ export function Hud(props: HudProps) {
           const turn = currentActorId(game) === player.id
           return <li key={player.id} className={`prop flag ${player.color === 'coral' || player.color === 'blue' ? 'light' : ''}`} data-prop="banner" data-tint={player.color} data-turn={turn || undefined} title={status ?? line}>
             <span className="crest" aria-hidden="true">{faces[player.id] ? <i><Person who={faces[player.id]} color={player.color} /></i> : null}<b>{score}</b></span><span aria-hidden="true">{player.id === humanId ? 'You' : player.name}</span><small aria-hidden="true">{player.resourceCount} goods</small>
+            {[game.longestRoad?.playerId === player.id ? 'Longest road' : null, game.largestArmy?.playerId === player.id ? 'Largest army' : null].map((title) => title ? <em key={title} aria-hidden="true">{title}</em> : null)}
             <span className="sr-only">{line}{turn ? ', their turn' : ''}</span>
           </li>
         })}
@@ -207,7 +210,7 @@ export function Hud(props: HudProps) {
       <button className="reach" tabIndex={-1} aria-hidden="true" disabled={!roll} onClick={() => roll && onAction(roll)} style={{ left: bedAt(side).dice, width: 176, top: 846, height: 86 }} />
       <button className="reach" tabIndex={-1} aria-hidden="true" disabled={!end || quiet} onClick={() => end && onAction(end)} style={{ left: bedAt(side).bell, width: 104, top: 760, height: 168 }} />
       <div className="acts" role="toolbar" aria-label="What you can do">
-        {acts.map((act) => <Tag key={act.name} className={act.spend ? 'priced' : ''} autoFocus={act.focus} aria-disabled={!act.run || undefined} aria-label={act.spend ? act.run ? `${act.name}, costs ${describeResources(act.spend)}` : `${act.name}. ${act.about}` : undefined} onClick={() => { if (!act.run) return point(act); point(); act.run() }} onPointerEnter={() => point(act)} onPointerLeave={() => point()} onFocus={() => point(act)} onBlur={() => point()}>
+        {acts.map((act) => <Tag key={act.name} className={act.spend ? 'priced' : ''} autoFocus={act.focus} aria-disabled={!act.run || undefined} aria-label={act.spend ? act.run ? `${act.name}, costs ${describeResources(act.spend)}` : `${act.name}. ${act.about}` : undefined} onClick={(event) => { if (!act.run) return point(act); point(); act.run(); if (act.spend && !event.detail) toFirstSpot() }} onPointerEnter={() => point(act)} onPointerLeave={() => point()} onFocus={() => point(act)} onBlur={() => point()}>
           {act.name}{act.spend ? <span className="cost" aria-hidden="true">{RESOURCES.flatMap((resource) => Array.from({ length: act.spend![resource] ?? 0 }, (_, index) => <i key={`${resource}${index}`} className="prop" data-prop="good" data-good={resource} data-short={index >= (act.spend![resource] ?? 0) - (act.short?.[resource] ?? 0) || undefined} />))}</span> : null}
         </Tag>)}
         {roll ? <Tag ref={takeIdleFocus} onClick={() => onAction(roll)}>Roll the dice</Tag> : null}

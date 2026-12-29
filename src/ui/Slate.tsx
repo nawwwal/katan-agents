@@ -28,20 +28,16 @@ export function Tailboard({ acts, children, className = '' }: { acts?: React.Rea
 
 const clearBed = (node: HTMLElement | null) => { if (!node) return; table.laid = true; return () => { table.laid = false } }
 
-export function Place({ title, onClose, closeLabel = 'Close', acts, className = '', bare = false, bench = false, children }: { title: string; bare?: boolean; bench?: boolean; onClose?: () => void; closeLabel?: string; acts?: React.ReactNode; className?: string; children: React.ReactNode }) {
+export function Place({ title, onClose, closeLabel = 'Close', acts, className = '', bench = false, children }: { title: string; bench?: boolean; onClose?: () => void; closeLabel?: string; acts?: React.ReactNode; className?: string; children: React.ReactNode }) {
   const root = useRef<HTMLDivElement>(null)
   const surface = useRef<HTMLElement>(null)
   useOverlay(root, surface, { locked: !onClose, onClose: () => onClose?.() })
   const sound = useControlSound()
   return <div ref={root} className="place" role="presentation">
     <section ref={surface} tabIndex={-1} className="scene-dialog" role="dialog" aria-modal="false" aria-label={title} {...sound}>
-      {bench ? <Frame className={`bench ${className}`}><i hidden ref={clearBed} />{children}<div className="acts">{acts}{onClose ? <Tag onClick={onClose}>{closeLabel}</Tag> : null}</div></Frame> : bare ? <div className={className}>{children}<div className="tags">{acts}{onClose ? <Tag onClick={onClose}>{closeLabel}</Tag> : null}</div></div> : <Tailboard className={className} acts={<>{acts}{onClose ? <Tag onClick={onClose}>{closeLabel}</Tag> : null}</>}>{children}</Tailboard>}
+      {bench ? <Frame className={`bench ${className}`}><i hidden ref={clearBed} />{children}<div className="acts">{acts}{onClose ? <Tag onClick={onClose}>{closeLabel}</Tag> : null}</div></Frame> : <Tailboard className={className} acts={<>{acts}{onClose ? <Tag onClick={onClose}>{closeLabel}</Tag> : null}</>}>{children}</Tailboard>}
     </section>
   </div>
-}
-
-export function Still({ name }: { name: 'churn' | 'lamp' | 'pail' | 'coil' | 'roof' }) {
-  return <i className={`prop still ${name}`} data-prop="still" data-still={name} aria-hidden="true" />
 }
 
 export function Slab({ title, className = '', framed = false, children }: { title?: string; className?: string; framed?: boolean; children?: React.ReactNode }) {

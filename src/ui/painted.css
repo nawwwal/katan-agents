@@ -8,7 +8,7 @@
 .prop[data-prop="banner"][data-tint="coral"] { background-image: url("/paint/pennant-coral.webp"); }
 .prop[data-prop="banner"][data-tint="blue"] { background-image: url("/paint/pennant-blue.webp"); }
 .prop[data-prop="banner"][data-tint="amber"] { background-image: url("/paint/pennant-amber.webp"); }
-.painted, .title .still { display: none; }
+.painted { display: none; }
 
 .frame { position: absolute; left: 0; top: 0; transform-origin: 0 0; color: #2b2148; }
 .frame .flags { left: max(128px, var(--side) + 10px); top: calc(var(--crop) - 8px); gap: 8px; }
@@ -170,7 +170,31 @@
 .crest i { width: 44px; height: 46px; overflow: hidden; }
 .crest .person { height: 98px; margin-left: 50%; translate: -52% 0; }
 .crest b { line-height: 42px; }
-.won .winner { height: min(38vh, 340px); margin: 0 auto -18px; }
 @media (prefers-reduced-motion: reduce) { .person, .stood .pennant, .names .pennant { animation: none; } .leaner, .stood button, .bench .heap, .bench .good-face { transition: none; } }
 @media (prefers-reduced-motion: reduce) { .journey .lip .hang { transition: none; } }
 .journey .prop[data-prop="slate"] { background: none; border-image: url("/paint/slate.webp") 40 fill / 40px stretch; }
+
+.flag em { justify-self: center; margin-top: 8px; width: 90px; padding: 17px 6px 8px; background: url("/paint/tag.webp") 0 0 / 100% 100% no-repeat; color: #2b2148; font-size: 14px; font-style: normal; font-weight: 750; line-height: 1.05; text-align: center; }
+.flag em + em { margin-top: 0; }
+.bench.noticing .slab { left: 50%; top: auto; bottom: 138px; width: 1240px; translate: -50% 0; padding: 66px 84px 70px; display: grid; grid-template-columns: repeat(3, 1fr); align-content: start; gap: 24px 40px; text-align: left; }
+.bench.noticing h3 { font-size: 22px; font-weight: 800; margin-bottom: 5px; }
+.bench.noticing .slab p, .bench.noticing dl { font-size: 17.5px; line-height: 1.36; }
+.bench.noticing dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 14px; }
+.bench.noticing dt { font-weight: 750; }
+.bench.telling .slab { left: 50%; top: auto; bottom: 138px; width: 720px; translate: -50% 0; padding: 60px 74px 64px; text-align: left; justify-items: start; }
+.log { width: 100%; max-height: 390px; margin-top: 8px; overflow: auto; overscroll-behavior: contain; scrollbar-color: rgba(241, 234, 214, .5) transparent; font-size: 18px; line-height: 1.35; }
+.log li { padding: 5px 0 5px 15px; border-left: 4px solid transparent; }
+.log .coral { border-color: #e0634f; } .log .blue { border-color: #6d9be6; } .log .amber { border-color: #eab043; } .log .ivory { border-color: #f1ead6; }
+.bench.drying .cards { position: absolute; left: 0; right: 0; bottom: 126px; align-items: start; }
+.bench.drying .cards li { justify-items: center; }
+.bench.drying .aside { left: auto; right: calc(var(--side) + 12px); top: calc(var(--crop) + 10px); width: 360px; }
+.bench.drying.n0 .slab { left: 50%; translate: -50% 0; width: 420px; }
+.bench .postcard { width: 214px; padding: 10px 10px 14px; background: url("/paint/tag.webp") 50% 62% / 170% 190% no-repeat; box-shadow: 0 14px 22px -8px rgba(43, 33, 72, .55); }
+.bench .postcard p { font-size: 15.5px; color: #4a3d63; }
+.bench .postcard h3 { color: #2b2148; }
+.bench .postcard img { filter: none; }
+.bench .cards li:nth-child(odd) .postcard { rotate: -1.2deg; }
+.bench .cards li:nth-child(even) .postcard { rotate: .9deg; }
+.leaner[data-won] { height: 372px; z-index: 1; }
+.won .names b { font-size: 30px; }
+.won .slab.told h2 { font-size: 30px; }

@@ -59,6 +59,16 @@ Sources:
 | He runs beside the boy, skids in dust, trots back, wags and hops at you, then sniffs the lane | Following behind the boy; sitting, which the pack has no move for |
 | An orange coat that stays orange in shade | A browner shade, which read as a collie |
 | An X where the thief will stand | A second whole thief, which read as two thieves |
+| The woman on the bike rides toward you, waves as she passes, and puts a foot down if you stand in her way | Her circling the island far off; ringing a bell at you |
+| The gardener waters the hedge near where you land, then turns and waves | Standing still by a door; walking about with the can |
+| Both women, the bike and their clothes come from the ready packs. Wheels, pedals and cranks were rebuilt so they turn, since the pack's bike is one solid piece | Building either woman by hand; a bike that slides with still wheels |
+| Harbours are boats moored to their two corners, with the rate and the good painted on the sail | Signs in the sea; a list of rates in the trade screen |
+| On wide windows the painting grows sideways, so the whole island always shows | Cropping the top and bottom, which hid two rows of fields |
+| People rest their arms on the truck's edge wherever they appear | Lining them up on one flat line, which left gaps under their arms |
+| Winning brings everyone to the truck with the winner in the middle, and the island throws its goods to them | A small score board in the corner; confetti |
+| Notes and the history are chalked on the framed board in the truck | Six paper tags with cords over the words |
+| Card pictures repainted in the evening light | The older blue-sky postcards |
+| Longest road and largest army hang from the flag of whoever holds them | Only saying so when they change hands |
 | Sheep, trees and diggers move at 12 poses a second; clouds, water and the camera stay smooth | Everything smooth, which looked like sliding cutouts |
 
 ## Checks
@@ -71,20 +81,20 @@ Sources:
 | The boy's planted foot holds the ground | VERIFIED: under 0.5 cm of slide while a foot is down, from 10 to 13 cm before |
 | Walking stays smooth with the boy | VERIFIED at 1440x900: median 8.3 ms, p95 9.4 ms, with one long frame at the start |
 | The dog's paws hold the ground | VERIFIED on the baked drawings: 0.1 cm of slide in the gallop, 0.8 cm at worst in the walk |
-| Walking stays smooth with the dog | NOT VERIFIED |
+| Walking stays smooth with all four characters | VERIFIED in the real game at 2356x1318 @2x: median 8.3 ms, p95 9.7 ms, no frame over 20 ms in 12 seconds of walking. The first walk-in has one frame of 92 ms just after landing |
 | Building, paying out and trading stay smooth | VERIFIED at 1440x900 @2x while recording: median 8.3 ms, p95 10.3 ms, worst 83 ms |
 | A real match works with characters | VERIFIED in a local room with two test players: lobby, setup, rolls, roads, a seven, discard, moving the robber (still drawn as the chalk giant then) |
 | The launch screen and board stay smooth with the new air | VERIFIED at 1301x847 @2x: median 8.3 ms, p95 10.3 ms, worst 10.4 ms. While recording a payout and two robber moves: worst 25 ms |
-| Trade works | VERIFIED in the preview with the real rules: offer, wait, accept. Counter-offers and refusals were not played by hand |
-| Rules, rooms and MCP still work | VERIFIED: every `npm test` check up to `check:agent`, which times out on this Mac on `main` too |
+| Every move works in the painted game | VERIFIED through the real buttons in local rooms: setup, roll, road, house, town, buy a card, play all four kinds, offers to everyone and to one person, taking an offer back, accept, refuse, counter, harbour trade, discard, robber, steal, win, play again, coming back after a reload |
+| It can be played with the keyboard | VERIFIED: choosing Road, its first free spot and Build it with keys only; each spot has a spoken name. A whole match by keyboard was not played |
+| Rules, rooms and MCP still work | VERIFIED: every `npm test` check except the last, `check:agent`. That one failed four times on 29 December: its stand-in for Claude exits before it starts. Its files are the same as on `main` |
 | It looks like the approved paintings | INCONCLUSIVE until Adi says so |
 | Reduced motion, no WebGL, screen reader, phone | NOT VERIFIED |
 
 ## Still open
 
-- The boy and his dog live in the walking world. The woman with the bike and the gardener are next.
 - The boy walks through nothing but does not dodge you, and a player on fast walk leaves him behind until he comes back into range.
-- Harbours are not built in the 3D island.
+- Harbours show on the board but are not built in the 3D island.
 - There is no switch in the game to pause the motion. Only the system setting for reduced motion is honoured.
 - The old three.js village is still in the repo and should be deleted once this look is final.
 
@@ -93,3 +103,5 @@ Sources:
 The boy's body and moves start from the free Universal Base Characters and Universal Animation Library by Quaternius (CC0 1.0). `scripts/paint/boy.py` turns them into `public/paint/walk/boy.bin`; the packs themselves are not in the repo.
 
 The dog is the Shiba Inu from the Animated Animal Pack by Quaternius (CC0 1.0), from https://poly.pizza/bundle/Animated-Animal-Pack-ILAPXeUYiS. `scripts/paint/shiba.py` turns it into `public/paint/walk/dog.bin`.
+
+The two women start from the Universal Base Characters, Universal Animation Library 1 and 2, and the free women models by Quaternius (CC0 1.0). The bike is the City Commuter Bicycle from https://mint.gg/free-3d-models/city-commuter-bicycle (CC0 1.0). `scripts/paint/women.py` turns them into the files in `public/paint/walk`. No pack files are in the repo.

@@ -93,10 +93,21 @@ export const createTrip = async (shell: HTMLElement, host: HTMLElement) => {
     if (stir) stir.settle(data)
     else stir = createStir(data)
     haunt()
-    if (mode === 'home') { painter.size(480, 320); painter.show(boardView(1.5), 0); painter.kit.gl.finish() }
+    if (mode === 'home') rehearse(data)
     waiting.forEach((tell) => tell())
     waiting = []
     if (mode === 'lane') run()
+  }
+  const rehearse = (now: Country) => {
+    painter.size(480, 320)
+    painter.show(boardView(1.5), 0)
+    if (game) {
+      const view = createWalker(now, landingFor(now, game, viewer)).step(0, { ahead: 0, turn: 0, side: 0, fast: false }, true)
+      stir!.meet(view)
+      painter.show(view, 0, 1, stir!.step(0, 0, view), stir!.crook(0, view))
+      painter.print(view)
+    }
+    painter.kit.gl.finish()
   }
   const haunt = () => { const field = game?.board.hexes.find(({ id }) => id === game!.board.robberHexId); stir?.haunt(field && { x: field.x * METRES, z: field.z * METRES }) }
   const plan = (next: GameDisplayState, who?: string) => {
