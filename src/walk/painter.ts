@@ -205,10 +205,11 @@ export const createPainter = (canvas: HTMLCanvasElement) => {
     for (const drop of [1, 0]) {
       solid.use()
       solid.num('drop', drop)
-      for (const { part, at, shade: falls, lean } of poses) {
+      for (const { part, at, shade: falls, lean, rise = 0.42 } of poses) {
         const [hold, count] = troupe[part]?.solids ?? []
         if (!hold || !count || (drop && !falls)) continue
         solid.num('lean', ...lean ?? [0, 0, 0, 0])
+        solid.num('rise', rise)
         solid.num('figure', lean ? 1 : 0)
         solid.grid('move', at)
         gl.bindVertexArray(hold)
@@ -345,7 +346,7 @@ export const createPainter = (canvas: HTMLCanvasElement) => {
       shelf.isle = kit.texture(isle)
       shelf.goods = kit.texture(goods, { solid: true })
     },
-    ready: Promise.all([fetchArt('/paint/walk/sky.webp').then((art) => { shelf.sky = kit.texture(art) }), fetchArt('/paint/walk/robber.webp', true).then((art) => { shelf.figure = kit.texture(art) }), fetchFigure('/paint/walk/boy.bin', 'boy').then(enlist)]),
+    ready: Promise.all([fetchArt('/paint/walk/sky.webp').then((art) => { shelf.sky = kit.texture(art) }), fetchArt('/paint/walk/robber.webp', true).then((art) => { shelf.figure = kit.texture(art) }), fetchFigure('/paint/walk/boy.bin', 'boy').then(enlist), fetchFigure('/paint/walk/dog.bin', 'dog').then(enlist)]),
     size: kit.size,
     dispose: kit.dispose,
   }

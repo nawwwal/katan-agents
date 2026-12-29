@@ -1,5 +1,6 @@
 import { createBoy } from './boy'
 import type { PartName, Pose } from './cast'
+import { createDog } from './dog'
 import { readHeight, SPAN, WALLS, type Country } from './survey'
 import { grid, type View } from './view'
 
@@ -36,6 +37,7 @@ export const createStir = (first: Country) => {
   const flockOf = () => country.actors.filter(({ kind }) => kind === 'sheep').map((home) => ({ home, x: home.x, z: home.z, yaw: home.yaw, walked: home.seed * 3, wait: home.seed * 9, bow: 1, goal: undefined as { x: number; z: number } | undefined, shy: 0 }))
   let flock = flockOf()
   const boy = createBoy(under, shut, () => country.lanes)
+  const dog = createDog(under)
   let robber: { x: number; z: number } | undefined
   const nest = { x: 0, z: 0 }
 
@@ -157,14 +159,14 @@ export const createStir = (first: Country) => {
       const [pose] = met ? [7] : LURK.find(([, long]) => { left -= long; return left < 0 }) ?? LURK[0]
       return { ...robber, y: under(robber.x, robber.z), tall: 15 * (1 + Math.sin(Math.floor(beat * 6) * 0.42) * 0.006), pose }
     },
-    meet: (end: View) => boy.meet(end),
+    meet: (end: View) => { boy.meet(end); dog.meet(end, boy.now()) },
     haunt: (spot?: { x: number; z: number }) => { robber = spot },
     step: (dt: number, beat: number, view: View) => {
       flocks(dt, view)
       const pull = 1 - Math.exp(-dt * 0.35)
       const [gx, gz] = [view.x - Math.sin(view.yaw) * 34, view.z - Math.cos(view.yaw) * 34]
       if (Math.hypot(gx - nest.x, gz - nest.z) > 160) { nest.x = gx; nest.z = gz } else { nest.x += (gx - nest.x) * pull; nest.z += (gz - nest.z) * pull }
-      return [...play(beat, view), ...boy.step(dt, view)]
+      return [...play(beat, view), ...boy.step(dt, view), ...dog.step(dt, view, boy.now())]
     },
   }
 }

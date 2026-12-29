@@ -3,6 +3,7 @@ import { grid, type View } from './view'
 
 type Lane = Array<[number, number]>
 type Spot = { x: number; z: number }
+export type Friend = { x: number; z: number; yaw: number; running: boolean; haste: number }
 
 const DRAWINGS = 12
 const PACE = 4.4
@@ -20,6 +21,7 @@ export const createBoy = (under: (x: number, z: number) => number, shut: (x: num
   let path: Lane = []
   let [gone, clock, since, face, drawn] = [0, 0, 0, 0, -1]
   let mood: 'away' | 'wait' | 'run' | 'brake' | 'start' = 'away'
+  let rush = 1
   let puffs: Array<{ x: number; y: number; z: number; age: number }> = []
 
   const lengthen = (toward: Spot) => {
@@ -92,6 +94,7 @@ export const createBoy = (under: (x: number, z: number) => number, shut: (x: num
     if (mood === 'run' && since > 0.9 && far > 9.6 && (here.x - view.x) * -Math.sin(view.yaw) + (here.z - view.z) * -Math.cos(view.yaw) > 0) change('brake')
     if (mood === 'brake' && since > 4 / DRAWINGS) change('wait')
     const haste = mood === 'run' ? 1 + Math.max(0, Math.min(1, (7.5 - far) / 3)) * 0.4 : 1
+    rush = haste
     clock += dt * haste
     const speed = PACE * (mood === 'run' ? 1 : mood === 'brake' ? Math.max(0, 1 - since * 5) : mood === 'start' ? since * 3 : 0)
     if (speed && gone + 9 > total() && !lengthen({ x: -Math.sin(view.yaw), z: -Math.cos(view.yaw) }) && gone + 1 > total() && mood === 'run') change('brake')
@@ -125,5 +128,6 @@ export const createBoy = (under: (x: number, z: number) => number, shut: (x: num
       ...puffs.map(({ x, y, z, age }): Pose => ({ part: 'puff', at: grid(x, y + 0.03 + age * 0.02, z, { size: [0.05, 0.1, 0.12, 0.11, 0.08, 0.04][age - 1] ?? 0.04, yaw: x * 9 }) })),
     ]
   }
-  return { meet, step }
+  const now = (): Friend | undefined => mood === 'away' ? undefined : { ...along(gone), running: mood === 'run' || mood === 'start', haste: rush }
+  return { meet, step, now }
 }

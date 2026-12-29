@@ -53,6 +53,11 @@ Sources:
 | He waves when you land, jogs just ahead at your pace, skids, turns and waves you on | Running a fixed loop past you; walking behind you |
 | A thin warm edge on him in the shade and a darker shadow under him | Plain shade, where he sank into the violet lane |
 | Two small puffs behind each push | One big cloud, which hid his feet |
+| People, animals and props come from ready packs that are free to share, then get our brush | A dog modelled and rigged by hand, kept on the local branch `village-dog`; packs whose files can't sit in a public repo |
+| The dog is the pack's shiba: 41 drawings from its own gallop, walk, jump, idle and eating moves | The husky, which was as good but greyer against violet; another maker's dogs that can sit but need a credit |
+| His strides are lengthened so each paw holds its spot at the boy's speed. The tail wag is ours, since the pack has none | The pack's gallop as it is: it covers 1.7 m a second, the boy runs 4.4 |
+| He runs beside the boy, skids in dust, trots back, wags and hops at you, then sniffs the lane | Following behind the boy; sitting, which the pack has no move for |
+| An orange coat that stays orange in shade | A browner shade, which read as a collie |
 | An X where the thief will stand | A second whole thief, which read as two thieves |
 | Sheep, trees and diggers move at 12 poses a second; clouds, water and the camera stay smooth | Everything smooth, which looked like sliding cutouts |
 
@@ -65,6 +70,8 @@ Sources:
 | Walking stays smooth | VERIFIED at 1440x900 @2x: median 8.3 ms, p95 8.5 ms. Measured before the last props were added |
 | The boy's planted foot holds the ground | VERIFIED: under 0.5 cm of slide while a foot is down, from 10 to 13 cm before |
 | Walking stays smooth with the boy | VERIFIED at 1440x900: median 8.3 ms, p95 9.4 ms, with one long frame at the start |
+| The dog's paws hold the ground | VERIFIED on the baked drawings: 0.1 cm of slide in the gallop, 0.8 cm at worst in the walk |
+| Walking stays smooth with the dog | NOT VERIFIED |
 | Building, paying out and trading stay smooth | VERIFIED at 1440x900 @2x while recording: median 8.3 ms, p95 10.3 ms, worst 83 ms |
 | A real match works with characters | VERIFIED in a local room with two test players: lobby, setup, rolls, roads, a seven, discard, moving the robber (still drawn as the chalk giant then) |
 | The launch screen and board stay smooth with the new air | VERIFIED at 1301x847 @2x: median 8.3 ms, p95 10.3 ms, worst 10.4 ms. While recording a payout and two robber moves: worst 25 ms |
@@ -75,7 +82,7 @@ Sources:
 
 ## Still open
 
-- One person lives in the walking world, the boy. The dog, the woman with the bike and the gardener are next.
+- The boy and his dog live in the walking world. The woman with the bike and the gardener are next.
 - The boy walks through nothing but does not dodge you, and a player on fast walk leaves him behind until he comes back into range.
 - Harbours are not built in the 3D island.
 - There is no switch in the game to pause the motion. Only the system setting for reduced motion is honoured.
@@ -84,3 +91,5 @@ Sources:
 ## Credits
 
 The boy's body and moves start from the free Universal Base Characters and Universal Animation Library by Quaternius (CC0 1.0). `scripts/paint/boy.py` turns them into `public/paint/walk/boy.bin`; the packs themselves are not in the repo.
+
+The dog is the Shiba Inu from the Animated Animal Pack by Quaternius (CC0 1.0), from https://poly.pizza/bundle/Animated-Animal-Pack-ILAPXeUYiS. `scripts/paint/shiba.py` turns it into `public/paint/walk/dog.bin`.

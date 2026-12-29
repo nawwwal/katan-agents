@@ -57,9 +57,9 @@ const PARTS = {
   shirt: cloth('coral', 0.8, 0.85),
 } satisfies Record<string, Part>
 
-export type PartName = keyof typeof PARTS | `boy${number}`
+export type PartName = keyof typeof PARTS | `boy${number}` | `dog${number}`
 export type Lean = [number, number, number, number]
-export type Pose = { part: PartName; at: Float32Array; shade?: boolean; lean?: Lean }
+export type Pose = { part: PartName; at: Float32Array; shade?: boolean; lean?: Lean; rise?: number }
 
 export const buildCast = () => Object.fromEntries(Object.entries(PARTS as Record<string, Part>).map(([name, { solid, strokes }]) => {
   const s = createSolid()

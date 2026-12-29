@@ -1,7 +1,9 @@
-import bpy, glob, json, math, struct, sys
+import bpy, glob, math, os, sys
 import numpy as np
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from figure import pack
 
 packs, out = sys.argv[sys.argv.index('--') + 1:][:2]
 DRAWINGS = 12
@@ -268,15 +270,5 @@ print('pace', np.median(pace), [round(float(s), 2) for s in pace])
 
 lift = -min(lowest[:8])
 packed = [(np.stack([at[:, 1] * -1, at[:, 2] + (lift if i < 8 else -lowest[i]), at[:, 0] * -1], 1), np.stack([n[:, 1] * -1, n[:, 2], n[:, 0] * -1], 1)) for i, (at, n, _) in enumerate(poses)]
-span = max(np.abs(at).max() for at, _ in packed) * 1.001
 grid = np.stack([(points[:, 0] + points[:, 1] * 0.6), points[:, 2]], 1)
-meta = {'points': len(points), 'order': len(order), 'poses': len(packed), 'span': float(span), 'paints': PAINT, 'pace': float(np.median(pace)), 'tall': float(points[:, 2].max())}
-text = json.dumps(meta).encode(); text += b' ' * (-(len(text) + 4) % 4)
-with open(out, 'wb') as f:
-    f.write(struct.pack('<I', len(text))); f.write(text)
-    f.write((grid * 8000).round().astype('<i2').tobytes())
-    f.write(order.astype('<u2').tobytes()); f.write(b'\0' * (-(len(order) * 2) % 4))
-    for at, _ in packed: f.write((at / span * 32767).round().astype('<i2').tobytes()); f.write(b'\0' * (-(len(points) * 6) % 4))
-    f.write(coats.astype('u1').tobytes())
-    for _, n in packed: f.write((n * 127).round().astype('i1').tobytes())
-if '--look' in sys.argv: np.savez(out + '.npz', points=np.array([at for at, _ in packed]), normals=np.array([n for _, n in packed]), order=order, coats=coats)
+pack(out, grid, order, coats, packed, PAINT, pace=float(np.median(pace)), tall=float(points[:, 2].max()))

@@ -120,6 +120,7 @@ uniform mat4 view;
 uniform mat4 move;
 uniform float drop;
 uniform vec4 lean;
+uniform float rise;
 uniform sampler2D heights;
 out vec3 world;
 out vec3 slope;
@@ -131,7 +132,7 @@ void main() {
   slope = mat3(move) * seed;
   at = skin.xy;
   row = skin.z;
-  world += lean.xyz * smoothstep(0.05, 0.42, world.y - lean.w);
+  world += lean.xyz * smoothstep(0.05, rise, world.y - lean.w);
   if (drop > 0.5) world = fallen(world);
   gl_Position = view * vec4(world, 1.0);
 }`

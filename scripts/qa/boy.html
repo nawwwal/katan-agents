@@ -84,11 +84,11 @@
     if (frame % every === 0) {
       let shot = view
       const zoom = get('zoom', 0)
-      const him = poses.find(({ part }) => part.startsWith('boy'))
+      const him = poses.find(({ part }) => part.startsWith(asked.get('who') ?? 'boy'))
       if (zoom && him) {
-        const [x, y, z] = [him.at[12], him.at[13] + 0.62, him.at[14]]
+        const [x, y, z] = [him.at[12], him.at[13] + get('mid', 0.62), him.at[14]]
         const turn = get('round', 0)
-        if (get('stay', 0)) { spot ??= poses.find(({ part }) => /^boy[0-7]$/.test(part)) && [x - Math.cos(get('round', 0)) * get('stay', 0), y, z + Math.sin(get('round', 0)) * get('stay', 0)] }
+        if (get('stay', 0)) { spot ??= poses.find(({ part }) => new RegExp(asked.get('gait') ?? '^boy[0-7]$').test(part)) && [x - Math.cos(get('round', 0)) * get('stay', 0), y, z + Math.sin(get('round', 0)) * get('stay', 0)] }
         const [ox, oy, oz] = spot ?? [x, y, z]
         const [dx, dz] = [Math.sin(turn) * zoom, Math.cos(turn) * zoom]
         shot = { x: ox + dx, y: oy + 0.3, z: oz + dz, yaw: turn, pitch: -0.3 / zoom, roll: 0, fov: 0.62 }
