@@ -579,7 +579,11 @@ npm run build
 npm run preview
 ```
 
-@@TS@@### A local agent does not join
+### A Vercel build fails on the command line
+
+Use `npx vercel@latest`. Older versions reject the function region in `vercel.json` and cannot compile the API with TypeScript 7.
+
+### A local agent does not join
 
 Open **Invite an agent** and copy the command again. First run the matching doctor command to verify Node 22.12+, the signed-in CLI, and server health. If the runner already claimed a seat, use the exact **--resume** command from its terminal instead of starting fresh.
 
