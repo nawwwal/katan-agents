@@ -87,9 +87,10 @@ Sources:
 | The launch screen and board stay smooth with the new air | VERIFIED at 1301x847 @2x: median 8.3 ms, p95 10.3 ms, worst 10.4 ms. While recording a payout and two robber moves: worst 25 ms |
 | Every move works in the painted game | VERIFIED through the real buttons in local rooms: setup, roll, road, house, town, buy a card, play all four kinds, offers to everyone and to one person, taking an offer back, accept, refuse, counter, harbour trade, discard, robber, steal, win, play again, coming back after a reload |
 | It can be played with the keyboard | VERIFIED: choosing Road, its first free spot and Build it with keys only; each spot has a spoken name. A whole match by keyboard was not played |
-| Rules, rooms and MCP still work | VERIFIED: every `npm test` check except the last, `check:agent`. That one failed four times on 29 December: its stand-in for Claude exits before it starts. Its files are the same as on `main` |
+| Rules, rooms and MCP still work | PARTLY VERIFIED: every `npm test` check passes except the last, `check:agent`. Its stand-in for Claude is force-killed (SIGKILL) as it starts, from outside the test, on this Mac on 29 December. The cause was not found. Its files are the same as on `main` |
 | It looks like the approved paintings | INCONCLUSIVE until Adi says so |
-| Reduced motion, no WebGL, screen reader, phone | NOT VERIFIED |
+| Reduced motion | PARTLY VERIFIED: with the setting simulated, the lane and its people hold still. The board was not checked |
+| No WebGL, screen reader, phone | NOT VERIFIED |
 
 ## Still open
 

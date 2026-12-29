@@ -134,6 +134,11 @@ const choose = (seated: Seat): GameAction | undefined => {
     if (offers.length && counts['offer-trade'] !== undefined && counts['offer-trade'] <= (counts['broadcast-trade'] ?? 0)) return offers[0]
     if (offers.length) return { type: 'broadcast-trade', trade: { fromPlayerId: humanId, give: { [plenty]: 1 }, receive: { [scarce]: 1 } } }
   }
+  if (own.settlements.length) {
+    const short = (['ore', 'grain'] as const).toSorted((a, b) => own.resources[a] - (a === 'ore' ? 3 : 2) - own.resources[b] + (b === 'ore' ? 3 : 2))[0]
+    const swap = game.legalActions.find((action) => action.type === 'maritime-trade' && action.receive === short && !['ore', 'grain'].includes(action.give))
+    return swap ?? kinds('end-turn')[0] ?? best
+  }
   return best
 }
 
