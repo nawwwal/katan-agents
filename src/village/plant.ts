@@ -2,18 +2,24 @@ import type { GameDisplayState } from '../game/types'
 import { BLOCKS } from './blocks'
 import { HEATHER, MAY, type Prop, type Sower, type Tint } from './blocks/kit'
 import { clearance } from './corners'
-import { BLOSSOM, FOOTPRINT, type HeightAt, type Home } from './plots'
+import { BLOSSOM, FOOTPRINT, type HeightAt, type Home, type Root } from './plots'
 import { fbm2, METRES, PLATEAU, RIM, seeded, vertexPoint, type Land } from './land'
 import { layLanes } from './lanes'
 
-export type Plant = { x: number; y: number; z: number; yaw: number; size: number; tint: number; leaf: number; hedge: number; bloom: [number, number, number] }
+export type Plant = { x: number; y: number; z: number; yaw: number; size: number; tint: number; leaf: number; hedge: number; bloom: [number, number, number]; root?: Root }
 type Stand = { x: number; y: number; z: number; yaw: number; size?: number; tint?: Tint; seed?: number }
 type Marks = { read: (x: number, z: number) => { track: number; numeral: number; yard: number } }
 
 export type Stock = { pines: Plant[]; trees: Plant[]; shrubs: Plant[]; hedges: Plant[]; climbers: Plant[]; props: Map<Prop, Stand[]>; gates: Array<{ x: number; z: number; yaw: number; number?: number; seed: number }> }
 
 const NONE: Tint = [0, 0, 0]
+const HEDGED = 2.3
 const HIGHEST = PLATEAU + 26
+const BEDS: Record<Home['kind'], Array<[number, number, number, number]>> = {
+  cottage: [[-6.8, 2.7, 1.1, 1], [-5.7, 3.9, 0.95, 1], [-4, 3.8, 0.55, 1], [-0.7, 3.75, 0.55, 1], [0.9, 3.8, 0.6, 1], [5.2, 2.6, 0.95, 1], [6.9, 1.6, 1.15, 1], [7, -1.2, 1.1, 1], [-7, 0.4, 1.15, 1], [-6.9, -2.2, 1.1, 1], [-3.5, -4.1, 1, 1], [0.5, -4.1, 0.9, 1]],
+  lodge: [[-4.5, 2.2, 1.15, 0], [-3.4, 4.1, 0.9, 1], [3.1, 4.2, 1.05, 1], [4.7, 2.6, 1.2, 1], [4.8, -1.9, 1.2, 0], [-4.7, -1.4, 1.1, 1], [0.2, -4.2, 1, 0]],
+  church: [[-5.4, 2.4, 1.6, 0], [-5.5, 0, 1.3, 1], [-3.4, 4.6, 1.1, 1], [3.4, 4.7, 1.3, 1], [5.4, 2.6, 1.4, 0], [5.5, -2, 1.4, 1], [5.4, -5, 1.7, 0], [-5.4, -4.4, 1.7, 0]],
+}
 const GORSE: Tint = [0.80, 0.50, 0.02]
 
 export const plantOut = (land: Land, heightAt: HeightAt, ink: Marks, game: Pick<GameDisplayState, 'roadOwners' | 'players' | 'buildings'>, homes: Home[]): Stock => {
@@ -108,15 +114,16 @@ export const plantOut = (land: Land, heightAt: HeightAt, ink: Marks, game: Pick<
     const roll = seeded(`${land.seed}/lane/${lane.edgeId}/dress`)
     const owner = game.roadOwners[lane.edgeId]
     const color = game.players.find((player) => player.id === owner)?.color
-    const ends = land.board.edges[lane.edgeId].vertices.map((id) => (game.buildings[id] ? 9 : 5.5))
+    const ends = land.board.edges[lane.edgeId].vertices.map((id) => (game.buildings[id] ? 7 : 4))
     for (const { side, verge, gate, number } of lane.sides) {
       const gated = (along: number, half = 2) => Math.abs(along - gate) < half
       if (color) {
         for (let along = ends[0]; along < lane.length - ends[1]; along += 1.72) {
           if (gated(along) && verge !== 'cliff') continue
+          const middle = lane.at(along, 0)
           const { x, z, yaw } = lane.at(along, (2.52 + Math.sin(along * 0.31 + side * 2 + lane.angle * 9) * 0.24) * side)
           if (heightAt(x, z) < 8 || clearance(homes, x, z) < 0.7) continue
-          stock.hedges.push({ x, y: heightAt(x, z) - 0.06, z, yaw, size: 0.86 + Math.sin(along * 0.52 + side) * 0.10 + roll() * 0.16, tint: 0.35 + roll() * 0.3, leaf: 1.6 + along, hedge: (side > 0 ? 30 : 10) + Math.min(2, Math.max(-2, (heightAt(x + Math.sin(yaw), z + Math.cos(yaw)) - heightAt(x - Math.sin(yaw), z - Math.cos(yaw))) / 2)), bloom: BLOSSOM[color] })
+          stock.hedges.push({ x, y: heightAt(x, z) - 0.06, z, yaw, size: 0.86 + Math.sin(along * 0.52 + side) * 0.10 + roll() * 0.16, tint: 0.35 + roll() * 0.3, leaf: 1.6 + along, root: [middle.x, heightAt(middle.x, middle.z), middle.z, HEDGED], hedge: (side > 0 ? 30 : 10) + Math.min(2, Math.max(-2, (heightAt(x + Math.sin(yaw), z + Math.cos(yaw)) - heightAt(x - Math.sin(yaw), z - Math.cos(yaw))) / 2)), bloom: BLOSSOM[color] })
         }
       }
       if (verge !== 'cliff' && verge !== 'heather') {
@@ -136,7 +143,7 @@ export const plantOut = (land: Land, heightAt: HeightAt, ink: Marks, game: Pick<
       }
       if (!color) {
         for (let along = 5; along < lane.length - 5; along += 3.4) {
-          const { x, z } = lane.at(along, (4.9 + roll() * 0.5) * side)
+          const { x, z } = lane.at(along, (3.6 + roll() * 0.5) * side)
           const pick = roll()
           const size = roll()
           const lush = fbm2(x * 0.03 + 17, z * 0.03 + 51, 2)
@@ -197,14 +204,13 @@ export const plantOut = (land: Land, heightAt: HeightAt, ink: Marks, game: Pick<
     const { x, z } = vertexPoint(land.board, vertexId)
     const pick = roll()
     if (game.buildings[vertexId]) {
-      const city = game.buildings[vertexId].type === 'city'
-      const stands: Array<[Prop, number]> = city ? [['bus', 9], ['terrace', 8], ['terrace', 11], ['bench', 7], ['lamp', 8], ['lamp', 9]] : [['bench', 7.5], ['lamp', 6]]
+      const stands: Array<[Prop, number]> = game.buildings[vertexId].type === 'city' ? [['bench', 7], ['lamp', 6], ['lamp', 8]] : [['bench', 7], ['lamp', 5.5]]
       for (const [kind, far] of stands) for (let tries = 0; tries < 14; tries += 1) {
         const angle = roll() * Math.PI * 2
         const px = x + Math.cos(angle) * far
         const pz = z + Math.sin(angle) * far
-        if (ink.read(px, pz).track > 0.12 || clearance(homes, px, pz) < 1.6 || heightAt(px, pz) < 11) continue
-        prop(kind, { x: px, z: pz, yaw: Math.atan2(-Math.cos(angle), -Math.sin(angle)), seed: roll(), tint: kind === 'terrace' ? BLOSSOM[game.players.find((player) => player.id === game.buildings[vertexId].playerId)?.color ?? 'ivory'] : undefined })
+        if (ink.read(px, pz).track > 0.12 || clearance(homes, px, pz) < 1.2 || heightAt(px, pz) < 11) continue
+        prop(kind, { x: px, z: pz, yaw: Math.atan2(-Math.cos(angle), -Math.sin(angle)), seed: roll() })
         break
       }
       continue
@@ -221,45 +227,17 @@ export const plantOut = (land: Land, heightAt: HeightAt, ink: Marks, game: Pick<
   for (const home of homes) {
     const roll = seeded(`${land.seed}/garden/${home.vertexId}/${home.x.toFixed(1)}`)
     const print = FOOTPRINT[home.kind]
-    const c = Math.cos(home.yaw)
-    const s = Math.sin(home.yaw)
+    const [c, s] = [Math.cos(home.yaw), Math.sin(home.yaw)]
     const place = (lx: number, lz: number) => ({ x: home.x + lx * c + lz * s, z: home.z - lx * s + lz * c })
-    if (home.kind === 'church') continue
-    for (let index = 0; index < 24; index += 1) {
-      const along = (roll() - 0.5) * (print.length + 1.4)
-      const front = roll() < 0.45
-      const pick = roll()
-      const size = roll()
-      if (front && Math.abs(along) < print.length * 0.30) continue
-      const { x, z } = place(along, front ? print.width / 2 + 0.7 : -print.width / 2 - 0.7 - roll() * 8)
-      if (ink.read(x, z).track > 0.35) continue
-      stock.shrubs.push({ ...plant(x, z, 0.40 + size * size * 0.62, pick, 1, pick < 0.72 ? BLOSSOM[home.color] : NONE), y: Math.max(heightAt(x, z), home.y - 0.5) - 0.1 })
+    for (const [u, v, size, blooming] of BEDS[home.kind]) {
+      const { x, z } = place(u, v)
+      if (ink.read(x, z).track > 0.6) continue
+      stock.shrubs.push({ ...plant(x, z, size * (0.9 + roll() * 0.24), 0.3 + roll() * 0.3, 1, blooming ? BLOSSOM[home.color] : NONE), y: Math.max(heightAt(x, z), home.y - 0.5) - 0.1, root: home.root })
     }
-    const outside = (kind: Prop, lx: number, lz: number, turn = 0, tint?: Tint) => {
-      const { x, z } = place(lx, lz)
-      if (ink.read(x, z).track > 0.25 || clearance(homes, x, z) < 0.35 || heightAt(x, z) < 11 || heightAt(x, z) < home.y - 0.6) return
-      prop(kind, { x, z, y: kind === 'washing' ? heightAt(x, z) : Math.max(heightAt(x, z), home.y - 0.6), yaw: home.yaw + turn, seed: roll(), tint })
-    }
-    if (roll() < 0.6) { const { x, z } = place(0, print.width / 2 + 0.02); stock.climbers.push({ x, y: home.y, z, yaw: home.yaw, size: 1, tint: roll(), leaf: 1, hedge: 0, bloom: BLOSSOM[home.color] }) }
-    outside('pots', 1.4, print.width / 2 + 0.6, 0, BLOSSOM[home.color])
-    if (roll() < 0.5) outside('washing', 0, -print.width / 2 - 4.4, 0.1)
-    if (roll() < 0.45) outside('terrace', -print.length / 2 - 3, 0.4, 0, BLOSSOM[home.color])
-    if (roll() < 0.5) outside('bicycle', print.length * 0.38, print.width / 2 + 0.45, Math.PI / 2, [[0.08, 0.2, 0.42], [0.5, 0.09, 0.06], [0.09, 0.26, 0.18]][Math.floor(roll() * 3)] as Tint)
-    const deep = print.width / 2 + 9.5
-    for (let step = 0; step < 22; step += 1) {
-      const t = step / 21
-      const half = print.length / 2 + 4.6
-      const run = t * (deep * 2 + half * 2)
-      const [lx, lz] = run < deep ? [-half, 1.5 - run] : run < deep + half * 2 ? [run - deep - half, 1.5 - deep] : [half, 1.5 - deep + (run - deep - half * 2)]
-      const { x, z } = place(lx + (roll() - 0.5) * 0.5, lz + (roll() - 0.5) * 0.5)
-      const size = roll()
-      const pick = roll()
-      if (ink.read(x, z).track > 0.12 || clearance(homes, x, z) < 1.3 || heightAt(x, z) < 12 || !free(x, z, 1, 0)) continue
-      stock.shrubs.push(plant(x, z, 0.52 + size * 0.34, 0.3 + pick * 0.3, 1, pick > 0.72 ? BLOSSOM[home.color] : NONE))
-    }
-    for (const [side, back] of [[-1, 2], [1, 3.5], [0.2, 6.5], [-0.5, 8]]) {
+    if (home.kind === 'cottage' && roll() < 0.6) { const { x, z } = place(-2, -print.width / 2 - 4.6); if (free(x, z, 2, 0)) prop('washing', { x, z, yaw: home.yaw + 0.1, seed: roll() }) }
+    for (const [side, back] of [[-1, 3], [1, 4.5], [0.2, 7]]) {
       const { x, z } = place(side * (print.length / 2 + 2.8 + roll() * 1.6), -print.width / 2 - back - roll() * 2)
-      if (free(x, z, 1.8, 0) && heightAt(x, z) > 11) stock.trees.push(plant(x, z, 0.42 + roll() * 0.34, roll()))
+      if (free(x, z, 2.4, 0) && heightAt(x, z) > 11) stock.trees.push(plant(x, z, 0.46 + roll() * 0.34, roll()))
     }
   }
   return stock

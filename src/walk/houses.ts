@@ -1,15 +1,21 @@
 import type { Home } from '../village/plots'
-import { FOOTPRINT } from '../village/plots'
-import { noise2, seeded } from '../village/noise'
+import { noise2 } from '../village/noise'
 import type { PaintName } from './paints'
 import type { P3, Solid } from './solid'
 
-const pane = (s: Solid, at: (u: number, v: number, out: number) => P3, u: number, v: number, wide: number, high: number, bars: [number, number], frame: PaintName = 'cream', edge = 0.14) => {
+type Wall = (u: number, v: number, out: number) => P3
+const front = (z: number, x = 0): Wall => (u, v, out) => [x + u, v, z + out]
+const back = (z: number): Wall => (u, v, out) => [-u, v, z - out]
+const right = (x: number, z = 0): Wall => (u, v, out) => [x + out, v, z - u]
+const left = (x: number, z = 0): Wall => (u, v, out) => [x - out, v, z + u]
+
+const pane = (s: Solid, at: Wall, u: number, v: number, wide: number, high: number, bars: [number, number], arch = 0, glass: PaintName = 'lattice') => {
+  const frame: PaintName = 'cream'
+  const edge = 0.14
   const flat = (u0: number, v0: number, u1: number, v1: number, out: number, paint: PaintName) => s.quad(at(u0, v0, out), at(u1, v0, out), at(u1, v1, out), at(u0, v1, out), paint)
   const [l, r, b, t] = [u - wide / 2, u + wide / 2, v, v + high]
-  const out = 0.09
-  flat(l, b, r, t, 0.02, 'glass')
-  const bar = (u0: number, v0: number, u1: number, v1: number, deep = out) => {
+  flat(l, b, r, t, 0.02, glass)
+  const bar = (u0: number, v0: number, u1: number, v1: number, deep = 0.09) => {
     flat(u0, v0, u1, v1, deep, frame)
     s.quad(at(u0, v1, deep), at(u1, v1, deep), at(u1, v1, 0), at(u0, v1, 0), frame)
     s.quad(at(u0, v0, 0), at(u1, v0, 0), at(u1, v0, deep), at(u0, v0, deep), frame)
@@ -17,205 +23,197 @@ const pane = (s: Solid, at: (u: number, v: number, out: number) => P3, u: number
     s.quad(at(u0, v0, 0), at(u0, v0, deep), at(u0, v1, deep), at(u0, v1, 0), frame)
   }
   bar(l - edge, b - edge, r + edge, b, 0.18)
-  bar(l - edge, t, r + edge, t + edge)
   bar(l - edge, b, l, t)
   bar(r, b, r + edge, t)
+  if (arch) {
+    const bow = (k: number, i: number): [number, number] => { const a = Math.PI * (1 - i / 6); return [u + Math.cos(a) * (wide / 2 + k), t + Math.sin(a) * (arch + k)] }
+    for (let i = 0; i < 6; i += 1) {
+      const [p, q, m, n] = [bow(0, i), bow(0, i + 1), bow(edge, i + 1), bow(edge, i)]
+      s.tri(at(u, t, 0.02), at(q[0], q[1], 0.02), at(p[0], p[1], 0.02), glass)
+      s.quad(at(p[0], p[1], 0.09), at(q[0], q[1], 0.09), at(m[0], m[1], 0.09), at(n[0], n[1], 0.09), frame)
+    }
+  } else bar(l - edge, t, r + edge, t + edge)
   for (let i = 1; i < bars[0]; i += 1) { const x = l + (wide * i) / bars[0]; bar(x - 0.03, b, x + 0.03, t, 0.06) }
   for (let i = 1; i < bars[1]; i += 1) { const y = b + (high * i) / bars[1]; bar(l, y - 0.03, r, y + 0.03, 0.05) }
 }
 
-const front = (z: number, x = 0) => (u: number, v: number, out: number): P3 => [x + u, v, z + out]
-const back = (z: number) => (u: number, v: number, out: number): P3 => [-u, v, z - out]
-const right = (x: number) => (u: number, v: number, out: number): P3 => [x + out, v, -u]
-const left = (x: number) => (u: number, v: number, out: number): P3 => [x - out, v, u]
-
-const chimney = (s: Solid, x: number, z: number, from: number, to: number, seed: number) => {
-  s.box(x, from, z, 0.95, to - from, 0.8, 'cream')
-  s.box(x, to - 0.32, z, 1.14, 0.22, 0.98, 'cream')
-  const pots = seed > 0.5 ? [-0.24, 0.24] : [0]
-  for (const off of pots) s.drum(x + off, to, z, 0.17, 0.55, 'clay', 'dark', 7, 0.8)
+export type Slope = { eave: [P3, P3]; top: [P3, P3]; open: [boolean, boolean] }
+const cut = (from: P3, to: P3, t: number): P3 => [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t, from[2] + (to[2] - from[2]) * t]
+export const onSlope = ({ eave, top }: Slope, u: number, v: number): P3 => cut(cut(top[0], top[1], u), cut(eave[0], eave[1], u), v)
+export const outOf = ({ eave: [a, b], top: [d, c] }: Slope): P3 => {
+  const [p, q] = [[c[0] - a[0], c[1] - a[1], c[2] - a[2]], [d[0] - b[0], d[1] - b[1], d[2] - b[2]]]
+  const n = [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]]
+  const long = Math.hypot(n[0], n[1], n[2]) || 1
+  return [n[0] / long, n[1] / long, n[2] / long]
 }
 
-export const roofOf = (kind: Home['kind'], seed: number) => {
-  if (kind === 'hall') return { eave: 3.6, ridge: 8.2, over: 0.7, gable: 0.5, thick: 0.5, sag: 0.2 }
-  const roll = seeded(`roof/${seed}`)
-  return { eave: 2.75 + roll() * 0.45, ridge: 5.7 + roll() * 0.7 - (kind === 'small' ? 0.6 : 0), over: 0.55, gable: 0.45, thick: 0.42, sag: 0.16 }
-}
+const COTTAGE: Slope[] = [
+  { eave: [[-6.45, 3.45, 3.65], [3.0, 3.45, 3.65]], top: [[-6.45, 8.05, 0], [3.0, 8.05, 0]], open: [true, true] },
+  { eave: [[3.0, 3.45, -3.65], [-6.45, 3.45, -3.65]], top: [[3.0, 8.05, 0], [-6.45, 8.05, 0]], open: [true, true] },
+  { eave: [[6.3, 3.0, 1.65], [6.3, 3.0, -3.0]], top: [[2.45, 4.4, 1.65], [2.45, 4.4, -3.0]], open: [true, true] },
+]
+const LODGE: Slope[] = [
+  { eave: [[-4.2, 3.35, 3.7], [4.2, 3.35, 3.7]], top: [[-0.95, 7.5, 0], [0.95, 7.5, 0]], open: [false, false] },
+  { eave: [[4.2, 3.35, 3.7], [4.2, 3.35, -3.7]], top: [[0.95, 7.5, 0], [0.95, 7.5, 0]], open: [false, false] },
+  { eave: [[4.2, 3.35, -3.7], [-4.2, 3.35, -3.7]], top: [[0.95, 7.5, 0], [-0.95, 7.5, 0]], open: [false, false] },
+  { eave: [[-4.2, 3.35, -3.7], [-4.2, 3.35, 3.7]], top: [[-0.95, 7.5, 0], [-0.95, 7.5, 0]], open: [false, false] },
+]
+export const slopesOf = ({ kind }: Home) => kind === 'cottage' ? COTTAGE : kind === 'lodge' ? LODGE : []
+export const fluesOf = ({ kind }: Home): P3[] => kind === 'cottage' ? [[-1.64, 10.9, 0.4]] : kind === 'lodge' ? [[-0.6, 9.5, 0.5]] : []
 
-export const chimneyOf = ({ kind, seed }: Home) => ({ x: (seeded(`flue/${seed}`)() < 0.5 ? -1 : 1) * (FOOTPRINT[kind].length / 2 - 0.75), y: roofOf(kind, seed).ridge + 2.3 })
-
-type Roof = { long: number; wide: number; eave: number; ridge: number; over: number; gable: number; thick: number; sag: number; seed: number; paint: PaintName }
-
-const thatch = (s: Solid, { long, wide, eave, ridge, over, gable, thick, sag, seed, paint }: Roof) => {
-  const [across, down] = [14, 7]
-  const reach = wide / 2 + over
-  const fall = (ridge - eave) / (wide / 2)
-  const top = (i: number, j: number, side: 1 | -1): P3 => {
-    const [u, v] = [(i / across) * 2 - 1, j / down]
-    const x = u * (long / 2 + gable)
-    const bend = (noise2(i * 0.45 + seed * 50, j * 0.5 + side * 7) - 0.5) * 0.3
-    const lip = (noise2(i * 1.3 + seed * 90, side * 3) - 0.5) * 0.3
-    const z = v * (reach + lip * v * v)
-    const drop = z * fall
-    const swell = Math.sin(v * Math.PI) * 0.16
-    return [x, ridge + thick - drop - sag * (1 - u * u) * (1 - v) + swell + bend * v * (1 - v) * 2, side * z]
+const thatch = (s: Solid, slope: Slope, seed: number, thick = 0.46) => {
+  const [across, down] = [12, 6]
+  const n = outOf(slope)
+  const at = (i: number, j: number): P3 => {
+    const [u, v] = [i / across, j / down]
+    const p = onSlope(slope, u, v * (1 + (noise2(i * 1.3 + seed * 90, 3) - 0.5) * 0.06 * v))
+    const inner = slope.open[0] ? 1 : Math.sin(Math.PI * Math.min(1, Math.max(0, u)))
+    const puff = (Math.sin(v * Math.PI) * 0.12 + (noise2(i * 0.5 + seed * 50, j * 0.6) - 0.5) * 0.26 * v) * inner
+    const dip = slope.open[0] ? -0.14 * Math.sin(u * Math.PI) * (1 - v) : 0
+    return [p[0] + n[0] * puff, p[1] + n[1] * puff + dip, p[2] + n[2] * puff]
   }
-  for (const side of [1, -1] as const) for (let i = 0; i < across; i += 1) {
-    for (let j = 0; j < down; j += 1) {
-      const [a, b, c, d] = [top(i, j + 1, side), top(i + 1, j + 1, side), top(i + 1, j, side), top(i, j, side)]
-      if (side > 0) s.quad(a, b, c, d, paint, true)
-      else s.quad(b, a, d, c, paint, true)
-    }
-    const [a, b] = [top(i, down, side), top(i + 1, down, side)]
-    const under = (p: P3): P3 => [p[0], p[1] - thick * 0.95, p[2] - side * 0.12]
-    if (side > 0) s.quad(under(a), under(b), b, a, paint, true)
-    else s.quad(under(b), under(a), a, b, paint, true)
-    const inner = (p: P3): P3 => [p[0], eave - 0.05, side * (wide / 2 - 0.05)]
-    if (side > 0) s.quad(inner(a), inner(b), under(b), under(a), 'dark')
-    else s.quad(inner(b), inner(a), under(a), under(b), 'dark')
-  }
-  for (const end of [0, across]) for (const side of [1, -1] as const) for (let j = 0; j < down; j += 1) {
-    const [a, b] = [top(end, j, side), top(end, j + 1, side)]
-    const low = (p: P3): P3 => [p[0], p[1] - thick * 1.05, p[2]]
-    if ((end === 0) === (side > 0)) s.quad(low(a), low(b), b, a, paint)
-    else s.quad(low(b), low(a), a, b, paint)
-    const wall = (p: P3): P3 => [Math.sign(p[0]) * long / 2, p[1] - thick * 1.05, p[2]]
-    if ((end === 0) === (side > 0)) s.quad(wall(a), wall(b), low(b), low(a), 'dark')
-    else s.quad(wall(b), wall(a), low(a), low(b), 'dark')
-  }
-  const cap = (u: number, side: number): P3 => { const p = top(((u + 1) / 2) * across, 0, 1); return [p[0], p[1] + 0.12 - Math.abs(side) * 0.55 * fall, side * 0.55] }
+  const under = (p: P3): P3 => [p[0] - n[0] * thick * 0.5, p[1] - thick, p[2] - n[2] * thick * 0.5]
   for (let i = 0; i < across; i += 1) {
-    const [u, w] = [(i / across) * 2 - 1, ((i + 1) / across) * 2 - 1]
-    s.quad(cap(u, 1), cap(w, 1), cap(w, 0), cap(u, 0), paint)
-    s.quad(cap(w, -1), cap(u, -1), cap(u, 0), cap(w, 0), paint)
+    for (let j = 0; j < down; j += 1) s.quad(at(i, j + 1), at(i + 1, j + 1), at(i + 1, j), at(i, j), 'thatch', true)
+    const [a, b] = [at(i, down), at(i + 1, down)]
+    s.quad(under(a), under(b), b, a, 'thatch', true)
+    for (let j = 0; j < down; j += 1) s.quad(under(at(i, j)), under(at(i + 1, j)), under(at(i + 1, j + 1)), under(at(i, j + 1)), 'dark')
+  }
+  for (let j = 0; j < down; j += 1) {
+    if (slope.open[0]) s.quad(at(0, j), under(at(0, j)), under(at(0, j + 1)), at(0, j + 1), 'thatch', true)
+    if (slope.open[1]) s.quad(at(across, j + 1), under(at(across, j + 1)), under(at(across, j)), at(across, j), 'thatch', true)
   }
 }
 
-const shell = (s: Solid, long: number, wide: number, eave: number, ridge: number, deep: number, wall: PaintName) => {
-  const [x, z] = [long / 2, wide / 2]
-  s.quad([-x, -deep, z], [x, -deep, z], [x, eave, z], [-x, eave, z], wall, true)
-  s.quad([x, -deep, -z], [-x, -deep, -z], [-x, eave, -z], [x, eave, -z], wall, true)
-  for (const side of [1, -1]) {
-    const e = side * x
-    s.quad([e, -deep, side * z], [e, -deep, -side * z], [e, eave, -side * z], [e, eave, side * z], wall, true)
-    s.tri([e, eave, side * z], [e, eave, -side * z], [e, ridge, 0], wall, true)
+const walls = (s: Solid, x0: number, x1: number, z0: number, z1: number, low: number, high: number, paint: PaintName) => {
+  s.quad([x0, low, z1], [x1, low, z1], [x1, high, z1], [x0, high, z1], paint, true)
+  s.quad([x1, low, z0], [x0, low, z0], [x0, high, z0], [x1, high, z0], paint, true)
+  s.quad([x1, low, z1], [x1, low, z0], [x1, high, z0], [x1, high, z1], paint, true)
+  s.quad([x0, low, z0], [x0, low, z1], [x0, high, z1], [x0, high, z0], paint, true)
+}
+const peak = (s: Solid, x: number, side: 1 | -1, z: number, low: number, high: number, paint: PaintName) => s.tri([x, low, side * z], [x, low, -side * z], [x, high, 0], paint, true)
+
+const flag = (s: Solid, x: number, z: number, from: number, to: number, paint: PaintName, long: number, high: number, pennant: boolean) => {
+  s.beam([x, from, z], [x, to, z], 0.14, 'timber')
+  s.box(x, to, z, 0.26, 0.26, 0.26, 'gold')
+  const [dx, dz] = [0.81, -0.58]
+  const fold = (t: number, y: number): P3 => { const bend = Math.sin(t * 5) * 0.14; return [x + dx * t * long + dz * bend, to - 0.2 + y + Math.sin(t * 4) * 0.1, z + dz * t * long - dx * bend] }
+  for (let i = 0; i < 4; i += 1) {
+    const [t, u] = [i / 4, (i + 1) / 4]
+    const edge = (k: number): [number, number] => pennant ? [-high * (0.5 + 0.5 * (1 - k)), -high * 0.5 * k] : [-high, 0]
+    const [a, b, c, d] = [fold(t, edge(t)[0]), fold(u, edge(u)[0]), fold(u, edge(u)[1]), fold(t, edge(t)[1])]
+    s.quad(a, b, c, d, paint)
+    s.quad(b, a, d, c, paint)
   }
 }
 
-const doorway = (s: Solid, x: number, z: number, canopy: boolean) => {
-  s.box(x, 0, z + 0.03, 1.34, 2.24, 0.16, 'cream')
-  s.box(x, 0.06, z + 0.09, 1.0, 2.02, 0.12, 'door')
-  s.box(x + 0.34, 1.0, z + 0.17, 0.08, 0.14, 0.06, 'gold')
-  s.box(x, -0.5, z + 0.5, 1.6, 0.56, 0.8, 'stone')
-  if (!canopy) return
-  s.quad([x - 1, 2.35, z + 0.95], [x + 1, 2.35, z + 0.95], [x + 1, 2.95, z], [x - 1, 2.95, z], 'thatch', true)
-  s.quad([x - 1, 2.2, z + 0.95], [x + 1, 2.2, z + 0.95], [x + 1, 2.35, z + 0.95], [x - 1, 2.35, z + 0.95], 'thatch')
-}
-
-const cottage = (s: Solid, home: Home, small: boolean) => {
-  const roll = seeded(`house/${home.seed}`)
-  const { length: long, width: wide } = FOOTPRINT[home.kind]
-  const roof = roofOf(home.kind, home.seed)
-  const { eave, ridge } = roof
+const cottage = (s: Solid, home: Home) => {
   const wall = home.color
-  shell(s, long, wide, eave, ridge, 1.8, wall)
-  s.box(0, -1.8, 0, long + 0.16, 2.05, wide + 0.16, 'stone')
-  thatch(s, { long, wide, ...roof, seed: home.seed, paint: 'thatch' })
-  const at = front(wide / 2)
-  const door = (roll() - 0.5) * long * 0.24
-  doorway(s, door, wide / 2, roll() < 0.6)
-  const slots = small ? [-0.32, 0.32] : [-0.38, -0.19, 0.19, 0.38]
-  for (const slot of slots) if (Math.abs(slot * long - door) > 1.5) pane(s, at, slot * long, 0.95, 1.05, 1.15, [2, 2])
-  for (const slot of slots) if (roll() < 0.7) pane(s, back(wide / 2), slot * long, 0.95, 1.05, 1.15, [2, 2])
-  for (const side of [right(long / 2), left(long / 2)]) {
-    if (roll() < 0.75) pane(s, side, (roll() - 0.5) * 1.2, 0.95, 1.1, 1.2, [2, 2])
-    pane(s, side, 0, eave + 0.35, 0.95, 1.15, [2, 2])
-  }
-  const lights = small ? [0] : [-0.26, 0.26]
-  for (const slot of lights) {
-    const x = slot * long
-    const z = wide / 2 - 0.35
-    const [low, high] = [eave - 0.2, eave + 1.35]
-    s.box(x, low, z - 0.75, 1.7, high - low, 1.5, wall)
-    pane(s, front(z), x, low + 0.42, 1.0, 0.95, [2, 2])
-    const [cx, top] = [1.15, high + 0.62]
-    s.quad([x - cx, high - 0.12, z + 0.35], [x, top, z + 0.35], [x, top + 0.1, z - 2.2], [x - cx, high + 0.1, z - 2.2], 'thatch', true)
-    s.quad([x, top, z + 0.35], [x + cx, high - 0.12, z + 0.35], [x + cx, high + 0.1, z - 2.2], [x, top + 0.1, z - 2.2], 'thatch', true)
-    s.tri([x - 0.85, high, z], [x + 0.85, high, z], [x, top - 0.15, z], wall)
-    for (const side of [-1, 1]) s.beam([x + side * cx, high - 0.2, z + 0.36], [x, top - 0.08, z + 0.36], 0.2, 'thatch')
-  }
-  const stack = chimneyOf(home).x
-  chimney(s, stack, 0, eave, ridge + 1.75, roll())
-  if (!small && roll() < 0.5) chimney(s, -stack * 0.4, 0.1, ridge - 1, ridge + 1.4, roll())
+  walls(s, -5.9, 2.5, -3, 3, -1.8, 3.9, wall)
+  peak(s, 2.5, 1, 3, 3.9, 7.5, wall)
+  peak(s, -5.9, -1, 3, 3.9, 7.5, wall)
+  COTTAGE.forEach((slope, i) => thatch(s, slope, home.seed + i * 0.17))
+  const face = front(3)
+  pane(s, face, -4.4, 1.15, 0.86, 1.25, [2, 2])
+  pane(s, face, 0.58, 1.15, 0.86, 1.25, [2, 2])
+  s.box(-2.08, 0, 3.02, 1.5, 2.84, 0.1, 'slate')
+  s.box(-2.08, 0, 3.06, 1.24, 2.7, 0.14, 'door')
+  for (const x of [-2.5, -2.08, -1.66]) s.box(x, 0.02, 3.14, 0.04, 2.64, 0.02, 'slate')
+  for (const y of [0.5, 2.1]) s.box(-2.08, y, 3.15, 1.1, 0.1, 0.03, 'iron')
+  s.box(-1.64, 1.2, 3.18, 0.09, 0.16, 0.08, 'gold')
+  s.box(-2.08, -0.4, 3.6, 1.9, 0.48, 1.1, 'stone')
+  pane(s, back(-3), -0.8, 1.15, 0.86, 1.25, [2, 2])
+  pane(s, back(-3), 4.2, 1.15, 0.86, 1.25, [2, 2])
+  pane(s, left(-5.9), 0, 1.2, 0.86, 1.25, [2, 2])
+  pane(s, left(-5.9), 0, 4.5, 0.7, 0.9, [2, 2])
+  s.box(-1.64, 6.6, 0.4, 1.35, 3.1, 1.35, home.color === 'coral' ? 'coral' : 'cream')
+  s.box(-1.64, 9.45, 0.4, 1.5, 0.25, 1.5, 'cream')
+  s.box(-1.64, 9.7, 0.4, 0.8, 1.1, 0.8, 'clay', 'dark')
+  flag(s, -6.6, -0.1, -1, 9.3, home.color, 1.75, 1.35, false)
+  s.quad([5.9, -1.5, 1.3], [5.9, -1.5, -2.7], [5.9, 2.8, -2.7], [5.9, 2.8, 1.3], 'timber', true)
+  s.quad([5.9, -1.5, -2.7], [2.5, -1.5, -2.7], [2.5, 3.9, -2.7], [5.9, 2.8, -2.7], 'timber', true)
+  s.quad([5.82, -1.5, -2.6], [5.82, -1.5, 1.3], [5.82, 2.7, 1.3], [5.82, 2.7, -2.6], 'dark')
+  s.quad([2.5, -1.5, -2.6], [5.9, -1.5, -2.6], [5.9, 2.7, -2.6], [2.5, 3.8, -2.6], 'dark')
+  s.quad([2.54, 0.01, 1.3], [5.8, 0.01, 1.3], [5.8, 0.01, -2.6], [2.54, 0.01, -2.6], 'dark')
+  for (let i = 0; i < 6; i += 1) s.box(5.93, -1.5, 1.0 - i * 0.68, 0.06, 4.25, 0.08, 'trunk')
+  s.box(5.78, -1.5, 1.3, 0.34, 4.3, 0.34, 'timber')
+  s.box(2.7, -1.5, 1.3, 0.3, 5.2, 0.3, 'timber')
+  s.beam([2.55, 3.72, 1.32], [5.95, 2.62, 1.32], 0.28, 'timber')
+  ;[[3.4, 0.36], [4.12, 0.36], [4.84, 0.36], [5.4, 0.36], [3.76, 0.98], [4.48, 0.98], [5.2, 0.98], [3.4, 1.6], [4.12, 1.6], [4.84, 1.6], [3.76, 2.2], [4.48, 2.15]].forEach(([x, y]) => s.wheel(x, y, -0.35 + ((x * 7.1) % 0.4), 0.35, 2.8, 'trunk', 'wheat', 9))
+  const [bx, bz] = [2.35, 3.95]
+  s.drum(bx, -0.1, bz, 0.5, 0.8, 'timber', 'timber', 10, 1.22)
+  s.drum(bx, 0.7, bz, 0.61, 0.8, 'timber', 'dark', 10, 0.82)
+  for (const [y, r] of [[0.2, 0.575], [0.62, 0.635], [1.15, 0.58]]) s.drum(bx, y, bz, r, 0.1, 'iron', 'iron', 10, 1)
+  s.drum(bx, 0.7, bz, 0.6, 0.78, 'timber', 'dark', 10, 0.84)
+  s.box(3.5, 0, 2.3, 1.1, 1.1, 1.1, 'timber')
+  for (const y of [0, 0.92]) s.box(3.5, y, 2.3, 1.2, 0.18, 1.2, 'timber')
+  for (const [x, z] of [[2.95, 2.85], [4.05, 2.85], [4.05, 1.75]]) s.box(x, 0, z, 0.18, 1.1, 0.18, 'timber')
 }
 
-const barn = (s: Solid, home: Home) => {
-  const roll = seeded(`house/${home.seed}`)
-  const { length: long, width: wide } = FOOTPRINT[home.kind]
-  const [eave, ridge] = [3.2, 6.6 + roll() * 0.5]
-  shell(s, long, wide, eave, ridge, 1.8, roll() < 0.5 ? 'timber' : 'slate')
-  s.box(0, -1.8, 0, long + 0.1, 1.95, wide + 0.1, 'stone')
-  const [x, z] = [long / 2 + 0.35, wide / 2 + 0.3]
-  const low = eave - (0.3 * (ridge - eave)) / (wide / 2)
-  for (const side of [1, -1]) {
-    const [a, b, c, d]: P3[] = [[-x, low + 0.14, side * z], [x, low + 0.14, side * z], [x, ridge + 0.14, 0], [-x, ridge + 0.14, 0]]
-    if (side > 0) s.quad(a, b, c, d, 'slate', true)
-    else s.quad(b, a, d, c, 'slate', true)
-    s.beam([-x, low, side * z], [x, low, side * z], 0.2, 'timber')
+const lodge = (s: Solid, home: Home) => {
+  walls(s, -3.6, 3.6, -3.1, 3.1, -1.8, 4, home.color)
+  LODGE.forEach((slope, i) => thatch(s, slope, home.seed + i * 0.21))
+  const face = front(3.1)
+  const side = right(3.6)
+  if (home.variant === 1) {
+    pane(s, face, -1.5, 0.1, 1.05, 1.75, [1, 1], 0.52, 'door')
+    pane(s, face, 1.25, 1.1, 0.8, 1.15, [2, 2])
+    pane(s, side, -0.4, 1.1, 0.8, 1.15, [2, 2])
+    pane(s, side, 1.7, 1.1, 0.8, 1.15, [2, 2])
+  } else {
+    pane(s, face, -1.5, 1.1, 0.8, 1.15, [2, 2])
+    pane(s, face, 1.35, 1.1, 0.8, 1.15, [2, 2])
+    if (home.variant === 0) pane(s, side, 0.4, 0.1, 1.05, 1.75, [1, 1], 0.52, 'door')
+    else for (const u of [-1.8, 0, 1.8]) pane(s, side, u, 1.1, 0.8, 1.15, [2, 2])
   }
-  for (const end of [1, -1]) {
-    const e = end * (long / 2 + 0.04)
-    const [gz, gh] = [wide / 2 - 0.35, eave - 0.15]
-    const flip = (p: P3): P3 => [p[0], p[1], p[2] * end]
-    s.quad(flip([e, 0.1, gz]), flip([e, 0.1, -gz]), flip([e, gh, -gz]), flip([e, gh, gz]), 'glass')
-    s.tri(flip([e, gh, gz]), flip([e, gh, -gz]), flip([e, ridge - 0.5, 0]), 'glass')
-    const f = e + end * 0.1
-    for (const side of [1, -1]) {
-      s.beam([f, 0, side * (wide / 2 - 0.15)], [f, eave, side * (wide / 2 - 0.15)], 0.3, 'timber')
-      s.beam([f + end * 0.25, low, side * z], [f + end * 0.25, ridge + 0.05, 0], 0.34, 'timber')
-      s.beam([f, 0, side * wide * 0.17], [f, ridge - 0.5 - (ridge - eave) * 0.36, side * wide * 0.17], 0.13, 'timber')
-    }
-    s.beam([f, gh, wide / 2 - 0.2], [f, gh, -wide / 2 + 0.2], 0.22, 'timber')
-  }
-  for (const slot of [-0.28, 0, 0.28]) if (roll() < 0.8) pane(s, front(wide / 2), slot * long, 0.3, 1.5, 2.1, [2, 1], 'timber', 0.1)
-  for (const slot of [-0.25, 0.25]) pane(s, back(wide / 2), slot * long, 1, 1.4, 1.2, [2, 1], 'timber', 0.1)
-}
-
-const hall = (s: Solid, home: Home) => {
-  const { length: long, width: wide } = FOOTPRINT.hall
-  const roof = roofOf('hall', home.seed)
-  const { eave, ridge } = roof
-  shell(s, long, wide, eave, ridge, 1.8, home.color)
-  s.box(0, -1.8, 0, long + 0.2, 2.1, wide + 0.2, 'stone')
-  thatch(s, { long, wide, ...roof, seed: home.seed, paint: 'thatch' })
-  doorway(s, 0, wide / 2, true)
-  for (const slot of [-0.4, -0.27, -0.14, 0.14, 0.27, 0.4]) { pane(s, front(wide / 2), slot * long, 0.7, 1.3, 2.1, [2, 3]); pane(s, back(wide / 2), slot * long, 0.7, 1.3, 2.1, [2, 3]) }
-  for (const side of [right(long / 2), left(long / 2)]) { pane(s, side, -1.7, 0.8, 1.2, 1.9, [2, 3]); pane(s, side, 1.7, 0.8, 1.2, 1.9, [2, 3]); pane(s, side, 0, 4, 1.4, 1.9, [2, 3]) }
-  s.box(0, ridge, 0, 1.3, 1.5, 1.3, 'cream')
-  s.drum(0, ridge + 1.5, 0, 1.15, 1.7, 'slate', 'slate', 4, 0.01)
+  pane(s, back(-3.1), 1.4, 1.1, 0.8, 1.15, [2, 2])
+  pane(s, back(-3.1), -1.4, 0.1, 1.05, 1.75, [1, 1], 0.52, 'door')
+  pane(s, left(-3.6), 0, 1.1, 0.8, 1.15, [2, 2])
+  s.box(-0.6, 6, 0.5, 1.15, 3, 1.15, 'cream')
+  s.box(-0.6, 9, 0.5, 1.25, 0.32, 1.25, 'clay', 'dark')
 }
 
 const church = (s: Solid, home: Home) => {
-  s.box(0, -1.8, 0, 5, 15.4, 5, home.color)
-  s.box(0, -1.8, 0, 5.3, 2.3, 5.3, 'stone')
-  s.box(0, 8.2, 0, 5.25, 0.35, 5.25, 'cream')
-  s.box(0, 13.4, 0, 5.5, 0.45, 5.5, 'cream')
-  for (const turn of [front(2.5), back(2.5), right(2.5), left(2.5)]) {
-    pane(s, turn, 0, 9.6, 1.2, 2.5, [2, 4])
-    pane(s, turn, 0, 4.4, 0.9, 2, [2, 3])
+  const wall = home.color
+  const roof: PaintName = wall === 'coral' ? 'crimson' : wall === 'blue' ? 'cobalt' : 'thatch'
+  const [z0, z1] = [-5.8, 3.4]
+  const [eave, ridge] = [5.2, 9.6]
+  walls(s, -4.3, 4.3, z0, z1, -1.8, eave, wall)
+  s.tri([-4.3, eave, z1], [4.3, eave, z1], [0, ridge, z1], wall, true)
+  s.tri([4.3, eave, z0], [-4.3, eave, z0], [0, ridge, z0], wall, true)
+  for (const side of [1, -1]) {
+    const run = (x: number, up: number): number => ridge + up - Math.abs(x) * ((ridge - eave) / 4.3)
+    const deck: P3[] = [[side * 4.8, run(4.8, 0.3), z1 + 0.4], [side * 4.8, run(4.8, 0.3), z0 - 0.4], [0, run(0, 0.3), z0 - 0.4], [0, run(0, 0.3), z1 + 0.4]]
+    if (side > 0) s.quad(deck[0], deck[1], deck[2], deck[3], roof, true)
+    else s.quad(deck[1], deck[0], deck[3], deck[2], roof, true)
+    for (const z of [z1 + 0.4, z0 - 0.4]) s.beam([side * 4.8, run(4.8, 0.1), z], [0, run(0, 0.1), z], 0.3, roof)
+    s.beam([side * 4.75, run(4.8, 0.05), z1 + 0.4], [side * 4.75, run(4.8, 0.05), z0 - 0.4], 0.26, 'cream')
+    const face = side > 0 ? right(4.3) : left(-4.3)
+    for (const z of [-0.6, 3.4]) pane(s, face, side > 0 ? z : -z, 1.5, 0.95, 1.9, [2, 3], 0.55)
   }
-  doorway(s, 0, 2.5, false)
-  s.drum(0, 13.85, 0, 3.7, 8, 'slate', 'slate', 4, 0.01)
-  s.beam([0, 21.6, 0], [0, 23.2, 0], 0.12, 'gold')
-  shell(s, 0.01, 0.01, 0, 0, 0, 'cream')
+  pane(s, back(z0), 0, 2, 1.4, 2.6, [2, 3], 0.8)
+  pane(s, front(z1), -3.1, 1.5, 0.7, 1.4, [1, 2], 0.4)
+  walls(s, -1.95, 1.95, 1.7, 5.6, -1.8, 13.2, wall)
+  s.box(0, 13.0, 3.65, 4.3, 0.36, 4.3, 'cream')
+  for (const face of [front(5.6), right(1.95, 3.65), left(-1.95, 3.65), back(1.7)]) pane(s, face, 0, 9.9, 0.85, 1.6, [1, 1], 0.5)
+  pane(s, front(5.6), 0, 0.3, 1.5, 2.2, [1, 1], 0.95, 'door')
+  s.box(0.45, 1.4, 5.72, 0.12, 0.2, 0.1, 'gold')
+  s.box(0, -0.6, 6.2, 2.6, 0.75, 1.2, 'cream')
+  s.box(0, -0.6, 6.9, 3.2, 0.5, 1.2, 'cream')
+  const top: P3 = [0, 20.2, 3.65]
+  const base: P3[] = [[-2.35, 13.35, 6], [2.35, 13.35, 6], [2.35, 13.35, 1.3], [-2.35, 13.35, 1.3]]
+  const mid = (p: P3): P3 => [p[0] * 0.62, 15.3, 3.65 + (p[2] - 3.65) * 0.62]
+  base.forEach((p, i) => { const q = base[(i + 1) % 4]; s.quad(p, q, mid(q), mid(p), roof, true); s.tri(mid(p), mid(q), top, roof, true) })
+  flag(s, 0, 3.65, 19.8, 22.6, home.color, 2, 1.05, true)
 }
 
 export const raise = (s: Solid, homes: Home[]) => {
   for (const home of homes) {
     s.at(home.x, home.y, home.z, home.yaw, home.scale)
-    if (home.kind === 'barn') barn(s, home)
-    else if (home.kind === 'hall') hall(s, home)
-    else if (home.kind === 'church') church(s, home)
-    else cottage(s, home, home.kind === 'small')
+    s.root(home.root)
+    if (home.kind === 'cottage') cottage(s, home)
+    else if (home.kind === 'lodge') lodge(s, home)
+    else church(s, home)
   }
+  s.root()
 }

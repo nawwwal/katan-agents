@@ -158,8 +158,8 @@ export const createStage = (host: HTMLElement) => {
       const long = piece.points.slice(1).reduce((sum, [x, y], i) => sum + Math.hypot(x - piece.points[i][0], y - piece.points[i][1]), 0)
       on.save()
       on.lineJoin = 'round'
-      on.lineCap = 'butt'
       for (const [color, wide, aside, dash] of [['rgba(30, 18, 92, .55)', 2.7, 0.3, undefined], ['#d9824e', 1.12, 0.1, undefined], ['#fbd9a0', 0.94, 0, undefined], ['#fff0cf', 0.4, -0.16, [23, 9, 11, 5]], ['rgba(222, 128, 84, .8)', 0.13, 0.24, [9, 17, 15, 12]]] as const) {
+        on.lineCap = dash ? 'butt' : 'round'
         on.setLineDash(dash ? dash.map((part) => part * piece.thick * 0.12) : [long * piece.front, long * 2])
         if (dash && piece.front < 1) continue
         on.beginPath()
@@ -346,7 +346,7 @@ export const createStage = (host: HTMLElement) => {
   }
   const leave = () => { life?.look(); hovered = undefined; redo() }
   const page = () => {
-    const grain = Math.min(2, Math.max(1, fit.scale * ratio))
+    const grain = 2
     const sheet = document.createElement('canvas')
     sheet.width = Math.round((WIDE + 2 * WING) * grain)
     sheet.height = Math.round(HIGH * grain)
@@ -357,12 +357,14 @@ export const createStage = (host: HTMLElement) => {
   }
   const portrait = () => {
     const viewer = props!.game.players.find((player) => player.id === props!.viewerPlayerId)
-    const [isle, goods] = [page(), page()]
-    if (life) life.portrait(isle.on, isle.sheet.width)
-    else isle.on.drawImage(land, -WING, 0, WIDE + 2 * WING, HIGH)
+    const [isle, bare, goods] = [page(), page(), page()]
+    for (const { on, sheet } of [isle, bare]) {
+      if (life) life.portrait(on, sheet.width, sheet === bare.sheet)
+      else on.drawImage(land, -WING, 0, WIDE + 2 * WING, HIGH)
+    }
     paint(isle.on, islandPieces(props!.game, [], {}).filter((piece) => piece.kind !== 'field' && !(life && isMark(piece))))
     paint(goods.on, truckPieces(props!.game, viewer?.resources ?? emptyResources()))
-    return { isle: isle.sheet, goods: goods.sheet }
+    return { isle: isle.sheet, bare: bare.sheet, goods: goods.sheet }
   }
   const open = (at: Point) => Boolean(props && !props.cinematic && !goals.length && (fieldAt(at) ?? -1) >= 0)
   let trip: Promise<Trip | undefined> | undefined

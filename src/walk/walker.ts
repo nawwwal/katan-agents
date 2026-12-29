@@ -1,3 +1,4 @@
+import { createRoute, STEEP } from './route'
 import { readHeight, SPAN, WALLS, type Country } from './survey'
 import type { View } from './view'
 
@@ -15,18 +16,29 @@ export const createWalker = (country: Country, start: Spot & { yaw: number }) =>
   let ground = country
   let [vx, vz, stride, roll, rest, stuck] = [0, 0, 0, 0, 9, 0]
   let level = readHeight(country.heights, at.x, at.z)
-  let goal: Spot | undefined
+  let goal: Spot[] | undefined
+  let route = createRoute(country)
   let coast = 0
 
   const height = (x: number, z: number) => readHeight(ground.heights, x, z)
   const shut = (x: number, z: number) => {
     const [i, j] = [Math.floor((x / SPAN + 0.5) * WALLS), Math.floor((z / SPAN + 0.5) * WALLS)]
-    return i < 0 || j < 0 || i >= WALLS || j >= WALLS || ground.walls[j * WALLS + i] > 0
+    return i < 0 || j < 0 || i >= WALLS || j >= WALLS || (ground.walls[j * WALLS + i] & 1) > 0
   }
   const open = (x: number, z: number) => {
     const y = height(x, z)
-    if (y < 2.2 || Math.abs(y - height(at.x, at.z)) > 0.02 + Math.hypot(x - at.x, z - at.z) * 1.15) return false
+    const long = Math.hypot(x - at.x, z - at.z)
+    if (y < 2.2 || Math.abs(y - height(at.x, at.z)) > 0.02 + long * STEEP * 1.25) return false
+    if (long > 1e-4) for (const turn of [-0.7, 0, 0.7]) {
+      const [c, s] = [Math.cos(turn), Math.sin(turn)]
+      const [dx, dz] = [((x - at.x) * c - (z - at.z) * s) / long, ((x - at.x) * s + (z - at.z) * c) / long]
+      if (height(x + dx * 1.3, z + dz * 1.3) - y > 1.25) return false
+    }
     return !shut(x, z) || shut(at.x, at.z)
+  }
+  const incline = () => {
+    const [x, z] = [at.x - Math.sin(at.yaw) * 14, at.z - Math.cos(at.yaw) * 14]
+    return 0.02 + Math.max(-0.2, Math.min(0.42, Math.atan((height(x, z) - height(at.x, at.z)) / 14) * 0.8))
   }
   const laneAhead = () => {
     const [fx, fz] = [-Math.sin(want.yaw), -Math.cos(want.yaw)]
@@ -51,9 +63,9 @@ export const createWalker = (country: Country, start: Spot & { yaw: number }) =>
   return {
     get at() { return at },
     get moving() { return Math.hypot(vx, vz) > 0.05 || Boolean(goal) || coast > 0.05 },
-    settle: (next: Country) => { ground = next },
+    settle: (next: Country) => { ground = next; route = createRoute(next); goal = undefined },
     look: (dx: number, dy: number) => { want.yaw += dx; want.pitch = Math.max(-0.7, Math.min(0.75, want.pitch + dy)); rest = 0; if (goal) goal = undefined },
-    walkTo: (spot: Spot) => { goal = spot; stuck = 0 },
+    walkTo: (spot: Spot) => { goal = route.find(at, spot); stuck = 0 },
     push: (metres: number) => { coast = Math.max(-16, Math.min(24, coast + metres)); goal = undefined },
     halt: () => { goal = undefined; coast = 0 },
     step: (dt: number, wish: Wish, calm: boolean): View => {
@@ -63,19 +75,21 @@ export const createWalker = (country: Country, start: Spot & { yaw: number }) =>
       want.yaw -= wish.turn * dt * 1.7
       let ahead = wish.ahead
       if (goal) {
-        const [dx, dz] = [goal.x - at.x, goal.z - at.z]
-        const far = Math.hypot(dx, dz)
-        if (far < 1.2 || stuck > 0.5) goal = undefined
+        while (goal.length > 1 && Math.hypot(goal[0].x - at.x, goal[0].z - at.z) < 1.5) goal.shift()
+        const [dx, dz] = goal.length ? [goal[0].x - at.x, goal[0].z - at.z] : [0, 0]
+        const far = Math.hypot(dx, dz) + (goal.length > 1 ? 4 : 0)
+        if (far < 1.2 || stuck > 0.8) goal = undefined
         else {
           const off = wrap(heading(dx, dz) - want.yaw)
           want.yaw += off * (1 - Math.exp(-dt * 3))
+          want.pitch += (incline() - want.pitch) * (1 - Math.exp(-dt * 1.4))
           ahead = Math.max(0, Math.cos(off)) * Math.min(1, far / 2.5)
         }
       } else if (!keyed && Math.abs(coast) > 0.05) ahead = Math.max(-1, Math.min(1, coast / 2))
       if (ahead > 0 && !goal && !wish.turn && !wish.side && rest > 0.55) {
         const lane = laneAhead()
         if (lane) want.yaw += wrap(heading(lane.x - at.x, lane.z - at.z) - want.yaw) * (1 - Math.exp(-dt * 2.4))
-        want.pitch += (0.02 - want.pitch) * (1 - Math.exp(-dt * 0.8))
+        want.pitch += (incline() - want.pitch) * (1 - Math.exp(-dt * 0.8))
       }
       const pace = (wish.fast ? 10 : 5.2) * (ahead < 0 ? 0.6 : 1)
       const long = Math.max(1, Math.hypot(ahead, wish.side))

@@ -1,25 +1,26 @@
 import type { Plant, Stock } from '../village/plant'
 import { seeded } from '../village/noise'
-import { FOOTPRINT, type Home } from '../village/plots'
-import { roofOf } from './houses'
+import type { Home, Root } from '../village/plots'
+import { onSlope, outOf, slopesOf } from './houses'
 import { paintId, type PaintName } from './paints'
 import type { Solid } from './solid'
 
-export const STROKE = 12
+export const STROKE = 16
 export const PLOT = 48
 
-type Chunk = { x: number; y: number; z: number; from: number; count: number }
+type Chunk = { x: number; y: number; z: number; from: number; count: number; own: boolean }
 export type Foliage = { strokes: Float32Array<ArrayBuffer>; chunks: Chunk[] }
 
 const petal = ([r, g, b]: readonly number[]): PaintName | undefined => r + g + b === 0 ? undefined : b > r ? 'azure' : g > 0.8 ? 'may' : g > 0.4 ? 'gold' : r < 0.6 ? 'heath' : 'red'
 
 export const createFoliage = () => {
   const bins = new Map<string, Array<{ rank: number; data: number[] }>>()
+  let root: Readonly<Root> = [0, 0, 0, 0]
   const lay = (rank: number, x: number, y: number, z: number, size: number, normal: [number, number, number], seed: number, paint: PaintName, stretch: number, lean: number, sway: number) => {
-    const key = `${Math.floor(x / PLOT)},${Math.floor(z / PLOT)}`
+    const key = `${Math.floor(x / PLOT)},${Math.floor(z / PLOT)}${root[3] ? ',own' : ''}`
     const bin = bins.get(key) ?? []
     if (!bin.length) bins.set(key, bin)
-    bin.push({ rank, data: [x, y, z, size, ...normal, seed, paintId[paint], stretch, lean, sway] })
+    bin.push({ rank, data: [x, y, z, size, ...normal, seed, paintId[paint], stretch, lean, sway, ...root] })
   }
   const clump = (roll: () => number, at: [number, number, number], reach: [number, number], stroke: number, count: number, paint: PaintName, stretch: number, sway: number, base = 0) => {
     lay(base * 0.5, at[0], at[1], at[2], reach[0] * 1.25, [0, -0.2, 0], roll(), paint, reach[1] / reach[0], 0, sway)
@@ -80,14 +81,16 @@ export const createFoliage = () => {
     const r = 1.15 * size
     clump(roll, [x, y + r * 0.42, z], [r * 0.84, r * 0.76], Math.min(0.62, r * 0.5), 14 + Math.round(r * 9), 'leaf', 1.2, 0.03)
     const paint = petal(bloom)
-    if (paint) blooms(roll, [x, y + r * 0.3, z], [r * 0.95, r * 0.9, r * 0.95, tint * 6], 13, paint, 0.11 + r * 0.07)
+    if (paint) blooms(roll, [x, y + r * 0.3, z], [r * 0.95, r * 0.9, r * 0.95, tint * 6], root[3] ? 62 : 13, paint, (root[3] ? 0.17 : 0.11) + r * 0.07)
   }
-  const hedge = (s: Solid, { x, y, z, yaw, size, bloom, hedge: side }: Plant) => {
+  const hedge = (s: Solid, plant: Plant) => {
+    const { x, y, z, yaw, size, bloom, hedge: side } = plant
     const roll = seeded(`hedge/${x.toFixed(2)}/${z.toFixed(2)}`)
     const [c, d] = [Math.cos(yaw), Math.sin(yaw)]
     const out = side > 20 ? 1 : -1
     const at = (along: number, over: number): [number, number] => [x + d * along - c * over * out, z + c * along + d * over * out]
     s.at(x, y, z, yaw)
+    root = plant.root ?? [0, 0, 0, 0]
     for (let i = 0; i < 4; i += 1) s.lump(out * (0.16 + roll() * 0.1), -0.25, (i - 1.5) * 0.44, 0.46, 0.6 + roll() * 0.34, 0.5, 'stone', roll() * 3, 0.17, 5)
     for (const along of [-0.45, 0.45]) {
       const [px, pz] = at(along, 0.55)
@@ -95,7 +98,8 @@ export const createFoliage = () => {
     }
     const [px, pz] = at(0, 0.5)
     const paint = petal(bloom)
-    if (paint) blooms(roll, [px, y + 0.62 * size, pz], [1.0, 0.95 * size, 0.82, yaw + Math.PI / 2], 36, paint, 0.21)
+    if (paint) blooms(roll, [px, y + 0.62 * size, pz], [1.0, 0.95 * size, 0.82, yaw + Math.PI / 2], 74, paint, 0.24)
+    root = [0, 0, 0, 0]
   }
   const climber = ({ x, y, z, yaw, bloom }: Plant) => {
     const roll = seeded(`climb/${x.toFixed(2)}/${z.toFixed(2)}`)
@@ -112,21 +116,28 @@ export const createFoliage = () => {
       if (paint && roll() < 0.62) lay(roll(), px + d * 0.12, y + high + (roll() - 0.5) * 0.3, pz + c * 0.12, 0.13 + roll() * 0.09, n, roll(), paint, 1, roll() * 3, 0.01)
     }
   }
-  const straw = ({ x, y, z, yaw, scale, kind, seed }: Home) => {
-    if (kind === 'barn' || kind === 'church') return
-    const roll = seeded(`straw/${seed}`)
-    const { length, width } = FOOTPRINT[kind]
-    const [c, d] = [Math.cos(yaw), Math.sin(yaw)]
-    const { eave, ridge, over, gable, thick } = roofOf(kind, seed)
-    const fall = (ridge - eave) / (width / 2)
-    const put = (lx: number, ly: number, lz: number, n: [number, number, number], size: number, lean: number, stretch: number) => lay(roll(), x + (lx * c + lz * d) * scale, y + ly * scale, z + (-lx * d + lz * c) * scale, size, [n[0] * c + n[2] * d, n[1], -n[0] * d + n[2] * c], roll(), 'thatch', stretch, lean, 0)
-    for (const side of [1, -1]) {
-      const reach = width / 2 + over
-      for (let u = -length / 2 - gable; u < length / 2 + gable; u += 0.085) put(u, ridge + thick - reach * fall - 0.24 - roll() * 0.16, side * (reach + 0.02), [0, 0.5, side * 0.8], 0.085 + roll() * 0.05, (roll() - 0.5) * 0.5, 4.4)
-      for (const end of [1, -1]) for (let t = 0.03; t < 1; t += 0.022) put(end * (length / 2 + gable + 0.03), ridge + thick * 0.7 - t * reach * fall - 0.08, side * t * reach, [end * 0.8, 0.4, side * 0.3], 0.09 + roll() * 0.06, (roll() - 0.5) * 1.5, 3.6)
-      for (let i = 0; i < length * 9; i += 1) { const t = 0.08 + roll() * 0.88; put((roll() - 0.5) * (length + gable * 2), ridge + thick - t * reach * fall + 0.13, side * t * reach, [0, 0.72, side * 0.69], 0.09 + roll() * 0.07, (roll() - 0.5) * 0.7, 5) }
+  const straw = (home: Home) => {
+    const roll = seeded(`straw/${home.seed}`)
+    const [c, d] = [Math.cos(home.yaw), Math.sin(home.yaw)]
+    root = home.root
+    for (const slope of slopesOf(home)) {
+      const n = outOf(slope)
+      const normal: [number, number, number] = [n[0] * c + n[2] * d, n[1], -n[0] * d + n[2] * c]
+      const put = (u: number, v: number, out: number, drop: number, size: number, lean: number, stretch: number) => {
+        const p = onSlope(slope, u, v)
+        const [lx, ly, lz] = [p[0] + n[0] * out, p[1] + n[1] * out - drop, p[2] + n[2] * out]
+        lay(roll(), home.x + lx * c + lz * d, home.y + ly, home.z - lx * d + lz * c, size, normal, roll(), 'thatch', stretch, lean, 0)
+      }
+      const [a, b] = slope.eave
+      const wide = Math.hypot(a[0] - b[0], a[2] - b[2])
+      const high = Math.hypot(slope.top[0][0] - a[0], slope.top[0][1] - a[1], slope.top[0][2] - a[2])
+      const narrow = Math.hypot(slope.top[0][0] - slope.top[1][0], slope.top[0][2] - slope.top[1][2]) / wide
+      for (let u = 0; u < 1; u += 0.085 / wide) put(u, 1, 0.02, 0.2 + roll() * 0.18, 0.085 + roll() * 0.05, (roll() - 0.5) * 0.5, 4.4)
+      slope.open.forEach((open, end) => { if (open) for (let v = 0.03; v < 1; v += 0.09 / high) put(end, v, 0.02, 0.1 + roll() * 0.14, 0.09 + roll() * 0.06, (roll() - 0.5) * 1.5, 3.6) })
+      for (let i = 0; i < wide * high * 1.6; i += 1) { const v = 0.04 + Math.sqrt(roll()) * 0.92; const lap = narrow + (1 - narrow) * v; put(0.5 + (roll() - 0.5), v, 0.14 * lap + 0.02, 0, 0.09 + roll() * 0.07, (roll() - 0.5) * 0.7, 5) }
+      for (let u = 0; u < narrow; u += 0.12 / wide) put(u / (narrow || 1), 0, 0.06, 0, 0.1 + roll() * 0.05, 1.3 + (roll() - 0.5), 3.4)
     }
-    for (let u = -length / 2 - gable; u < length / 2 + gable; u += 0.12) put(u, ridge + thick + 0.1, 0, [0, 1, 0], 0.1 + roll() * 0.05, 1.3 + (roll() - 0.5), 3.4)
+    root = [0, 0, 0, 0]
   }
   return {
     clump: (seed: number, at: [number, number, number], reach: [number, number], stroke: number, count: number, paint: PaintName) => clump(seeded(`cast/${seed}`), at, reach, stroke, count, paint, 1.1, 0),
@@ -134,7 +145,7 @@ export const createFoliage = () => {
       homes.forEach(straw)
       stock.trees.forEach((plant) => tree(s, plant))
       stock.pines.forEach((plant) => pine(s, plant))
-      stock.shrubs.forEach(shrub)
+      stock.shrubs.forEach((plant) => { root = plant.root ?? [0, 0, 0, 0]; shrub(plant); root = [0, 0, 0, 0] })
       stock.hedges.forEach((plant) => hedge(s, plant))
       stock.climbers.forEach(climber)
       for (const pot of stock.props.get('pots') ?? []) {
@@ -156,7 +167,7 @@ export const createFoliage = () => {
         bin.sort((a, b) => a.rank - b.rank)
         let [x, y, z] = [0, 0, 0]
         bin.forEach(({ data }, i) => { strokes.set(data, (from + i) * STROKE); x += data[0]; y += data[1]; z += data[2] })
-        chunks.push({ x: x / bin.length, y: y / bin.length, z: z / bin.length, from, count: bin.length })
+        chunks.push({ x: x / bin.length, y: y / bin.length, z: z / bin.length, from, count: bin.length, own: bin[0].data[15] > 0 })
         from += bin.length
       }
       return { strokes, chunks }

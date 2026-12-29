@@ -41,7 +41,9 @@ Variety comes from the board seed plus the name of the part, such as `<seed>/hom
 
 | Decision | Passed over |
 | --- | --- |
-| The painted board tears open into the 3D island at the same spot | A fade or a separate mode |
+| The painting stays stuck to the 3D island on the way down. The island is bent to line up with the painted corners and borders from above, and relaxes to life size as you land | Tearing the painting open (the first version: it read as two pictures); a fade or a separate mode |
+| What you build is one object in both views: the same cottage, or the same church and three lodges, at the same angle, in the owner's colour, with the same flower hedges along built roads only. It stands at board size from above and shrinks to life size | A cluster of different village houses at each corner (the first version: nobody recognised their own house) |
+| The flight looks up the ground, trees and roofs under it and lifts over them. A click finds a path round hills, trees, walls and houses, and stops at the nearest place you can stand | A straight line to the click, which went through hills |
 | Land at your own house | Land in the middle |
 | Lane hedges flower in the owner's colour | Coloured roads |
 | On the board, what you own blooms in your colour | Coloured ribbons and tokens |
@@ -95,6 +97,8 @@ Variety comes from the board seed plus the name of the part, such as `<seed>/hom
 | The boy's planted foot holds the ground | VERIFIED: under 0.5 cm of slide while a foot is down, from 10 to 13 cm before |
 | Walking stays smooth with the boy | VERIFIED at 1440x900: median 8.3 ms, p95 9.4 ms, with one long frame at the start |
 | The dog's paws hold the ground | VERIFIED on the baked drawings: 0.1 cm of slide in the gallop, 0.8 cm at worst in the walk |
+| No flight or walk goes through anything | VERIFIED in the page on 29 Dec: 54 of 54 flights stayed at least 1.2 m above the ground; 60 random walks had no step inside a wall, tree or house. Every walk that stopped more than 20 m short had been aimed at the sea |
+| The flight is smooth | VERIFIED at 2304x1328: median 8 ms, p95 10 ms, one frame of 58 ms at the start |
 | Walking stays smooth with all four characters | VERIFIED in the real game at 2356x1318 @2x: median 8.3 ms, p95 9.7 ms, no frame over 20 ms in 12 seconds of walking. The first walk-in has one frame of 92 ms just after landing |
 | Building, paying out and trading stay smooth | VERIFIED at 1440x900 @2x while recording: median 8.3 ms, p95 10.3 ms, worst 83 ms |
 | A real match works with characters | VERIFIED in a local room with two test players: lobby, setup, rolls, roads, a seven, discard, moving the robber (still drawn as the chalk giant then) |

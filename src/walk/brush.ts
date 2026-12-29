@@ -1,4 +1,5 @@
 import { PAINT_NAMES, paintId } from './paints'
+import { KNOTS, REACH } from './chart'
 import { SPAN } from './survey'
 
 const ROWS = (PAINT_NAMES.length * 2).toFixed(1)
@@ -46,6 +47,29 @@ vec2 brush(vec2 at, float far, float tile) {
 }
 `
 
+const MORPH = `
+uniform sampler2D shift;
+uniform float swell;
+vec2 slide(vec2 p) {
+  vec2 q = clamp(p / ${(REACH / (KNOTS - 1)).toFixed(3)} + ${((KNOTS - 1) / 2).toFixed(1)}, vec2(0.0), vec2(${(KNOTS - 1.001).toFixed(3)}));
+  ivec2 k = ivec2(floor(q));
+  vec2 f = q - floor(q);
+  return mix(mix(texelFetch(shift, k, 0).rg, texelFetch(shift, k + ivec2(1, 0), 0).rg, f.x), mix(texelFetch(shift, k + ivec2(0, 1), 0).rg, texelFetch(shift, k + ivec2(1, 1), 0).rg, f.x), f.y);
+}
+vec3 morph(vec3 p, vec4 root) {
+  if (swell <= 0.0) return p;
+  if (root.w > 0.0) {
+    float wall = clamp(p.y - root.y, 0.0, 3.4) * step(0.01, root.w);
+    p = root.xyz + (p - root.xyz) * (1.0 + root.w * swell);
+    p.z -= (p.y - root.y) * 0.25 * swell * step(0.01, root.w);
+    p.y += wall * (1.0 + root.w) * 0.8 * swell;
+    p.y += min(root.w, 1.8) * 1.5 * swell * step(0.01, root.w);
+  }
+  p.xz += slide(root.w > 0.0 ? root.xz : p.xz) * swell;
+  return p;
+}
+`
+
 const LEVEL = `
 float level(vec2 p) {
   vec2 q = p / 2.0 + 200.0;
@@ -61,13 +85,13 @@ vec3 fallen(vec3 p) {
 }
 `
 
-export const LAND_AT = `${HEAD}
+export const LAND_AT = `${HEAD}${MORPH}
 in vec3 point;
 in vec3 seed;
 uniform mat4 view;
 out vec3 world;
 out vec3 slope;
-void main() { world = point; slope = seed; gl_Position = view * vec4(point, 1.0); }`
+void main() { world = point; slope = seed; gl_Position = view * vec4(morph(point, vec4(0.0)), 1.0); }`
 
 export const LAND = `${HEAD}${GRAIN}
 in vec3 world;
@@ -116,6 +140,7 @@ export const SOLID_AT = `${HEAD}
 layout(location = 0) in vec3 point;
 layout(location = 1) in vec3 seed;
 layout(location = 2) in vec3 skin;
+layout(location = 3) in vec4 root;
 uniform mat4 view;
 uniform mat4 move;
 uniform float drop;
@@ -126,7 +151,8 @@ out vec3 world;
 out vec3 slope;
 out vec2 at;
 flat out float row;
-${LEVEL}
+flat out float ground;
+${MORPH}${LEVEL}
 void main() {
   world = (move * vec4(point, 1.0)).xyz;
   slope = mat3(move) * seed;
@@ -134,7 +160,8 @@ void main() {
   row = skin.z;
   world += lean.xyz * smoothstep(0.05, rise, world.y - lean.w);
   if (drop > 0.5) world = fallen(world);
-  gl_Position = view * vec4(world, 1.0);
+  ground = root.w > 0.0 ? 0.0 : 1.0;
+  gl_Position = view * vec4(morph(world, root), 1.0);
 }`
 
 export const SOLID = `${HEAD}${GRAIN}
@@ -146,6 +173,7 @@ in vec3 world;
 in vec3 slope;
 in vec2 at;
 flat in float row;
+flat in float ground;
 out vec4 ink;
 void main() {
   vec3 n = normalize(slope);
@@ -157,7 +185,7 @@ void main() {
     float under = marks.g > 0.5 ? ${id('white')} : marks.r > 0.5 ? ${id('lane')} : floor(texture(fields, uv).r * 255.0 + 0.5);
     vec3 cool = tube(under, 1.0, ground.r * 0.86 + 0.07);
     if (figure > 0.5 && sunlit(world + vec3(0.0, 0.3, 0.0), 0.0) < 0.5) cool *= vec3(0.62, 0.60, 0.74);
-    ink = vec4(haze(cool, world), 1.0);
+    ink = vec4(haze(cool, world), ground);
     return;
   }
   bool straw = row == ${id('thatch')};
@@ -178,7 +206,7 @@ void main() {
   }
   vec3 tone = tube(row, 1.0 - lit, v);
   tone *= 0.96 + 0.08 * g.g;
-  ink = vec4(haze(tone, world), 1.0);
+  ink = vec4(haze(tone, world), ground);
 }`
 
 export const LEAF_AT = `${HEAD}
@@ -186,6 +214,7 @@ layout(location = 0) in vec2 corner;
 layout(location = 1) in vec4 place;
 layout(location = 2) in vec4 face;
 layout(location = 3) in vec4 make;
+layout(location = 4) in vec4 root;
 uniform mat4 view;
 uniform vec3 right;
 uniform vec3 up;
@@ -199,7 +228,8 @@ out vec2 at;
 out vec3 world;
 flat out vec3 tone;
 flat out float key;
-${LEVEL}
+flat out float ground;
+${MORPH}${LEVEL}
 void main() {
   float big = length(move[1].xyz);
   vec3 stand = (move * vec4(place.xyz, 1.0)).xyz;
@@ -214,10 +244,12 @@ void main() {
   float turn = make.z;
   c = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * (c * vec2(1.0, make.y));
   float clear = smoothstep(0.5, 3.0 + place.w * 1.6, length(stand - eye));
-  float grow = clear * big * place.w * 0.5 * keep / sqrt(max(share, 0.08));
+  float petal = step(0.01, root.w) * step(${id('red')}, make.x) * step(make.x, ${id('white')});
+  float grow = clear * big * place.w * 0.5 * keep * (1.0 + petal * swell * 0.8) / sqrt(max(share, 0.08));
   float sway = make.w * gust * (sin(beat * 1.7 + place.x * 0.21 + place.z * 0.13) + 0.5 * sin(beat * 3.1 + seed * 6.3));
   vec3 middle = stand + vec3(sway, sway * 0.2, sway * 0.6);
   world = middle + (right * c.x + up * c.y) * grow + turned * grow * 0.12;
+  ground = root.w > 0.0 ? 0.0 : 1.0;
   float facing = dot(normalize(turned + 1e-4), sun);
   float lit = step(0.02 + (seed - 0.5) * 0.3, facing) * step(0.1, length(turned));
   if (lit > 0.5) lit = sunlit(middle + turned * place.w * 0.35 + sun * place.w * 0.7, 0.0);
@@ -225,7 +257,7 @@ void main() {
   if (lit < 0.5 && (face.y > 0.45 || make.x == ${id('pine')}) && fract(seed * 31.7) < 0.15) { lit = 1.0; facing = 0.0; v *= 0.6; }
   v = lit > 0.5 ? clamp(v * 0.72 + facing * 0.30, 0.0, 1.0) : v * 0.9;
   tone = haze(tube(make.x, 1.0 - lit, v), middle);
-  gl_Position = view * vec4(world, 1.0);
+  gl_Position = view * vec4(morph(world, root), 1.0);
 }`
 
 export const MEADOW_AT = `${HEAD}
@@ -241,6 +273,7 @@ out vec2 at;
 out vec3 world;
 flat out vec3 tone;
 flat out float key;
+flat out float ground;
 ${LEVEL}
 void main() {
   float id = float(gl_InstanceID);
@@ -269,6 +302,7 @@ void main() {
   shape *= fade;
   float gust = sin(beat * 1.3 - p.x * 0.16 - p.y * 0.07) * 0.6 + 0.4 * sin(beat * 2.3 + p.y * 0.4 + key * 4.0);
   at = corner;
+  ground = 1.0;
   float up = corner.y * 0.5 + 0.5;
   vec2 c = corner * vec2(1.25 - up * 1.05, 1.0);
   vec3 foot = vec3(p.x, y - 0.04, p.y);
@@ -285,11 +319,12 @@ in vec2 at;
 in vec3 world;
 flat in vec3 tone;
 flat in float key;
+flat in float ground;
 out vec4 ink;
 void main() {
   vec2 hair = texture(grain, vec2(at.y * 0.16, at.x * 0.11) + key * 7.0).rg;
   if (abs(at.y) > 0.66 + hair.g * 0.5) discard;
-  ink = vec4(tone * (0.94 + 0.12 * hair.r), 1.0);
+  ink = vec4(tone * (0.94 + 0.12 * hair.r), ground);
 }`
 
 export const CROOK_AT = `#version 300 es
@@ -317,7 +352,7 @@ out vec4 ink;
 void main() {
   vec4 c = texture(figure, uv);
   if (c.a < 0.5) discard;
-  ink = vec4(haze(min(vec3(1.0), c.rgb / c.a), world), 1.0);
+  ink = vec4(haze(min(vec3(1.0), c.rgb / c.a), world), 0.0);
 }`
 
 export const SKY_AT = `#version 300 es
@@ -331,6 +366,7 @@ void main() { ray = ahead + right * point.x * lens.x + up * (point.y + lens.z) *
 
 export const SKY = `${HEAD}
 uniform sampler2D sky;
+uniform vec3 disc;
 uniform sampler2D grain;
 in vec3 ray;
 out vec4 ink;
@@ -338,7 +374,7 @@ const float TURN = 6.2831853;
 void main() {
   vec3 d = normalize(ray);
   float az = atan(d.x, -d.z);
-  float home = atan(sun.x, -sun.z);
+  float home = atan(disc.x, -disc.z);
   float high = asin(clamp(d.y, -1.0, 1.0)) + max(0.0, eye.y) / 4900.0;
   vec2 g = texture(grain, vec2(az, high) * vec2(2.6, 3.0)).rg - 0.5;
   vec2 fine = texture(grain, vec2(high, az) * vec2(3.0, 5.0)).rg - 0.5;
@@ -355,14 +391,21 @@ void main() {
 
 export const PRINT = `#version 300 es
 precision highp float;
+precision highp int;
+precision highp sampler2D;
 uniform sampler2D page;
 uniform sampler2D isle;
+uniform sampler2D bare;
+uniform sampler2D deep;
+uniform sampler2D first;
 uniform sampler2D goods;
 uniform sampler2D grain;
 uniform mat4 home;
 uniform vec3 eye;
 uniform vec3 crop;
-uniform float tear;
+uniform float hold;
+uniform float whole;
+uniform float close;
 uniform float drop;
 uniform vec2 size;
 uniform vec3 sun;
@@ -370,6 +413,8 @@ uniform float grade;
 in vec3 ray;
 const vec2 WINGED = vec2(1536.0 / 2048.0, 1.0);
 vec2 winged(vec2 at) { return (at - 0.5) * WINGED + 0.5; }
+${MORPH}
+float away(float d, float near) { return 2.0 * 5200.0 * near / (5200.0 + near - (d * 2.0 - 1.0) * (5200.0 - near)); }
 float dots(vec2 px, float tone) {
   vec2 cell = fract(mat2(0.866, 0.5, -0.5, 0.866) * px / 5.4) - 0.5;
   float want = sqrt(clamp(tone, 0.0, 1.0)) * 0.74;
@@ -379,7 +424,8 @@ float dots(vec2 px, float tone) {
 out vec4 ink;
 void main() {
   vec2 uv = gl_FragCoord.xy / size;
-  vec3 tone = texture(page, uv).rgb;
+  vec4 seen = texture(page, uv);
+  vec3 tone = seen.rgb;
   if (grade > 0.0) {
     vec2 px = gl_FragCoord.xy * 1440.0 / size.x;
     float toward = max(0.0, dot(normalize(ray), sun));
@@ -392,16 +438,21 @@ void main() {
     tone *= mix(vec3(1.0), vec3(0.56, 0.48, 0.84), clamp(under, 0.0, 1.0) * grade * (1.0 - 0.55 * smoothstep(0.5, 0.9, light)));
     tone = mix(tone, vec3(0.13, 0.05, 0.34), dots(px + 2.7, (under - 0.30) * 0.55 * (1.0 - light)) * 0.34 * grade);
   }
-  if (tear < 1.0) {
-    vec3 hit = eye + ray * (ray.y < -0.001 ? min(9000.0, (39.0 - eye.y) / ray.y) : 9000.0);
-    vec4 q = home * vec4(hit, 1.0);
-    vec2 at = winged(vec2(q.x / q.w * 0.5 + 0.5, 0.5 - q.y / q.w * 0.5));
-    vec4 mark = texture(grain, hit.xz / 420.0);
-    if (ray.y >= -0.001) mark = texture(grain, uv * 1.3);
-    float gate = tear * 1.2 - 0.1;
-    if (mark.r > gate && all(greaterThan(at, vec2(0.001))) && all(lessThan(at, vec2(0.999)))) tone = texture(isle, at).rgb;
-    float lip = smoothstep(0.035, 0.0, abs(mark.r - gate)) * step(0.5, mark.g) * step(0.01, tear);
-    tone = mix(tone, vec3(1.0, 0.86, 0.56), lip * 0.7);
+  if (hold > 0.0) {
+    float d = texture(deep, uv).r;
+    vec3 p = eye + ray * (d >= 1.0 ? (ray.y < -0.001 ? min(9000.0, -eye.y / ray.y) : 9000.0) : away(d, close));
+    vec3 o = p;
+    if (d < 1.0) for (int i = 0; i < 4; i += 1) o.xz = p.xz - slide(o.xz) * swell;
+    if (d < 1.0) p.xz += slide(o.xz) * (1.0 - swell);
+    vec4 q = home * vec4(p, 1.0);
+    vec2 at = vec2(q.x / q.w * 0.5 + 0.5, 0.5 - q.y / q.w * 0.5);
+    if (at.y < 0.004) at.y = 0.004 + 0.044 * abs(fract((0.004 - at.y) / 0.088 + 0.5) * 2.0 - 1.0);
+    float g = texture(grain, o.xz / 90.0).r;
+    float there = step(max(abs(at.x - 0.5), abs(at.y - 0.5)), 0.499) * step(0.0, q.w);
+    float hidden = d >= 1.0 || p.y < 0.8 ? 0.0 : smoothstep(26.0, 70.0, q.w - away(texture(first, vec2(at.x, 1.0 - at.y)).r, 20.0));
+    float keep = smoothstep(g * 0.55, g * 0.55 + 0.45, hold) * there * (1.0 - hidden * (1.0 - whole));
+    vec3 painted = mix(texture(bare, at).rgb, texture(isle, at).rgb, whole);
+    tone = mix(tone, painted, keep * mix(whole, 1.0, seen.a));
   }
   if (drop < 1.0) {
     vec2 at = vec2((uv.x - 0.5) * crop.x + 0.5, 1.0 - uv.y * crop.y);
@@ -421,11 +472,12 @@ void main() { world = vec3(eye.x + point.x, 0.0, eye.z + point.z); gl_Position =
 
 export const SEA = `${HEAD}${GRAIN}
 in vec3 world;
+uniform vec3 disc;
 out vec4 ink;
 void main() {
   float far = length(world - eye);
   vec2 ray = normalize(world.xz - eye.xz);
-  vec2 home = normalize(sun.xz);
+  vec2 home = normalize(disc.xz);
   vec2 side = vec2(-home.y, home.x);
   float turned = abs(dot(ray, side)) + (hash(floor(world.xz / 26.0)) - 0.5) * 0.12;
   vec2 across = vec2(dot(world.xz, side), dot(world.xz, home) * 1.3);

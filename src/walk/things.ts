@@ -83,15 +83,3 @@ export const furnish = (s: Solid, props: Map<Prop, Stand[]>) => {
     if (make) for (const stand of stands) { s.at(stand.x, stand.y, stand.z, stand.yaw, stand.size ?? 1); make(s, stand.seed ?? 0.5) }
   }
 }
-
-export const van = (s: Solid) => {
-  s.box(-0.5, 0.45, 0, 3.6, 1.75, 1.9, 'white')
-  s.box(1.75, 0.45, 0, 0.95, 0.85, 1.85, 'white')
-  s.quad([1.3, 1.3, 0.93], [2.2, 1.3, 0.93], [1.3, 2.15, 0.88], [1.3, 2.15, 0.88], 'glass')
-  s.quad([2.2, 1.3, -0.93], [1.3, 1.3, -0.93], [1.3, 2.15, -0.88], [1.3, 2.15, -0.88], 'glass')
-  s.quad([2.22, 1.3, 0.9], [2.22, 1.3, -0.9], [1.3, 2.18, -0.86], [1.3, 2.18, 0.86], 'glass')
-  s.box(-2.32, 1.25, 0, 0.05, 0.7, 1.5, 'glass')
-  for (const z of [-0.85, 0.85]) s.box(-2.32, 0.75, z, 0.06, 0.4, 0.16, 'red')
-  s.box(-2.33, 0.62, 0, 0.05, 0.16, 0.6, 'gold')
-  for (const x of [-1.5, 1.45]) for (const z of [-0.9, 0.9]) s.wheel(x, 0.38, z, 0.38, 0.2, 'iron', 'cream', 12)
-}

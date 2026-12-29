@@ -1,15 +1,18 @@
 import type { GameDisplayState, Terrain } from '../game/types'
+import { numeral } from '../painted/frame'
+import island from '../painted/island.json'
 import { landing, settle } from '../village/corners'
 import { createLand, lanePoint, METRES, vertexPoint, type Land } from '../village/land'
 import { NUMERALS, numberAt } from '../village/numerals'
 import { plantOut, type Stock } from '../village/plant'
 import { FOOTPRINT, type Home } from '../village/plots'
 import { createFoliage, type Foliage } from './foliage'
-import { chimneyOf, raise } from './houses'
+import { chartOf, metresAt } from './chart'
+import { fluesOf, raise } from './houses'
 import { paintId, type PaintName } from './paints'
 import { createSolid } from './solid'
 import type { Actor } from './stir'
-import { furnish, van } from './things'
+import { furnish } from './things'
 
 export const SPAN = 800
 export const STEP = 2
@@ -24,7 +27,10 @@ export type Country = {
   heights: Float32Array<ArrayBuffer>
   fields: Uint8Array<ArrayBuffer>
   map: ImageBitmap
+  tops: Float32Array<ArrayBuffer>
+  shift: Float32Array<ArrayBuffer>
   solids: Float32Array<ArrayBuffer>
+  plain: number
   foliage: Foliage
   homes: Home[]
   actors: Actor[]
@@ -33,6 +39,7 @@ export type Country = {
   landings: Record<string, Landing>
 }
 
+const PAINTED = island.fields as unknown as Record<string, { at: [number, number] }>
 const TURF: Record<Terrain, PaintName> = { wool: 'pasture', grain: 'wheat', lumber: 'floor', brick: 'clay', ore: 'ore', desert: 'heath' }
 
 export const readHeight = (heights: Float32Array, x: number, z: number) => {
@@ -77,7 +84,16 @@ const embank = (heights: Float32Array, board: Layout['board']) => {
   }
 }
 
-const drawMap = (land: Land, game: Layout) => {
+const paths = (land: Land, homes: Home[]) => homes.map((home): Array<[number, number]> => {
+  const { x, z } = vertexPoint(land.board, home.vertexId)
+  const out = FOOTPRINT[home.kind].width / 2 + 0.6
+  const [lx, lz] = [home.kind === 'cottage' ? -2.08 : 0, out]
+  const door: [number, number] = [home.x + lx * Math.cos(home.yaw) + lz * Math.sin(home.yaw), home.z - lx * Math.sin(home.yaw) + lz * Math.cos(home.yaw)]
+  const step: [number, number] = [door[0] + Math.sin(home.yaw) * 2.4, door[1] + Math.cos(home.yaw) * 2.4]
+  return [door, step, [x, z]]
+})
+
+const drawMap = (land: Land, game: Layout, homes: Home[]) => {
   const canvas = new OffscreenCanvas(SHEET, SHEET)
   const pen = canvas.getContext('2d', { alpha: false, willReadFrequently: true })!
   const scale = SHEET / SPAN
@@ -95,21 +111,24 @@ const drawMap = (land: Land, game: Layout) => {
   }
   for (const edgeId of Object.keys(land.board.edges)) {
     const points = laneOf(land.board, edgeId, 24)
-    for (const [width, tone] of [[8.4, 40], [7, 90], [5.8, 150], [4.4, 212], [2.8, 255]]) trace(points, width, `rgb(${tone} 0 0)`)
+    const built = Boolean(game.roadOwners[edgeId])
+    for (const [width, tone] of built ? [[8.4, 40], [7, 90], [5.8, 150], [4.4, 212], [2.8, 255]] : [[5, 40], [3.4, 90], [2.1, 140], [1.1, 170]]) trace(points, width, `rgb(${tone} 0 0)`)
   }
+  for (const line of paths(land, homes)) for (const [width, tone] of [[4.4, 60], [3, 130], [1.9, 220]]) trace(line, width, `rgb(${tone} 0 0)`)
   for (const [vertexId, building] of Object.entries(game.buildings)) {
     const { x, z } = vertexPoint(land.board, vertexId)
-    const reach = building.type === 'city' ? 8 : 4.6
+    const reach = building.type === 'city' ? 5.4 : 4.2
     for (const [extra, tone] of [[1.6, 90], [0.8, 160], [0, 255]]) { pen.fillStyle = `rgb(${tone} 0 0)`; pen.beginPath(); pen.arc(x, z, reach + extra, 0, Math.PI * 2); pen.fill() }
   }
   for (const plot of land.plots) {
     if (!plot.tile.number) continue
-    const spot = numberAt(land, game.buildings, plot)
+    const { at: [, py] } = PAINTED[plot.tile.id]
+    const spot = numberAt(plot, numeral(py) * metresAt(plot.x, 45, plot.z) * 1.45 * (plot.terrain === 'ore' ? 0.8 : 1))
     const glyph = NUMERALS[plot.tile.number]
     pen.save()
     pen.translate(spot.x, spot.z)
     pen.rotate(Math.atan2(spot.x, 820 - spot.z))
-    pen.scale(Math.min(spot.high * 0.9, 76 / glyph.wide) / 1000, spot.high / 1000)
+    pen.scale((spot.high * 0.62) / 1000, spot.high / 1000)
     const outline = new Path2D(glyph.path)
     pen.lineWidth = 34
     pen.strokeStyle = 'rgb(0 110 0)'
@@ -127,13 +146,14 @@ const drawMap = (land: Land, game: Layout) => {
   return { canvas, read }
 }
 
-const fence = (homes: Home[], stock: Stock) => {
+const fence = (homes: Home[], stock: Stock, lanes: Array<Array<[number, number]>>) => {
   const walls = new Uint8Array(WALLS * WALLS)
   const grain = WALLS / SPAN
-  const mark = (x: number, z: number, reach: number) => {
+  const mark = (x: number, z: number, reach: number, tone = 1) => {
     const [i, j, r] = [(x / SPAN + 0.5) * WALLS, (z / SPAN + 0.5) * WALLS, reach * grain]
-    for (let v = Math.floor(j - r); v <= j + r; v += 1) for (let u = Math.floor(i - r); u <= i + r; u += 1) if ((u + 0.5 - i) ** 2 + (v + 0.5 - j) ** 2 <= r * r) walls[v * WALLS + u] = 1
+    for (let v = Math.floor(j - r); v <= j + r; v += 1) for (let u = Math.floor(i - r); u <= i + r; u += 1) if ((u + 0.5 - i) ** 2 + (v + 0.5 - j) ** 2 <= r * r) walls[v * WALLS + u] = tone
   }
+  for (const lane of lanes) lane.forEach(([x, z], i) => { const [px, pz] = lane[Math.max(0, i - 1)]; for (const u of [0, 0.25, 0.5, 0.75]) mark(x + (px - x) * u, z + (pz - z) * u, 1.9, 2) })
   for (const { x, z, yaw, scale, kind } of homes) {
     const { length, width } = FOOTPRINT[kind]
     for (let lx = -length / 2; lx <= length / 2; lx += 0.45) for (let lz = -width / 2; lz <= width / 2; lz += 0.45) mark(x + (lx * Math.cos(yaw) + lz * Math.sin(yaw)) * scale, z + (lz * Math.cos(yaw) - lx * Math.sin(yaw)) * scale, 0.75)
@@ -144,9 +164,35 @@ const fence = (homes: Home[], stock: Stock) => {
   }
   for (const kind of ['walling', 'rail'] as const) for (const { x, z, yaw } of stock.props.get(kind) ?? []) for (const along of [-0.9, -0.3, 0.3, 0.9]) mark(x + Math.sin(yaw) * along, z + Math.cos(yaw) * along, 0.55)
   for (const kind of ['digger', 'dumper', 'logs', 'cabin', 'bus', 'terrace', 'turbine', 'stack', 'trough'] as const) for (const { x, z } of stock.props.get(kind) ?? []) mark(x, z, kind === 'cabin' ? 2.8 : 1.7)
+  for (const { x, z, yaw, kind } of homes) if (kind === 'cottage') for (const [lx, lz] of [[2.35, 3.95], [3.5, 2.4]]) mark(x + lx * Math.cos(yaw) + lz * Math.sin(yaw), z - lx * Math.sin(yaw) + lz * Math.cos(yaw), 0.85)
+  for (const { x, z, size } of stock.shrubs) if (size > 0.5) mark(x, z, size * 0.85)
   for (const { x, z } of stock.trees) mark(x, z, 0.55)
   for (const { x, z } of stock.pines) mark(x, z, 0.5)
   return walls
+}
+
+const terrace = (heights: Float32Array, { x, y, z, yaw, kind }: Home) => {
+  const { length, width } = FOOTPRINT[kind]
+  const [u, v] = [x, z].map((at) => at / STEP + (CELLS - 1) / 2)
+  for (let j = Math.floor(v) - 9; j <= v + 9; j += 1) for (let i = Math.floor(u) - 9; i <= u + 9; i += 1) {
+    const [dx, dz] = [(i - u) * STEP, (j - v) * STEP]
+    const [c, s] = [Math.cos(yaw), Math.sin(yaw)]
+    const far = Math.hypot(Math.max(0, Math.abs(dx * c - dz * s) - length / 2 - 1.6), Math.max(0, Math.abs(dx * s + dz * c) - width / 2 - 1.6))
+    const ease = Math.max(0, 1 - far / 5)
+    heights[j * CELLS + i] += (y - 0.06 - heights[j * CELLS + i]) * ease * ease * (3 - 2 * ease)
+  }
+}
+
+const crowns = (heights: Float32Array, stock: Stock, homes: Home[]) => {
+  const tops = Float32Array.from(heights)
+  const raiseTo = (x: number, z: number, reach: number, high: number) => {
+    const [u, v, r] = [x / STEP + (CELLS - 1) / 2, z / STEP + (CELLS - 1) / 2, Math.max(1, reach / STEP)]
+    for (let j = Math.ceil(v - r); j <= v + r; j += 1) for (let i = Math.ceil(u - r); i <= u + r; i += 1) if (i >= 0 && j >= 0 && i < CELLS && j < CELLS) tops[j * CELLS + i] = Math.max(tops[j * CELLS + i], high)
+  }
+  for (const { x, y, z, size } of stock.trees) raiseTo(x, z, 3 * size + 1, y + 9 * size)
+  for (const { x, y, z, size } of stock.pines) raiseTo(x, z, 2.4 * size + 1, y + 14 * size)
+  for (const { x, y, z, kind } of homes) raiseTo(x, z, FOOTPRINT[kind].length / 2 + 1, y + (kind === 'church' ? 23 : 11))
+  return tops
 }
 
 export const survey = (game: Layout): Country => {
@@ -163,35 +209,27 @@ export const survey = (game: Layout): Country => {
     const { plot, depth } = land.nearest(((i + 0.5) / FIELDS - 0.5) * SPAN, ((j + 0.5) / FIELDS - 0.5) * SPAN)
     fields[j * FIELDS + i] = paintId[depth < -3 ? 'pasture' : TURF[plot.terrain]]
   }
-  const homes = settle(land, heightAt, game)
-  const { canvas, read } = drawMap(land, game)
+  const { shift, stand } = chartOf(game.board, heightAt)
+  const homes = settle(land, heightAt, game, stand)
+  homes.forEach((home) => terrace(heights, home))
+  const { canvas, read } = drawMap(land, game, homes)
   const stock = plantOut(land, heightAt, { read }, game, homes)
   const solid = createSolid()
-  raise(solid, homes)
   furnish(solid, stock.props)
   const foliage = createFoliage()
   foliage.grow(solid, stock, homes)
   const landings = Object.fromEntries(Object.keys(game.board.vertices).map((id) => {
-    const { eye, yaw } = landing(land, heightAt, game, id)
-    return [id, { x: eye.x, z: eye.z, yaw }]
+    const { x, z, yaw } = landing(land, heightAt, game, homes, id)
+    return [id, { x, z, yaw }]
   }))
-  for (const [index, vertexId] of Object.keys(game.buildings).entries()) {
-    const edge = game.board.vertices[vertexId].edges[index % game.board.vertices[vertexId].edges.length]
-    const forward = game.board.edges[edge].vertices[0] === vertexId
-    const [a, b] = [0.42, 0.46].map((t) => lanePoint(game.board, edge, forward ? t : 1 - t))
-    const [dx, dz] = [b.x - a.x, b.z - a.z]
-    const long = Math.hypot(dx, dz)
-    const [px, pz] = [a.x - (dz / long) * 1.55, a.z + (dx / long) * 1.55]
-    solid.at(px, heightAt(px, pz), pz, Math.atan2(-dz, dx))
-    van(solid)
-  }
+  const plain = solid.count
+  raise(solid, homes)
+  const lanes = Object.keys(game.board.edges).map((id) => laneOf(game.board, id, 24))
   const actors: Actor[] = (['sheep', 'digger', 'tractor', 'turbine', 'washing', 'stack'] as const).flatMap((kind) => (stock.props.get(kind) ?? []).map(({ x, y, z, yaw, size = 1, seed }) => ({ kind, x, y: kind === 'stack' ? y + 12.2 * size : y, z, yaw, size: kind === 'stack' ? 2.2 * size : size, seed: seed ?? Math.abs(Math.sin(x * 12.9 + z * 78.2)) })))
-  for (const home of homes) {
-    if (home.kind === 'barn' || home.kind === 'church' || home.kind === 'hall') continue
-    const { x, y } = chimneyOf(home)
-    actors.push({ kind: 'chimney', x: home.x + x * Math.cos(home.yaw) * home.scale, y: home.y + y * home.scale, z: home.z - x * Math.sin(home.yaw) * home.scale, yaw: 0, size: 0.8, seed: Math.abs(Math.sin(home.x + home.z)) })
+  for (const home of homes) for (const [lx, ly, lz] of fluesOf(home)) {
+    actors.push({ kind: 'chimney', x: home.x + lx * Math.cos(home.yaw) + lz * Math.sin(home.yaw), y: home.y + ly, z: home.z - lx * Math.sin(home.yaw) + lz * Math.cos(home.yaw), yaw: 0, size: 0.8, seed: Math.abs(Math.sin(home.x + home.z)), root: home.root })
   }
-  return { actors, heights, fields, map: canvas.transferToImageBitmap(), solids: solid.finish(), foliage: foliage.finish(), homes, landings, walls: fence(homes, stock), lanes: Object.keys(game.board.edges).map((id) => laneOf(game.board, id, 24)) }
+  return { actors, heights, fields, shift, plain, tops: crowns(heights, stock, homes), map: canvas.transferToImageBitmap(), solids: solid.finish(), foliage: foliage.finish(), homes, landings, walls: fence(homes, stock, lanes), lanes }
 }
 
 export { METRES }

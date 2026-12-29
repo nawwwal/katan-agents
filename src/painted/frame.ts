@@ -8,6 +8,8 @@ const HIDDEN = 26
 
 export const nearness = (y: number) => 0.62 + ((y - 110) / 610) * 0.38
 
+export const numeral = (y: number) => Math.max(31, 25 + (y / 1.707 - 95) * 0.08)
+
 export const view = { side: 0 }
 
 export const fitFrame = (width: number, height: number): Fit => {

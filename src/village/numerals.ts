@@ -1,4 +1,4 @@
-import { vertexPoint, type Land, type Plot } from './land'
+import type { Plot } from './land'
 
 export const NUMERALS: Record<number, { wide: number; path: string }> = {
   2: { wide: 0.693, path: 'M343 248Q343 234 340 230Q338 226 324 226L288 226Q273 226 270 230Q268 233 266 247Q262 290 236 314Q210 339 154 339Q105 339 67 325Q29 310 -9 296Q-47 282 -97 282Q-134 282 -166 294Q-197 306 -220 329Q-237 346 -241 360Q-245 374 -255 374Q-260 374 -258 366Q-255 358 -248 345Q-241 332 -234 318Q-207 260 -152 203Q-97 147 -6 98Q63 61 124 24Q185 -13 230 -54Q276 -95 301 -144Q327 -193 327 -253Q327 -380 238 -440Q149 -500 2 -500Q-98 -500 -172 -467Q-245 -433 -286 -378Q-326 -322 -326 -255Q-326 -220 -310 -197Q-295 -175 -271 -165Q-248 -154 -224 -154Q-191 -154 -161 -177Q-132 -201 -132 -243Q-132 -271 -142 -286Q-153 -302 -167 -311Q-182 -321 -192 -329Q-203 -337 -203 -347Q-203 -364 -179 -384Q-156 -404 -116 -418Q-76 -432 -27 -432Q64 -432 108 -392Q152 -352 152 -270Q152 -217 132 -174Q111 -131 78 -96Q45 -61 7 -31Q-32 -2 -68 23Q-203 118 -273 224Q-343 330 -347 466Q-347 477 -344 482Q-341 487 -328 487L-283 487Q-268 487 -263 482Q-259 476 -255 467Q-245 446 -228 434Q-211 422 -182 422Q-147 422 -112 434Q-77 445 -40 461Q-2 477 42 488Q86 500 139 500Q202 500 249 476Q296 452 321 396Q347 341 343 248Z' },
@@ -13,30 +13,4 @@ export const NUMERALS: Record<number, { wide: number; path: string }> = {
   12: { wide: 1.307, path: 'M-653 460Q-653 477 -649 482Q-644 488 -627 488L-109 488Q-93 488 -89 482Q-85 477 -85 460L-85 424Q-85 410 -93 407Q-101 404 -114 404L-253 404Q-276 404 -282 399Q-288 394 -288 371L-288 -481Q-288 -494 -294 -497Q-300 -500 -314 -500L-340 -500Q-358 -500 -361 -492Q-365 -484 -371 -473Q-398 -415 -428 -387Q-459 -360 -499 -352Q-540 -345 -600 -344Q-619 -344 -625 -338Q-632 -333 -632 -314L-632 -282Q-632 -267 -625 -264Q-619 -260 -604 -260L-461 -260Q-445 -260 -441 -254Q-436 -248 -436 -231L-436 376Q-436 393 -441 399Q-446 404 -465 404L-626 404Q-642 404 -647 407Q-653 410 -653 425ZM650 257Q650 244 647 240Q645 237 632 237L597 237Q582 237 580 240Q578 243 576 256Q572 298 547 321Q522 345 468 345Q421 345 384 331Q348 317 311 304Q275 290 226 290Q191 290 160 302Q130 314 108 335Q92 352 88 365Q84 379 74 379Q69 379 72 371Q74 363 81 351Q88 338 94 325Q121 269 173 214Q226 160 313 113Q381 77 439 42Q498 6 541 -33Q585 -73 610 -120Q634 -167 634 -225Q634 -347 549 -405Q463 -462 322 -462Q225 -462 155 -430Q84 -398 45 -345Q6 -291 6 -227Q6 -193 21 -171Q36 -150 59 -140Q81 -130 104 -130Q136 -130 164 -152Q193 -174 193 -215Q193 -242 183 -257Q172 -272 159 -281Q145 -290 134 -298Q124 -305 124 -315Q124 -331 147 -351Q170 -370 208 -383Q247 -397 294 -397Q381 -397 423 -358Q466 -320 466 -241Q466 -190 446 -149Q427 -107 395 -73Q363 -40 326 -11Q289 17 254 41Q124 132 57 234Q-10 337 -14 467Q-14 478 -11 483Q-8 488 4 488L48 488Q62 488 66 482Q70 477 74 468Q84 448 100 437Q117 425 144 425Q178 425 212 436Q245 448 282 462Q318 478 360 489Q402 500 453 500Q515 500 560 477Q605 454 629 400Q653 347 650 257Z' },
 }
 
-type Built = Record<string, { type: string }>
-
-export const numberAt = (land: Land, buildings: Built, plot: Plot) => {
-  const high = 41 - plot.z * 0.034 - (plot.terrain === 'ore' ? 4 : 0)
-  const wide = NUMERALS[plot.tile.number!].wide * Math.min(high * 0.90, 76 / NUMERALS[plot.tile.number!].wide)
-  const home = plot.terrain === 'ore' ? 16 : plot.terrain === 'brick' ? -12 : 3
-  const near = Object.entries(buildings).map(([id, built]) => ({ ...vertexPoint(land.board, id), reach: built.type === 'city' ? 45 : 33 })).filter((spot) => Math.hypot(spot.x - plot.x, spot.z - plot.z) < 90)
-  const below = near.some((spot) => spot.z > plot.z + 40 && Math.abs(spot.x - plot.x) < 15)
-  for (const other of land.plots) if (other.terrain === 'ore' && other.z - plot.z > 60 && other.z - plot.z < 130 && Math.abs(other.x - plot.x) < 80) near.push({ x: other.x, z: other.z - 34, reach: 46 })
-  const swing = below ? 0 : 27
-  let best = { x: plot.x, z: plot.z + home, wide, high }
-  let least = Infinity
-  for (let dx = -swing; dx <= swing; dx += 3) for (let dz = plot.terrain === 'ore' ? 0 : -24; dz <= 24; dz += 3) {
-    const x = plot.x + dx
-    const z = plot.z + dz
-    const inset = Math.min(...[-1, 1].flatMap((side) => [-1, 1].map((end) => land.inside(plot, x + (side * wide) / 2, z + (end * high) / 2))))
-    let cost = (dx * dx * 0.8 + (dz - home) ** 2) * 0.3 + Math.max(0, 9 - inset) ** 2 * 5
-    if (plot.terrain === 'ore') cost += Math.max(0, ...[-1, 0, 1].map((side) => land.height(x + (side * wide) / 2, z - high / 2) - land.height(x, z + high / 2) - 14)) ** 2 * 6
-    for (const spot of near) {
-      const south = spot.z - z
-      const gap = Math.hypot(Math.max(0, Math.abs(spot.x - x) - wide / 2), Math.max(0, south > 0 ? south - high / 2 - 18 : -south - high / 2))
-      cost += Math.max(0, spot.reach - gap) ** 2
-    }
-    if (cost < least) { least = cost; best = { x, z, wide, high } }
-  }
-  return best
-}
+export const numberAt = (plot: Plot, tall: number) => ({ x: plot.x, z: plot.z, high: tall, wide: NUMERALS[plot.tile.number!].wide * tall })

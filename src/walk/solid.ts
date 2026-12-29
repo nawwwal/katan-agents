@@ -2,7 +2,7 @@ import { paintId, type PaintName } from './paints'
 
 export type P3 = [number, number, number]
 export type Solid = ReturnType<typeof createSolid>
-export const SOLID_STRIDE = 9
+export const SOLID_STRIDE = 13
 
 const sub = (a: P3, b: P3): P3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
 const cross = (a: P3, b: P3): P3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
@@ -12,11 +12,12 @@ export const createSolid = () => {
   const data: number[] = []
   let place = { x: 0, y: 0, z: 0, c: 1, s: 0, scale: 1 }
   let seed = 0
+  let root: readonly [number, number, number, number] = [0, 0, 0, 0]
   const put = ([x, y, z]: P3): P3 => {
     const [lx, ly, lz] = [x * place.scale, y * place.scale, z * place.scale]
     return [place.x + lx * place.c + lz * place.s, place.y + ly, place.z - lx * place.s + lz * place.c]
   }
-  const push = (at: P3, normal: P3, u: number, v: number, paint: number) => data.push(...at, ...normal, u, v, paint)
+  const push = (at: P3, normal: P3, u: number, v: number, paint: number) => data.push(...at, ...normal, u, v, paint, ...root)
   const quad = (a: P3, b: P3, c: P3, d: P3, name: PaintName, turned = false) => {
     const [A, B, C, D] = [put(a), put(b), put(c), put(d)]
     const face = cross(sub(C, A), sub(D, B))
@@ -86,6 +87,7 @@ export const createSolid = () => {
   return {
     quad, tri, slab, box, beam, drum, wheel, lump,
     at: (x: number, y: number, z: number, yaw = 0, scale = 1) => { place = { x, y, z, c: Math.cos(yaw), s: Math.sin(yaw), scale } },
+    root: (to: readonly [number, number, number, number] = [0, 0, 0, 0]) => { root = to },
     get count() { return data.length / SOLID_STRIDE },
     finish: () => new Float32Array(data),
   }

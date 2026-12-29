@@ -1,6 +1,6 @@
 import { seen } from '../painted/frame'
 
-export type View = { x: number; y: number; z: number; yaw: number; pitch: number; roll: number; fov: number; shift?: number }
+export type View = { x: number; y: number; z: number; yaw: number; pitch: number; roll: number; fov: number; shift?: number; near?: number }
 export type Frame = { matrix: Float32Array<ArrayBuffer>; right: number[]; up: number[]; ahead: number[]; tan: number; ratio: number; shift: number }
 
 export const NEAR = 0.15
@@ -8,7 +8,7 @@ export const FAR = 5200
 
 const dot = (a: number[], b: number[]) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 
-export const frameOf = ({ x, y, z, yaw, pitch, roll, fov, shift = 0 }: View, ratio: number): Frame => {
+export const frameOf = ({ x, y, z, yaw, pitch, roll, fov, shift = 0, near = NEAR }: View, ratio: number): Frame => {
   const [sy, cy, sp, cp, sr, cr] = [Math.sin(yaw), Math.cos(yaw), Math.sin(pitch), Math.cos(pitch), Math.sin(roll), Math.cos(roll)]
   const ahead = [-sy * cp, sp, -cy * cp]
   const flat = [cy, 0, -sy]
@@ -20,7 +20,7 @@ export const frameOf = ({ x, y, z, yaw, pitch, roll, fov, shift = 0 }: View, rat
   const rows = [
     [...right.map((v) => v / (tan * ratio)), -dot(right, eye) / (tan * ratio)],
     [...up.map((v, i) => v / tan - shift * ahead[i]), -dot(up, eye) / tan + shift * dot(ahead, eye)],
-    [...ahead.map((v) => v * ((FAR + NEAR) / (FAR - NEAR))), -dot(ahead, eye) * ((FAR + NEAR) / (FAR - NEAR)) - (2 * FAR * NEAR) / (FAR - NEAR)],
+    [...ahead.map((v) => v * ((FAR + near) / (FAR - near))), -dot(ahead, eye) * ((FAR + near) / (FAR - near)) - (2 * FAR * near) / (FAR - near)],
     [...ahead, -dot(ahead, eye)],
   ]
   return { matrix: new Float32Array([0, 1, 2, 3].flatMap((column) => rows.map((row) => row[column]))), right, up, ahead, tan, ratio, shift }
@@ -38,9 +38,11 @@ export const boardView = (ratio: number): View => {
   return { ...BOARD, fov: 2 * Math.atan(Math.tan(BOARD.fov / 2) * part), shift: -(1 - part) / part }
 }
 
-export const SUN_AZIMUTH = 0.42
+export const SUN_AZIMUTH = 1.5
 export const SUN_HEIGHT = 0.6
 export const SUN = [-Math.sin(SUN_AZIMUTH) * Math.cos(SUN_HEIGHT), Math.sin(SUN_HEIGHT), -Math.cos(SUN_AZIMUTH) * Math.cos(SUN_HEIGHT)]
+const DISC_AZIMUTH = 0.5
+export const DISC = [-Math.sin(DISC_AZIMUTH) * Math.cos(0.28), Math.sin(0.28), -Math.cos(DISC_AZIMUTH) * Math.cos(0.28)]
 const SIDE = [Math.cos(SUN_AZIMUTH), 0, -Math.sin(SUN_AZIMUTH)]
 const LIFT = [Math.sin(SUN_AZIMUTH) * Math.sin(SUN_HEIGHT), Math.cos(SUN_HEIGHT), Math.cos(SUN_AZIMUTH) * Math.sin(SUN_HEIGHT)]
 

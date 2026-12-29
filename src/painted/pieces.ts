@@ -1,5 +1,5 @@
 import type { GameAction, GameDisplayState, PlayerColor, Terrain } from '../game/types'
-import { nearness } from './frame'
+import { nearness, numeral } from './frame'
 import { GROWN, homePieces, lanePieces, PLOTTED } from './grow'
 import { standOf, TALL } from '../life/props'
 import shape from './island.json'
@@ -39,8 +39,6 @@ export type Ages = { of: (id: string) => number; backwards: (id: string) => bool
 export type Look = { pending?: string; hovered?: string; color?: PlayerColor; ages?: Ages; only?: 'still' | 'moving' }
 const SETTLED: Ages = { of: () => GROWN, backwards: () => false, pulse: () => 1, lamp: () => 0 }
 const footOf = (piece: Piece) => piece.kind === 'shade' ? piece.y - 14 : 'y' in piece ? piece.y : 0
-
-const numeral = (y: number) => Math.max(31, 25 + (y / 1.707 - 95) * 0.08)
 
 export const islandPieces = (game: GameDisplayState, goals: Goal[], { pending, hovered, color = 'coral', ages = SETTLED, only }: Look): Piece[] => {
   const { board } = game

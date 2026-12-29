@@ -103,8 +103,10 @@ export const createKit = (canvas: HTMLCanvasElement, alpha = false) => {
 
   let [wide, high] = [0, 0]
   const stages: { size: () => void }[] = []
-  const makeStage = () => {
+  const still = () => { for (const [key, value] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, key, value) }
+  const makeStage = (deepened = false) => {
     const page = texture(undefined, { smooth: false })
+    const far = gl.createTexture()
     const frame = gl.createFramebuffer()
     const rough = gl.createFramebuffer()
     const [tone, deep] = [gl.createRenderbuffer(), gl.createRenderbuffer()]
@@ -113,6 +115,12 @@ export const createKit = (canvas: HTMLCanvasElement, alpha = false) => {
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, wide, high, 0, gl.RGBA, gl.UNSIGNED_BYTE, null)
       gl.bindFramebuffer(gl.FRAMEBUFFER, frame)
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, page, 0)
+      if (deepened) {
+        gl.bindTexture(gl.TEXTURE_2D, far)
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, wide, high, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null)
+        still()
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, far, 0)
+      }
       gl.bindFramebuffer(gl.FRAMEBUFFER, rough)
       gl.bindRenderbuffer(gl.RENDERBUFFER, tone)
       gl.renderbufferStorageMultisample(gl.RENDERBUFFER, 4, gl.RGBA8, wide, high)
@@ -131,9 +139,9 @@ export const createKit = (canvas: HTMLCanvasElement, alpha = false) => {
     const close = () => {
       gl.bindFramebuffer(gl.READ_FRAMEBUFFER, rough)
       gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, frame)
-      gl.blitFramebuffer(0, 0, wide, high, 0, 0, wide, high, gl.COLOR_BUFFER_BIT, gl.NEAREST)
+      gl.blitFramebuffer(0, 0, wide, high, 0, 0, wide, high, deepened ? gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT : gl.COLOR_BUFFER_BIT, gl.NEAREST)
     }
-    const stage = { page, size, open, close }
+    const stage = { page, far, size, open, close }
     stages.push(stage)
     return stage
   }
@@ -141,7 +149,7 @@ export const createKit = (canvas: HTMLCanvasElement, alpha = false) => {
     const deep = gl.createTexture()
     gl.bindTexture(gl.TEXTURE_2D, deep)
     gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, w, h)
-    for (const [key, value] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, key, value)
+    still()
     const frame = gl.createFramebuffer()
     gl.bindFramebuffer(gl.FRAMEBUFFER, frame)
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, deep, 0)

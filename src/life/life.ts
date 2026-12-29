@@ -49,7 +49,7 @@ export const createLife = async (canvas: HTMLCanvasElement, groundAt: (at: Point
   let dirty = false
   let turn = 0
 
-  const paint = () => {
+  const paint = (bare = false) => {
     if (!country) return
     dirty = false
     held.forEach((texture, slot) => kit.bind(slot, texture))
@@ -67,13 +67,15 @@ export const createLife = async (canvas: HTMLCanvasElement, groundAt: (at: Point
     sprites.clear()
     drawBoats(sprites.put, clock)
     drawQuay(sprites.put, moorings, clock)
-    drawDiggers(sprites.put, country.terrains.flatMap((terrain, index) => terrain === 'brick' ? [index] : []), blocked, Math.floor(clock * 12))
-    flock.draw(sprites.put)
-    drawSmoke(sprites.put, homes, clock)
-    const walking = robber.stride
-    robber.draw(sprites.put, since)
-    since = 0
-    if (walking || robber.stride) stirred()
+    if (!bare) drawDiggers(sprites.put, country.terrains.flatMap((terrain, index) => terrain === 'brick' ? [index] : []), blocked, Math.floor(clock * 12))
+    if (!bare) {
+      flock.draw(sprites.put)
+      drawSmoke(sprites.put, homes, clock)
+      const walking = robber.stride
+      robber.draw(sprites.put, since)
+      since = 0
+      if (walking || robber.stride) stirred()
+    }
     drawClouds(sprites.put, country.hills.filter((hill) => country!.terrains[hill.index] === 'ore'), clock)
     drawGulls(sprites.put, clock)
     drawMotes(sprites.put, clock)
@@ -117,11 +119,11 @@ export const createLife = async (canvas: HTMLCanvasElement, groundAt: (at: Point
     glow: (next: number[]) => { glows = new Float32Array([0, ...next]); dirty = true },
     haunt: (hill: Hill | undefined) => { blocked = hill?.index ?? -1; robber.haunt(hill && { x: hill.at[0], y: hill.at[1] }, calm.matches); dirty = true },
     get stride() { return robber.stride },
-    portrait: (on: CanvasRenderingContext2D, wide: number) => {
+    portrait: (on: CanvasRenderingContext2D, wide: number, bare: boolean) => {
       const scale = wide / (WIDE + 2 * WING)
       view = [WING * scale, 0, scale]
       kit.size(wide, Math.round(HIGH * scale))
-      paint()
+      paint(bare)
       on.drawImage(canvas, -WING, 0, WIDE + 2 * WING, HIGH)
       fitted()
     },

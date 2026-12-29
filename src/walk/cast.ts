@@ -1,4 +1,5 @@
 import { createFoliage } from './foliage'
+import type { Root } from '../village/plots'
 import type { PaintName } from './paints'
 import { createSolid, type Solid } from './solid'
 
@@ -59,7 +60,7 @@ const PARTS = {
 
 export type PartName = keyof typeof PARTS | `${'boy' | 'dog' | 'rider' | 'gardener' | 'bike' | 'wheel' | 'crank' | 'pedal'}${number}`
 export type Lean = [number, number, number, number]
-export type Pose = { part: PartName; at: Float32Array; shade?: boolean; lean?: Lean; rise?: number }
+export type Pose = { part: PartName; at: Float32Array; shade?: boolean; lean?: Lean; rise?: number; root?: Root }
 
 export const buildCast = () => Object.fromEntries(Object.entries(PARTS as Record<string, Part>).map(([name, { solid, strokes }]) => {
   const s = createSolid()

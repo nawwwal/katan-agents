@@ -1,3 +1,4 @@
+import type { Root } from '../village/plots'
 import { createBoy } from './boy'
 import type { PartName, Pose } from './cast'
 import { createDog } from './dog'
@@ -7,7 +8,7 @@ import { createRider } from './rider'
 import { TWO, wrap } from './trail'
 import { grid, on, type View } from './view'
 
-export type Actor = { kind: 'sheep' | 'digger' | 'tractor' | 'turbine' | 'washing' | 'chimney' | 'stack'; x: number; y: number; z: number; yaw: number; size: number; seed: number }
+export type Actor = { kind: 'sheep' | 'digger' | 'tractor' | 'turbine' | 'washing' | 'chimney' | 'stack'; x: number; y: number; z: number; yaw: number; size: number; seed: number; root?: Root }
 
 const soft = (from: number, to: number, t: number) => { const u = Math.min(1, Math.max(0, (t - from) / (to - from))); return u * u * (3 - 2 * u) }
 
@@ -28,7 +29,7 @@ const step = (phase: number) => {
 export const createStir = (first: Country) => {
   let country = first
   const under = (x: number, z: number) => readHeight(country.heights, x, z)
-  const shut = (x: number, z: number) => country.walls[Math.floor((z / SPAN + 0.5) * WALLS) * WALLS + Math.floor((x / SPAN + 0.5) * WALLS)] > 0
+  const shut = (x: number, z: number) => (country.walls[Math.floor((z / SPAN + 0.5) * WALLS) * WALLS + Math.floor((x / SPAN + 0.5) * WALLS)] & 1) > 0
   const flockOf = () => country.actors.filter(({ kind }) => kind === 'sheep').map((home) => ({ home, x: home.x, z: home.z, yaw: home.yaw, walked: home.seed * 3, wait: home.seed * 9, bow: 1, goal: undefined as { x: number; z: number } | undefined, shy: 0 }))
   let flock = flockOf()
   const boy = createBoy(under, shut, () => country.lanes)
@@ -61,16 +62,19 @@ export const createStir = (first: Country) => {
     ewe.bow += ((ewe.goal || near < 9 ? 0 : 1) - ewe.bow) * (1 - Math.exp(-dt * 3))
   })
 
-  const play = (beat: number, view: View): Pose[] => {
+  const play = (beat: number, view: View, swell: number): Pose[] => {
+    const big = 1 + swell * 4
     const poses: Pose[] = []
-    const put = (part: PartName, at: Float32Array, shade = false) => { poses.push({ part, at, shade }) }
+    const put = (part: PartName, at: Float32Array, shade = false, root?: Root) => { poses.push({ part, at, shade, root }) }
     const ahead = [-Math.sin(view.yaw), -Math.cos(view.yaw)]
     const seen = (x: number, z: number, reach: number, room = 8) => { const [dx, dz] = [x - view.x, z - view.z]; return Math.hypot(dx, dz) < reach && dx * ahead[0] + dz * ahead[1] > -room }
     const gust = (x: number, z: number) => Math.sin(beat * 1.3 - x * 0.16 - z * 0.07) * 0.6 + 0.4 * Math.sin(beat * 2.3 + z * 0.4)
 
-    for (const { home, x, z, yaw, walked, bow } of flock) {
-      if (!seen(x, z, 260)) continue
-      const body = grid(x, under(x, z), z, { yaw, size: home.size, tip: Math.atan2(under(x + Math.cos(yaw), z - Math.sin(yaw)) - under(x - Math.cos(yaw), z + Math.sin(yaw)), 2) })
+    for (const [i, { home, x, z, yaw, walked, bow }] of flock.entries()) {
+      const grown = i % 3 ? 1 - swell : big
+      if (grown < 0.05) continue
+      if (!swell && !seen(x, z, 260)) continue
+      const body = grid(x, under(x, z), z, { yaw, size: home.size * grown, tip: Math.atan2(under(x + Math.cos(yaw), z - Math.sin(yaw)) - under(x - Math.cos(yaw), z + Math.sin(yaw)), 2) })
       const phase = walked / home.size / CYCLE
       put('fleece', on(body, grid(0, Math.sin(phase * TWO * 2) * 0.012, 0)), true)
       const chew = bow > 0.6 ? Math.sin(beat * 7 + home.seed * 9) * 0.05 : 0
@@ -78,18 +82,18 @@ export const createStir = (first: Country) => {
       ;[[-0.3, -0.16, 0], [-0.3, 0.16, 0.5], [0.3, -0.16, 0.75], [0.3, 0.16, 0.25]].forEach(([lx, lz, lag]) => { const { x: reach, up } = step(phase + lag); put('shin', on(body, grid(lx, LEG + up, lz, { tip: Math.asin(reach / LEG) })), true) })
     }
 
-    for (const { kind, x, y, z, yaw, size, seed } of country.actors) {
+    for (const { kind, x, y, z, yaw, size, seed, root } of country.actors) {
       if (kind === 'turbine') put('rotor', on(grid(x, y, z, { yaw, size }), grid(0, 23.2, 1.7, { tip: seed * 6 + beat * 0.85 })), true)
       if (kind === 'washing' && seen(x, z, 120)) {
         const line = grid(x, y, z, { yaw, size })
         ;(['sheet', 'towel', 'shirt', 'sheet'] as const).forEach((part, i) => { const at = [-2, -0.6, 0.7, 2][i]; put(part, on(line, grid(at, 2.2, 0, { roll: -0.25 - 0.5 * gust(x + at * 3, z) + Math.sin(beat * 5 + i * 1.9) * 0.07, tip: Math.sin(beat * 2.1 + i) * 0.03 })), true) })
       }
-      if (kind === 'digger' && seen(x, z, 260)) {
+      if (kind === 'digger' && (swell || seen(x, z, 260))) {
         const t = ((beat + seed * 8) % 9) / 9
         const dig = soft(0.02, 0.2, t) * (1 - soft(0.3, 0.46, t))
         const swing = soft(0.4, 0.6, t) * (1 - soft(0.76, 0.98, t))
         const tip = soft(0.6, 0.7, t) * (1 - soft(0.8, 0.95, t))
-        const base = grid(x, y, z, { yaw, size })
+        const base = grid(x, y, z, { yaw, size: size * (1 + swell * 2.4) })
         put('tracks', base, true)
         const top = on(base, grid(0, 0.75, 0, { yaw: swing * 1.35 - 0.1 }))
         put('cab', on(top, grid(0, Math.sin(beat * 19) * 0.008, 0)), true)
@@ -109,12 +113,12 @@ export const createStir = (first: Country) => {
         for (const side of [-0.85, 0.85]) { put('tyre', on(body, grid(-0.7, 0.86, side, { tip: -a * 9.5 })), true); put('tyre', on(body, grid(1.35, 0.5, side * 0.88, { tip: -a * 16, size: 0.58 })), true) }
         for (let i = 0; i < 3; i += 1) { const u = (beat * 0.7 + i / 3) % 1; put('puff', on(body, grid(1.2 - u * 1.6, 2.8 + u * 1.5, 0.3, { size: 0.2 + u * 0.7 * (1 - u ** 4) }))) }
       }
-      if ((kind === 'chimney' || kind === 'stack') && seen(x, z, kind === 'stack' ? 420 : 150, 0)) {
+      if ((kind === 'chimney' || kind === 'stack') && (swell || seen(x, z, kind === 'stack' ? 420 : 150, 0))) {
         const many = kind === 'stack' ? 7 : 5
         for (let i = 0; i < many; i += 1) {
           const u = (beat * (kind === 'stack' ? 0.075 : 0.11) + seed + i / many) % 1
           const rise = u * (kind === 'stack' ? 13 : 6.5)
-          put('puff', grid(x + rise * 0.55 + Math.sin(u * 7 + i) * 0.25, y + rise, z + rise * 0.3 + Math.cos(u * 6 + i * 2) * 0.25, { size: size * (0.35 + u * 1.5) * (1 - soft(0.72, 1, u)) * soft(0, 0.08, u), yaw: i * 2 }))
+          put('puff', grid(x + rise * 0.55 + Math.sin(u * 7 + i) * 0.25, y + rise, z + rise * 0.3 + Math.cos(u * 6 + i * 2) * 0.25, { size: size * (0.35 + u * 1.5) * (1 - soft(0.72, 1, u)) * soft(0, 0.08, u), yaw: i * 2 }), false, root)
         }
       }
     }
@@ -158,12 +162,12 @@ export const createStir = (first: Country) => {
     },
     meet: (end: View) => { boy.meet(end); dog.meet(end, boy.now()); gardener.meet(end); rider.meet(end) },
     haunt: (spot?: { x: number; z: number }) => { robber = spot },
-    step: (dt: number, beat: number, view: View) => {
+    step: (dt: number, beat: number, view: View, swell = 0) => {
       flocks(dt, view)
       const pull = 1 - Math.exp(-dt * 0.35)
       const [gx, gz] = [view.x - Math.sin(view.yaw) * 34, view.z - Math.cos(view.yaw) * 34]
       if (Math.hypot(gx - nest.x, gz - nest.z) > 160) { nest.x = gx; nest.z = gz } else { nest.x += (gx - nest.x) * pull; nest.z += (gz - nest.z) * pull }
-      return [...play(beat, view), ...boy.step(dt, view), ...dog.step(dt, view, boy.now()), ...gardener.step(dt, view), ...rider.step(dt, view, [boy.now(), gardener.now()])]
+      return [...play(beat, view, swell), ...boy.step(dt, view), ...dog.step(dt, view, boy.now()), ...gardener.step(dt, view), ...rider.step(dt, view, [boy.now(), gardener.now()])]
     },
   }
 }
