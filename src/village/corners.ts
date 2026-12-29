@@ -81,7 +81,7 @@ export const landing = (land: Land, heightAt: HeightAt, game: Pick<GameDisplaySt
   const lives = game.buildings[vertexId]?.playerId
   const middle = mine.length ? { x: mine.reduce((sum, home) => sum + home.x, 0) / mine.length, z: mine.reduce((sum, home) => sum + home.z, 0) / mine.length } : pivot
   const wanted = mine.length > 1 ? 27 : mine.length ? 19 : 14
-  const choices = board.vertices[vertexId].edges.flatMap((edgeId) => (mine.length ? [9, 11, 13, 15, 17, 19, 21, 23, 25] : [14]).map((back) => {
+  const choices = board.vertices[vertexId].edges.flatMap((edgeId) => (mine.length ? [9, 11, 13, 15, 17, 19, 21, 23, 25, 27, 29] : [14]).map((back) => {
     const forward = board.edges[edgeId].vertices[0] === vertexId
     const eye = lanePoint(board, edgeId, forward ? back / METRES : 1 - back / METRES)
     const lean = mine.length ? 0.72 : 0
@@ -94,8 +94,8 @@ export const landing = (land: Land, heightAt: HeightAt, game: Pick<GameDisplaySt
     const climb = Math.abs(heightAt(eye.x, eye.z) - heightAt(middle.x, middle.z))
     const yaw = Math.atan2(-dx, -dz)
     let blocked = 0
-    for (const turn of [-0.3, -0.15, 0, 0.15, 0.3]) for (let ahead = 1; ahead < Math.min(12, far - 7); ahead += 0.5) if (shut(eye.x - Math.sin(yaw + turn) * ahead, eye.z - Math.cos(yaw + turn) * ahead)) { blocked += (1 - ahead / 12) / 5; break }
-    return { x: eye.x, z: eye.z, yaw, score: facing * 2.4 + (!owner ? 0 : owner === lives ? 1.2 : 0.4) - Math.max(0, climb - 2) * 0.6 - blocked * 5 - (mine.length ? Math.abs(far - wanted) * 0.16 : 0) - (shut(eye.x, eye.z) ? 9 : 0) }
+    for (const turn of [-0.3, -0.15, 0, 0.15, 0.3]) for (let ahead = 1; ahead < 12; ahead += 0.5) if (shut(eye.x - Math.sin(yaw + turn) * ahead, eye.z - Math.cos(yaw + turn) * ahead)) { blocked += (1 - ahead / 12) / 5; break }
+    return { x: eye.x, z: eye.z, yaw, score: facing * 2.4 + (!owner ? 0 : owner === lives ? 1.2 : 0.4) - Math.max(0, climb - 2) * 0.6 - blocked * 7 - (mine.length ? Math.abs(far - wanted) * 0.2 : 0) - (shut(eye.x, eye.z) ? 9 : 0) }
   }))
   return choices.reduce((best, next) => next.score > best.score ? next : best)
 }
