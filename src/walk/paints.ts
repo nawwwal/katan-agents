@@ -37,6 +37,10 @@ export const PAINTS = {
   sea: { sun: [['#e8407c', 2], ['#f8584c', 4], ['#fc8a3c', 3], ['#fdc05c', 1.4], ['#c84cb4', 1.4]], shade: [['#2436b4', 4], ['#3048d8', 4], ['#5a48d0', 3], ['#8a50d0', 2], ['#e05aa0', 1]] },
   glint: { sun: [['#fdd070', 2], ['#fff0b4', 5]], shade: [['#fdd070', 1]] },
   dark: { sun: [['#241c4c', 1]], shade: [['#141236', 1]] },
+  skin: { sun: [['#ec7c48', 1.2], ['#fba464', 4], ['#fdc88c', 2]], shade: [['#8a3a70', 2], ['#b04e6e', 3.4], ['#d07064', 1.6]] },
+  navy: { sun: [['#2c50d8', 2], ['#3f72f4', 3], ['#fcb45c', 0.5]], shade: [['#171f6c', 2], ['#202e9c', 4], ['#3040b8', 2]] },
+  tan: { sun: [['#f09c44', 2], ['#fcc06a', 4], ['#fde0a0', 1]], shade: [['#84486e', 2], ['#ac6460', 3.4], ['#c8845c', 1.6]] },
+  curl: { sun: [['#e0602c', 2], ['#fb983a', 3], ['#fdc860', 1]], shade: [['#2a1138', 3], ['#481a42', 4], ['#6c2a44', 2]] },
 } as const satisfies Record<string, Paint>
 
 export type PaintName = keyof typeof PAINTS

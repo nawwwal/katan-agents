@@ -48,6 +48,12 @@ Sources:
 | A seven turns the whole island to dusk until the robber is placed. His own field stays in violet shade | A message only |
 | The launch shot never settles: slow camera, sliding sky, gusts, petals, gulls, smoke, a dog in eight drawn wind poses | Quiet after it arrives |
 | One flash of two flat colours as the truck passes and as it pulls away | Shaking the camera harder |
+| A real body for the boy: a rigged model reshaped into a child, 25 drawings baked from real run, idle and wave moves, painted by the same brush as the walls | A flat painted cutout; a model with its own smooth shading; bones moving live in the browser |
+| The boy runs at 12 drawings a second while his body glides. Each drawing has its own step length, so a planted foot holds | One steady speed, where feet slid 10 to 13 cm; smooth 60 a second, which looked like another game |
+| He waves when you land, jogs just ahead at your pace, skids, turns and waves you on | Running a fixed loop past you; walking behind you |
+| A thin warm edge on him in the shade and a darker shadow under him | Plain shade, where he sank into the violet lane |
+| Two small puffs behind each push | One big cloud, which hid his feet |
+| An X where the thief will stand | A second whole thief, which read as two thieves |
 | Sheep, trees and diggers move at 12 poses a second; clouds, water and the camera stay smooth | Everything smooth, which looked like sliding cutouts |
 
 ## Checks
@@ -57,6 +63,8 @@ Sources:
 | The layout follows the board | VERIFIED on 20 boards: 380 fields, 220 roads, 120 buildings, 1,080 corners reachable. One miss: seed 6, corner 49 has one home where it should have two |
 | Paint sticks to the ground while you walk | VERIFIED: 7.8 to 10.5 of 255 difference following the ground, 21 to 31 without it |
 | Walking stays smooth | VERIFIED at 1440x900 @2x: median 8.3 ms, p95 8.5 ms. Measured before the last props were added |
+| The boy's planted foot holds the ground | VERIFIED: under 0.5 cm of slide while a foot is down, from 10 to 13 cm before |
+| Walking stays smooth with the boy | VERIFIED at 1440x900: median 8.3 ms, p95 9.4 ms, with one long frame at the start |
 | Building, paying out and trading stay smooth | VERIFIED at 1440x900 @2x while recording: median 8.3 ms, p95 10.3 ms, worst 83 ms |
 | A real match works with characters | VERIFIED in a local room with two test players: lobby, setup, rolls, roads, a seven, discard, moving the robber (still drawn as the chalk giant then) |
 | The launch screen and board stay smooth with the new air | VERIFIED at 1301x847 @2x: median 8.3 ms, p95 10.3 ms, worst 10.4 ms. While recording a payout and two robber moves: worst 25 ms |
@@ -67,7 +75,12 @@ Sources:
 
 ## Still open
 
-- The walking world has no people. Real rigged ones wait for the go-ahead.
+- One person lives in the walking world, the boy. The dog, the woman with the bike and the gardener are next.
+- The boy walks through nothing but does not dodge you, and a player on fast walk leaves him behind until he comes back into range.
 - Harbours are not built in the 3D island.
 - There is no switch in the game to pause the motion. Only the system setting for reduced motion is honoured.
 - The old three.js village is still in the repo and should be deleted once this look is final.
+
+## Credits
+
+The boy's body and moves start from the free Universal Base Characters and Universal Animation Library by Quaternius (CC0 1.0). `scripts/paint/boy.py` turns them into `public/paint/walk/boy.bin`; the packs themselves are not in the repo.

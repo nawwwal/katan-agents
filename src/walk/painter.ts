@@ -5,6 +5,7 @@ import { mixPaints, PAINT_NAMES, TUBES } from './paints'
 import { SOLID_STRIDE } from './solid'
 import type { Crook } from './stir'
 import { buildCast, type PartName, type Pose } from './cast'
+import { fetchFigure } from './figure'
 import { CELLS, FIELDS, readHeight, STEP, type Country } from './survey'
 import { BOARD, frameOf, SUN, sunFrame, type View } from './view'
 
@@ -75,9 +76,9 @@ export const createPainter = (canvas: HTMLCanvasElement) => {
   gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0)
 
   const still = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1])
-  const troupe = (() => {
-    const parts = {} as Record<PartName, { solids: [WebGLVertexArrayObject, number]; strokes: [WebGLVertexArrayObject, number] }>
-    for (const [name, { solids, strokes: dabs }] of Object.entries(buildCast()) as Array<[PartName, ReturnType<typeof buildCast>[PartName]]>) {
+  const troupe = {} as Record<PartName, { solids: [WebGLVertexArrayObject, number]; strokes: [WebGLVertexArrayObject, number] }>
+  const enlist = (cast: ReturnType<typeof buildCast>) => {
+    for (const [name, { solids, strokes: dabs }] of Object.entries(cast)) {
       const body = gl.createVertexArray()
       gl.bindVertexArray(body)
       gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
@@ -91,11 +92,11 @@ export const createPainter = (canvas: HTMLCanvasElement) => {
       gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
       gl.bufferData(gl.ARRAY_BUFFER, dabs, gl.STATIC_DRAW)
       for (const slot of [1, 2, 3]) { gl.enableVertexAttribArray(slot); gl.vertexAttribPointer(slot, 4, gl.FLOAT, false, STROKE * 4, (slot - 1) * 16); gl.vertexAttribDivisor(slot, 1) }
-      parts[name] = { solids: [body, solids.length / SOLID_STRIDE], strokes: [wool, dabs.length / STROKE] }
+      troupe[name as PartName] = { solids: [body, solids.length / SOLID_STRIDE], strokes: [wool, dabs.length / STROKE] }
     }
     gl.bindVertexArray(null)
-    return parts
-  })()
+  }
+  enlist(buildCast())
 
   type Held = { hold: WebGLVertexArrayObject; buffers: WebGLBuffer[] }
   type Dressed = { ground: ReturnType<typeof upload>; solids: Held & { count: number }; leaves: Held & { chunks: Foliage['chunks'] } }
@@ -194,7 +195,7 @@ export const createPainter = (canvas: HTMLCanvasElement) => {
     gl.clear(gl.DEPTH_BUFFER_BIT)
     gl.enable(gl.POLYGON_OFFSET_FILL)
     gl.polygonOffset(1.5, 3)
-    for (const [program, paint] of [[land, () => draw(dressed!.ground)], [solid, paintSolids]] as const) { program.use(); program.grid('view', lens.matrix); if (program === solid) { program.grid('move', still); program.num('drop', 0) } paint() }
+    for (const [program, paint] of [[land, () => draw(dressed!.ground)], [solid, paintSolids]] as const) { program.use(); program.grid('view', lens.matrix); if (program === solid) { program.grid('move', still); program.num('drop', 0); program.num('lean', 0, 0, 0, 0) } paint() }
     paintLeaves(lens, share, 0)
     if (into === nearShade) paintCrook(lens)
     gl.disable(gl.POLYGON_OFFSET_FILL)
@@ -204,9 +205,11 @@ export const createPainter = (canvas: HTMLCanvasElement) => {
     for (const drop of [1, 0]) {
       solid.use()
       solid.num('drop', drop)
-      for (const { part, at, shade: falls } of poses) {
-        const [hold, count] = troupe[part].solids
-        if (!count || (drop && !falls)) continue
+      for (const { part, at, shade: falls, lean } of poses) {
+        const [hold, count] = troupe[part]?.solids ?? []
+        if (!hold || !count || (drop && !falls)) continue
+        solid.num('lean', ...lean ?? [0, 0, 0, 0])
+        solid.num('figure', lean ? 1 : 0)
         solid.grid('move', at)
         gl.bindVertexArray(hold)
         gl.drawArrays(gl.TRIANGLES, 0, count)
@@ -219,8 +222,8 @@ export const createPainter = (canvas: HTMLCanvasElement) => {
     leaf.num('share', 1)
     leaf.num('gust', 0)
     for (const { part, at } of poses) {
-      const [hold, count] = troupe[part].strokes
-      if (!count) continue
+      const [hold, count] = troupe[part]?.strokes ?? []
+      if (!hold || !count) continue
       leaf.num('total', count)
       leaf.grid('move', at)
       gl.bindVertexArray(hold)
@@ -259,6 +262,8 @@ export const createPainter = (canvas: HTMLCanvasElement) => {
     solid.grid('view', lens.matrix)
     solid.grid('move', still)
     solid.num('drop', 0)
+    solid.num('lean', 0, 0, 0, 0)
+    solid.num('figure', 0)
     gl.enable(gl.CULL_FACE)
     paintSolids()
     gl.disable(gl.CULL_FACE)
@@ -340,7 +345,7 @@ export const createPainter = (canvas: HTMLCanvasElement) => {
       shelf.isle = kit.texture(isle)
       shelf.goods = kit.texture(goods, { solid: true })
     },
-    ready: Promise.all([fetchArt('/paint/walk/sky.webp').then((art) => { shelf.sky = kit.texture(art) }), fetchArt('/paint/walk/robber.webp', true).then((art) => { shelf.figure = kit.texture(art) })]),
+    ready: Promise.all([fetchArt('/paint/walk/sky.webp').then((art) => { shelf.sky = kit.texture(art) }), fetchArt('/paint/walk/robber.webp', true).then((art) => { shelf.figure = kit.texture(art) }), fetchFigure('/paint/walk/boy.bin', 'boy').then(enlist)]),
     size: kit.size,
     dispose: kit.dispose,
   }

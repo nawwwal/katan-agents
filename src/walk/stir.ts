@@ -1,24 +1,14 @@
+import { createBoy } from './boy'
 import type { PartName, Pose } from './cast'
 import { readHeight, SPAN, WALLS, type Country } from './survey'
-import type { View } from './view'
+import { grid, type View } from './view'
 
 export type Actor = { kind: 'sheep' | 'digger' | 'tractor' | 'turbine' | 'washing' | 'chimney' | 'stack'; x: number; y: number; z: number; yaw: number; size: number; seed: number }
-type Turn = { yaw?: number; tip?: number; roll?: number; size?: number; stretch?: [number, number, number] }
 
 const TWO = Math.PI * 2
 const soft = (from: number, to: number, t: number) => { const u = Math.min(1, Math.max(0, (t - from) / (to - from))); return u * u * (3 - 2 * u) }
 const wrap = (angle: number) => angle - Math.round(angle / TWO) * TWO
 
-const grid = (x: number, y: number, z: number, { yaw = 0, tip = 0, roll = 0, size = 1, stretch = [1, 1, 1] }: Turn = {}) => {
-  const [cy, sy, ct, st, cr, sr] = [Math.cos(yaw), Math.sin(yaw), Math.cos(tip), Math.sin(tip), Math.cos(roll), Math.sin(roll)]
-  const [a, b, c] = stretch.map((v) => v * size)
-  return new Float32Array([
-    cy * ct * a, st * a, -sy * ct * a, 0,
-    (-cy * st * cr + sy * sr) * b, ct * cr * b, (sy * st * cr + cy * sr) * b, 0,
-    (cy * st * sr + sy * cr) * c, -ct * sr * c, (-sy * st * sr + cy * cr) * c, 0,
-    x, y, z, 1,
-  ])
-}
 const on = (m: Float32Array, n: Float32Array) => {
   const out = new Float32Array(16)
   for (let c = 0; c < 4; c += 1) for (let r = 0; r < 4; r += 1) out[c * 4 + r] = m[r] * n[c * 4] + m[4 + r] * n[c * 4 + 1] + m[8 + r] * n[c * 4 + 2] + m[12 + r] * n[c * 4 + 3]
@@ -45,6 +35,7 @@ export const createStir = (first: Country) => {
   const shut = (x: number, z: number) => country.walls[Math.floor((z / SPAN + 0.5) * WALLS) * WALLS + Math.floor((x / SPAN + 0.5) * WALLS)] > 0
   const flockOf = () => country.actors.filter(({ kind }) => kind === 'sheep').map((home) => ({ home, x: home.x, z: home.z, yaw: home.yaw, walked: home.seed * 3, wait: home.seed * 9, bow: 1, goal: undefined as { x: number; z: number } | undefined, shy: 0 }))
   let flock = flockOf()
+  const boy = createBoy(under, shut, () => country.lanes)
   let robber: { x: number; z: number } | undefined
   const nest = { x: 0, z: 0 }
 
@@ -166,13 +157,14 @@ export const createStir = (first: Country) => {
       const [pose] = met ? [7] : LURK.find(([, long]) => { left -= long; return left < 0 }) ?? LURK[0]
       return { ...robber, y: under(robber.x, robber.z), tall: 15 * (1 + Math.sin(Math.floor(beat * 6) * 0.42) * 0.006), pose }
     },
+    meet: (end: View) => boy.meet(end),
     haunt: (spot?: { x: number; z: number }) => { robber = spot },
     step: (dt: number, beat: number, view: View) => {
       flocks(dt, view)
       const pull = 1 - Math.exp(-dt * 0.35)
       const [gx, gz] = [view.x - Math.sin(view.yaw) * 34, view.z - Math.cos(view.yaw) * 34]
       if (Math.hypot(gx - nest.x, gz - nest.z) > 160) { nest.x = gx; nest.z = gz } else { nest.x += (gx - nest.x) * pull; nest.z += (gz - nest.z) * pull }
-      return play(beat, view)
+      return [...play(beat, view), ...boy.step(dt, view)]
     },
   }
 }

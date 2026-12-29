@@ -230,6 +230,7 @@ export const createTrip = async (shell: HTMLElement, host: HTMLElement) => {
       fit()
       walker = createWalker(country, landingFor(country, game, viewer, at))
       end = walker.step(0, { ahead: 0, turn: 0, side: 0, fast: false }, true)
+      stir!.meet(end)
       ;[t, way, slow] = [0, 1, 0]
       mode = quiet ? 'lane' : 'dive'
       listen()

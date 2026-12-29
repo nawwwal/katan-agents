@@ -46,3 +46,15 @@ export const sunFrame = (x: number, y: number, z: number, wide: number, high: nu
   ]
   return { matrix: new Float32Array([0, 1, 2, 3].flatMap((column) => rows.map((row) => row[column]))), right: SIDE, up: LIFT }
 }
+
+type Turn = { yaw?: number; tip?: number; roll?: number; size?: number; stretch?: [number, number, number] }
+export const grid = (x: number, y: number, z: number, { yaw = 0, tip = 0, roll = 0, size = 1, stretch = [1, 1, 1] }: Turn = {}) => {
+  const [cy, sy, ct, st, cr, sr] = [Math.cos(yaw), Math.sin(yaw), Math.cos(tip), Math.sin(tip), Math.cos(roll), Math.sin(roll)]
+  const [a, b, c] = stretch.map((v) => v * size)
+  return new Float32Array([
+    cy * ct * a, st * a, -sy * ct * a, 0,
+    (-cy * st * cr + sy * sr) * b, ct * cr * b, (sy * st * cr + cy * sr) * b, 0,
+    (cy * st * sr + sy * cr) * c, -ct * sr * c, (-sy * st * sr + cy * cr) * c, 0,
+    x, y, z, 1,
+  ])
+}

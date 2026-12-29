@@ -119,6 +119,7 @@ layout(location = 2) in vec3 skin;
 uniform mat4 view;
 uniform mat4 move;
 uniform float drop;
+uniform vec4 lean;
 uniform sampler2D heights;
 out vec3 world;
 out vec3 slope;
@@ -130,12 +131,14 @@ void main() {
   slope = mat3(move) * seed;
   at = skin.xy;
   row = skin.z;
+  world += lean.xyz * smoothstep(0.05, 0.42, world.y - lean.w);
   if (drop > 0.5) world = fallen(world);
   gl_Position = view * vec4(world, 1.0);
 }`
 
 export const SOLID = `${HEAD}${GRAIN}
 uniform float drop;
+uniform float figure;
 uniform sampler2D fields;
 uniform sampler2D map;
 in vec3 world;
@@ -151,15 +154,19 @@ void main() {
     vec2 ground = brush(world.xz * vec2(1.0, 1.35), far, 7.0);
     vec4 marks = texture(map, uv);
     float under = marks.g > 0.5 ? ${id('white')} : marks.r > 0.5 ? ${id('lane')} : floor(texture(fields, uv).r * 255.0 + 0.5);
-    ink = vec4(haze(tube(under, 1.0, ground.r * 0.86 + 0.07), world), 1.0);
+    vec3 cool = tube(under, 1.0, ground.r * 0.86 + 0.07);
+    if (figure > 0.5 && sunlit(world + vec3(0.0, 0.3, 0.0), 0.0) < 0.5) cool *= vec3(0.62, 0.60, 0.74);
+    ink = vec4(haze(cool, world), 1.0);
     return;
   }
   bool straw = row == ${id('thatch')};
   vec2 g = brush(straw ? at * vec2(1.0, 1.7) : at, far, straw ? 2.6 : 3.4);
   vec2 torn = bristle(at + 5.0, 4.0);
   float facing = dot(n, sun);
-  float lit = step(0.05 + (g.r - 0.5) * 0.3, facing);
-  if (lit > 0.5) lit = sunlit(world + n * 0.09 + (vec3(torn.r, torn.g, g.g) - 0.5) * 0.5, 0.0);
+  float edge = figure * smoothstep(0.52, 0.86, 1.0 - abs(dot(n, normalize(eye - world))));
+  float lit = step(0.05 + (g.r - 0.5) * 0.3 - edge * 0.62, facing);
+  if (lit > 0.5) lit = sunlit(world + n * 0.09 + (vec3(torn.r, torn.g, g.g) - 0.5) * mix(0.5, 0.16, figure), 0.0);
+  lit = max(lit, step(0.3 + g.g * 0.3, edge) * step(-0.62, facing));
   float v = g.r * 0.9 + 0.05;
   if (row == ${id('glass')}) {
     vec3 ray = normalize(world - eye);

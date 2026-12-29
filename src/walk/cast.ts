@@ -57,8 +57,9 @@ const PARTS = {
   shirt: cloth('coral', 0.8, 0.85),
 } satisfies Record<string, Part>
 
-export type PartName = keyof typeof PARTS
-export type Pose = { part: PartName; at: Float32Array; shade?: boolean }
+export type PartName = keyof typeof PARTS | `boy${number}`
+export type Lean = [number, number, number, number]
+export type Pose = { part: PartName; at: Float32Array; shade?: boolean; lean?: Lean }
 
 export const buildCast = () => Object.fromEntries(Object.entries(PARTS as Record<string, Part>).map(([name, { solid, strokes }]) => {
   const s = createSolid()
@@ -67,4 +68,4 @@ export const buildCast = () => Object.fromEntries(Object.entries(PARTS as Record
   const f = createFoliage()
   strokes?.(f)
   return [name, { solids: s.finish(), strokes: f.finish().strokes }]
-})) as Record<PartName, { solids: Float32Array<ArrayBuffer>; strokes: Float32Array<ArrayBuffer> }>
+})) as Record<string, { solids: Float32Array<ArrayBuffer>; strokes: Float32Array<ArrayBuffer> }>

@@ -1,0 +1,104 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Boy</title>
+<canvas id="view" style="width:100vw;display:block"></canvas>
+<script type="module">
+  import { createPainter } from '/src/walk/painter.ts'
+  import { createStir } from '/src/walk/stir.ts'
+  import { createWalker } from '/src/walk/walker.ts'
+  import { createGame, legalActionsForPlayer, applyAction, getPlayerView } from '/src/game/engine.ts'
+  import { toDisplayState } from '/src/game/room.ts'
+  import { seededRandom } from '/src/game/board.ts'
+  const asked = new URLSearchParams(location.search)
+  const get = (name, or) => asked.has(name) ? Number(asked.get(name)) : or
+  const seed = get('seed', 7)
+  let state = createGame({ seed, names: ['Ana', 'Bo', 'Cy'] })
+  const roll = seededRandom(seed)
+  while (state.phase.startsWith('setup')) {
+    const id = state.actingPlayerId ?? state.players[state.activePlayerIndex].id
+    const legal = legalActionsForPlayer(state, id)
+    state = applyAction(state, legal[Math.floor(roll() * legal.length)]).state
+  }
+  const game = toDisplayState(getPlayerView(state, state.players[0].id))
+  const canvas = document.querySelector('#view')
+  const painter = createPainter(canvas)
+  painter.size(get('wide', 1440), get('high', 900))
+  const worker = new Worker('/src/walk/survey.worker.ts?worker_file&type=module', { type: 'module' })
+  worker.postMessage({ board: game.board, players: game.players, roadOwners: game.roadOwners, buildings: game.buildings })
+  const country = await new Promise((done) => { worker.onmessage = ({ data }) => done(data) })
+  await painter.ready
+  painter.dress(country)
+  const post = (name, body) => fetch('http://localhost:8799/' + name, { method: 'POST', body })
+  const start = country.landings[Object.keys(game.buildings)[get('home', 0)]]
+  const walker = createWalker(country, start)
+  const stir = createStir(country)
+  const still = { ahead: 0, turn: 0, side: 0, fast: false }
+  let view = walker.step(0, still, true)
+  stir.meet(view)
+  const film = get('fps', 30)
+  const plan = (asked.get('plan') ?? 'stand:1.4,walk:5,stand:5,walk:4').split(',').map((part) => part.split(':'))
+  const tag = asked.get('name') ?? 'b'
+  if (asked.has('live')) {
+    const gaps = []
+    const sketch = document.createElement('canvas')
+    sketch.width = canvas.width; sketch.height = canvas.height
+    const pen = sketch.getContext('2d', { alpha: false })
+    const recorder = new MediaRecorder(sketch.captureStream(60), { mimeType: 'video/webm;codecs=vp9', videoBitsPerSecond: 14_000_000 })
+    const chunks = []
+    recorder.ondataavailable = ({ data }) => chunks.push(data)
+    const over = new Promise((done) => { recorder.onstop = done })
+    if (!asked.has('dry')) recorder.start()
+    let [last, from, cost] = [0, 0, []]
+    await new Promise((done) => {
+      const tick = (now) => {
+        from ||= now
+        const dt = last ? Math.min(0.05, (now - last) / 1000) : 0
+        if (last) gaps.push(now - last)
+        last = now
+        let left = (now - from) / 1000
+        const part = plan.find(([, long]) => { if (left < Number(long)) return true; left -= Number(long); return false })
+        if (!part) { done(); return }
+        const began = performance.now()
+        view = walker.step(dt, part[0] === 'walk' ? { ...still, ahead: 1 } : still, false)
+        const beat = 10 + (now - from) / 1000
+        painter.show(view, beat, 1, stir.step(dt, beat, view), stir.crook(beat, view))
+        painter.print(view)
+        cost.push(performance.now() - began)
+        if (!asked.has('dry')) pen.drawImage(canvas, 0, 0)
+        requestAnimationFrame(tick)
+      }
+      requestAnimationFrame(tick)
+    })
+    if (!asked.has('dry')) { recorder.stop(); await over; await post(`${tag}.webm`, new Blob(chunks)) }
+    const rank = (list, at) => [...list].sort((a, b) => a - b)[Math.floor(list.length * at)]?.toFixed(1)
+    document.title = `done gap ${rank(gaps, 0.5)}/${rank(gaps, 0.95)}/${rank(gaps, 0.999)} cost ${rank(cost, 0.5)}/${rank(cost, 0.95)} n${gaps.length}`
+    throw 0
+  }
+  let frame = 0
+  let spot
+  const every = get('every', 1)
+  for (const [move, long] of plan) for (let i = 0; i < Number(long) * film; i += 1) {
+    view = walker.step(1 / film, move === 'walk' ? { ...still, ahead: 1 } : still, false)
+    const beat = 10 + frame / film
+    const poses = stir.step(1 / film, beat, view)
+    if (frame % every === 0) {
+      let shot = view
+      const zoom = get('zoom', 0)
+      const him = poses.find(({ part }) => part.startsWith('boy'))
+      if (zoom && him) {
+        const [x, y, z] = [him.at[12], him.at[13] + 0.62, him.at[14]]
+        const turn = get('round', 0)
+        if (get('stay', 0)) { spot ??= poses.find(({ part }) => /^boy[0-7]$/.test(part)) && [x - Math.cos(get('round', 0)) * get('stay', 0), y, z + Math.sin(get('round', 0)) * get('stay', 0)] }
+        const [ox, oy, oz] = spot ?? [x, y, z]
+        const [dx, dz] = [Math.sin(turn) * zoom, Math.cos(turn) * zoom]
+        shot = { x: ox + dx, y: oy + 0.3, z: oz + dz, yaw: turn, pitch: -0.3 / zoom, roll: 0, fov: 0.62 }
+      }
+      painter.show(shot, beat, 1, poses, stir.crook(beat, view))
+      painter.print(shot)
+      await post(`${tag}${String(frame / every).padStart(4, '0')}.jpg`, await new Promise((done) => canvas.toBlob(done, 'image/jpeg', 0.92)))
+    }
+    frame += 1
+    if (frame % 30 === 0) document.title = `${frame}`
+  }
+  document.title = 'done'
+</script>
