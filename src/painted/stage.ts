@@ -141,7 +141,7 @@ export const createStage = (host: HTMLElement) => {
     path: (on, piece) => {
       on.save()
       on.lineCap = on.lineJoin = 'round'
-      on.setLineDash([piece.thick * 2, piece.thick * 2.6])
+      on.setLineDash(piece.whole ? [] : [piece.thick * 2, piece.thick * 2.6])
       for (const [color, wide, drop] of [['rgba(40, 20, 100, .6)', 1.7, 0.4], ['#fff3dc', 1.5, 0], [{ coral: '#f0404e', blue: '#3c78f4', amber: '#ffb01f', ivory: '#b9a4d8' }[piece.seat], 0.86, 0]] as const) {
         on.beginPath()
         piece.points.forEach(([x, y]) => on.lineTo(x, y + drop * piece.thick))
@@ -241,12 +241,11 @@ export const createStage = (host: HTMLElement) => {
       const haunted = hexes.findIndex((tile) => tile.id === robberHexId)
       const hill = shape.fields[robberHexId as keyof typeof shape.fields]
       life?.haunt(haunted < 0 ? undefined : { index: haunted, ...hill })
-      const hovering = goals.find((goal) => goal.field !== undefined && goal.id === (look.pending ?? look.hovered))
       still.width = canvas.width
       still.height = canvas.height
       place(quill)
       if (!life) quill.drawImage(land, 0, 0, WIDE, HIGH)
-      const upright = pieces.filter((piece) => piece.kind !== 'field' && !(life && isMark(piece) && (piece.number !== undefined || hovering === undefined)))
+      const upright = pieces.filter((piece) => piece.kind !== 'field' && !(life && isMark(piece)))
       paint(quill, upright.filter((piece) => !isGoal(piece)))
       quill.globalCompositeOperation = life ? 'source-atop' : 'source-over'
       quill.drawImage(veil, 0, 0, WIDE, HIGH)
@@ -366,7 +365,7 @@ export const createStage = (host: HTMLElement) => {
   })
   watcher.observe(host)
   const quiet = table.listen(redo)
-  void createLife(living, fieldAt, () => ask()).then((made) => {
+  void createLife(living, fieldAt, () => draw()).then((made) => {
     if (gone || !made) { made?.dispose(); return }
     life = made
     life.size(canvas.width, canvas.height, fit.left * ratio, fit.top * ratio, fit.scale * ratio)

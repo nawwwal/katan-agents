@@ -67,9 +67,10 @@ export const createLife = async (canvas: HTMLCanvasElement, groundAt: (at: Point
     drawDiggers(sprites.put, country.terrains.flatMap((terrain, index) => terrain === 'brick' ? [index] : []), blocked, Math.floor(clock * 12))
     flock.draw(sprites.put)
     drawSmoke(sprites.put, homes, clock)
+    const walking = robber.stride
     robber.draw(sprites.put, since)
     since = 0
-    if (robber.stride) stirred()
+    if (walking || robber.stride) stirred()
     drawClouds(sprites.put, country.hills.filter((hill) => country!.terrains[hill.index] === 'ore'), clock)
     drawGulls(sprites.put, clock)
     drawMotes(sprites.put, clock)
@@ -110,7 +111,7 @@ export const createLife = async (canvas: HTMLCanvasElement, groundAt: (at: Point
     look: (at?: Point) => { flock.look(at); robber.look(at) },
     mark: (next: Mark[], smoking: Home[], tense: boolean) => { homes = smoking; wanted = Number(tense); marks.lay(next); dirty = true },
     glow: (next: number[]) => { glows = new Float32Array([0, ...next]); dirty = true },
-    haunt: (hill: Hill | undefined) => { blocked = hill?.index ?? -1; robber.haunt(hill && { x: hill.at[0], y: hill.at[1] }); dirty = true },
+    haunt: (hill: Hill | undefined) => { blocked = hill?.index ?? -1; robber.haunt(hill && { x: hill.at[0], y: hill.at[1] }, calm.matches); dirty = true },
     get stride() { return robber.stride },
     portrait: (on: CanvasRenderingContext2D, wide: number) => {
       const scale = wide / WIDE

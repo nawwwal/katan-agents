@@ -9,7 +9,7 @@ export type PlacementMode = 'road' | 'settlement' | 'city' | null
 export type Piece =
   | { kind: 'field'; id: string; art: string; mask: number[] }
   | { kind: 'cut'; art: string; number?: number; x: number; y: number; tall: number; anchor: 'middle' | 'foot'; faint?: number; rise?: number; above?: number; below?: number; turn?: number }
-  | { kind: 'path'; points: number[][]; thick: number; seat: PlayerColor }
+  | { kind: 'path'; points: number[][]; thick: number; seat: PlayerColor; whole?: boolean }
   | { kind: 'lane'; points: number[][]; thick: number; front: number }
   | { kind: 'bloom'; row: number; column: number; x: number; y: number; wide: number }
   | { kind: 'shade'; x: number; y: number; wide: number }
@@ -52,6 +52,12 @@ export const islandPieces = (game: GameDisplayState, goals: Goal[], { pending, h
     const { x, y } = standOf(spot(FIELDS[hexId].at))
     return { kind: 'cut', art: 'robber', x, y, tall: TALL * nearness(y), anchor: 'foot' }
   }
+  const cross = (hexId: string): Piece[] => {
+    const { x, y } = standOf(spot(FIELDS[hexId].at))
+    const near = nearness(y)
+    const [wide, tall] = [27 * near, 15 * near]
+    return [1, -1].map((side) => ({ kind: 'path', points: [[x - wide * side, y - tall], [x + wide * side, y + tall]], thick: 7 * near, seat: color, whole: true }))
+  }
   const roads = Object.entries(game.roadOwners).flatMap(([edgeId, playerId]) => wanted(edgeId) ? lanePieces(edgeId, dyed[playerId], ages.of(edgeId), ages.backwards(edgeId)) : [])
   const marks = board.hexes.flatMap((tile): Piece[] => {
     const pulse = ages.pulse(tile.id)
@@ -60,7 +66,7 @@ export const islandPieces = (game: GameDisplayState, goals: Goal[], { pending, h
     const blocked = tile.id === board.robberHexId || chosen?.id === tile.id
     const near = nearness(y)
     return [
-      ...(blocked ? [robber(tile.id)] : []),
+      ...(!blocked ? [] : tile.id === board.robberHexId ? [robber(tile.id)] : cross(tile.id)),
       ...(tile.number ? [{ kind: 'cut', art: `number-${tile.number}`, number: tile.number, x: x + (blocked ? 50 * near : 0), y: y + (blocked ? 16 * near : 0), tall: numeral(y) * (blocked ? 0.86 : 1) * pulse, anchor: 'middle' } as const] : []),
     ]
   })

@@ -3,6 +3,7 @@
 const context = HTMLCanvasElement.prototype.getContext
 HTMLCanvasElement.prototype.getContext = function (kind, wants) { return context.call(this, kind, kind === 'webgl2' ? { ...wants, preserveDrawingBuffer: true } : wants) }
 const wanted = new URLSearchParams(location.search)
+const { fitFrame } = await import('/src/painted/frame.ts')
 const { createStage } = await import('/src/painted/stage.ts')
 const { createGame, applyAction, getPlayerView, legalActionsForPlayer } = await import('/src/game/engine.ts')
 const { toDisplayState } = await import('/src/game/room.ts')
@@ -21,7 +22,7 @@ state.players.forEach((player) => { player.resources = { brick: 4, lumber: 4, or
 const host = document.getElementById('host')
 const stage = createStage(host)
 const seen = () => toDisplayState(getPlayerView(state, me))
-const show = (presentation) => stage.sync({ game: seen(), placementMode: null, cinematic: false, interactive: false, viewerPlayerId: me, presentation, onAction: () => {} })
+const show = (presentation, interactive = false) => stage.sync({ game: seen(), placementMode: null, cinematic: false, interactive, viewerPlayerId: me, presentation, onAction: () => {} })
 show()
 const play = (find) => {
   const before = seen()
@@ -60,10 +61,16 @@ play({ type: 'roll-dice', dice: [Math.max(1, number - 6), Math.min(6, number - 1
 if (short) {
   await nap(600)
   for (let k = 0; k < 2; k += 1) {
-    state.phase = 'move-robber'; state.actingPlayerId = me; show(); await nap(1300)
+    state.phase = 'move-robber'; state.actingPlayerId = me; show(undefined, true); await nap(900)
     const spots = legalActionsForPlayer(state, me).filter((action) => action.type === 'move-robber')
     const from = seen().board.hexes.find((hex) => hex.id === state.board.robberHexId)
     const far = spots.map((action) => { const to = seen().board.hexes.find((hex) => hex.id === action.hexId); return { action, d: Math.hypot(to.x - from.x, to.z - from.z) } }).sort((a, b) => b.d - a.d)
+    const { fields } = (await import('/src/painted/island.json')).default
+    const fit = fitFrame(1440, 900)
+    const [x, y] = fields[far[k * 3].action.hexId].at
+    const box = host.getBoundingClientRect()
+    host.dispatchEvent(new PointerEvent('pointermove', { clientX: box.left + fit.left + x * fit.scale, clientY: box.top + fit.top + y * fit.scale })); await nap(1100)
+    host.dispatchEvent(new PointerEvent('pointerleave'))
     play(far[k * 3].action); state.phase = 'action'; state.actingPlayerId = undefined; show(); await nap(3600)
   }
 } else { play((legal) => legal.find((action) => action.type === 'maritime-trade')); await nap(1900) }

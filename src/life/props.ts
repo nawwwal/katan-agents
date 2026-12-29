@@ -79,7 +79,7 @@ export type Stride = { pose: number; foot: Spot; size: number; face: number; hig
 export const anchorOf = (pose: number) => STEPS[pose][0]
 
 export const createRobber = () => {
-  let from: Spot | undefined
+  let start: Spot | undefined
   let to: Spot | undefined
   let since = 0
   let pointer: Spot | undefined
@@ -96,20 +96,20 @@ export const createRobber = () => {
   return {
     get stride() { return stride },
     look: (at?: Spot) => { pointer = at },
-    haunt: (at: Spot | undefined) => {
+    haunt: (at: Spot | undefined, still: boolean) => {
       if (at?.x === to?.x && at?.y === to?.y) return
-      from = to
+      start = still || !to ? undefined : stride?.foot ?? standOf(to)
       to = at
       since = 0
-      stride = undefined
-      strides = from && to ? Math.max(2, Math.min(5, Math.round(Math.hypot(to.x - from.x, to.y - from.y) / 105))) : 0
+      const end = at && standOf(at)
+      strides = start && end ? Math.max(2, Math.min(5, Math.round(Math.hypot(end.x - start.x, end.y - start.y) / 105))) : 0
     },
     draw: (put: Put, dt: number) => {
       if (!to) return
       since += dt
       const beat = Math.floor(since * PACE)
-      if (from && beat < strides * 4) {
-        const [start, end] = [standOf(from), standOf(to)]
+      if (start && beat < strides * 4) {
+        const end = standOf(to)
         const [paces, part] = [Math.floor(beat / 4), beat % 4]
         const u = Math.min(1, (paces + 1 + (part === 3 ? 0.4 : 0)) / strides)
         const foot = { x: start.x + (end.x - start.x) * u, y: start.y + (end.y - start.y) * u }
