@@ -372,6 +372,8 @@ uniform vec2 size;
 uniform vec3 sun;
 uniform float grade;
 in vec3 ray;
+const vec2 WINGED = vec2(1536.0 / 2048.0, 1.0);
+vec2 winged(vec2 at) { return (at - 0.5) * WINGED + 0.5; }
 float dots(vec2 px, float tone) {
   vec2 cell = fract(mat2(0.866, 0.5, -0.5, 0.866) * px / 5.4) - 0.5;
   float want = sqrt(clamp(tone, 0.0, 1.0)) * 0.74;
@@ -397,7 +399,7 @@ void main() {
   if (tear < 1.0) {
     vec3 hit = eye + ray * (ray.y < -0.001 ? min(9000.0, (39.0 - eye.y) / ray.y) : 9000.0);
     vec4 q = home * vec4(hit, 1.0);
-    vec2 at = vec2(q.x / q.w * 0.5 + 0.5, 0.5 - q.y / q.w * 0.5);
+    vec2 at = winged(vec2(q.x / q.w * 0.5 + 0.5, 0.5 - q.y / q.w * 0.5));
     vec4 mark = texture(grain, hit.xz / 420.0);
     if (ray.y >= -0.001) mark = texture(grain, uv * 1.3);
     float gate = tear * 1.2 - 0.1;
@@ -409,6 +411,7 @@ void main() {
     vec2 at = vec2((uv.x - 0.5) * crop.x + 0.5, 1.0 - uv.y * crop.y);
     at = (at - vec2(0.5, 1.0)) / (1.0 + drop * 0.7) + vec2(0.5, 1.0);
     at.y -= drop * drop * 0.6;
+    at = winged(at);
     if (all(greaterThan(at, vec2(0.0))) && all(lessThan(at, vec2(1.0)))) { vec4 near = texture(goods, at); tone = tone * (1.0 - near.a) + near.rgb; }
   }
   ink = vec4(tone, 1.0);

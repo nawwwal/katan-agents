@@ -1,8 +1,7 @@
 import type { Lean, Pose } from './cast'
+import { createTrail, wrap, type Lane } from './trail'
 import { grid, type View } from './view'
 
-type Lane = Array<[number, number]>
-type Spot = { x: number; z: number }
 export type Friend = { x: number; z: number; yaw: number; running: boolean; haste: number }
 
 const DRAWINGS = 12
@@ -14,63 +13,20 @@ const REST = 8
 const WAVE = 16
 const BRAKE = [22, 23]
 const RAISE = 24
-const TWO = Math.PI * 2
-const wrap = (angle: number) => angle - Math.round(angle / TWO) * TWO
 
 export const createBoy = (under: (x: number, z: number) => number, shut: (x: number, z: number) => boolean, lanes: () => Lane[]) => {
-  let path: Lane = []
+  const trail = createTrail(shut, lanes)
   let [gone, clock, since, face, drawn] = [0, 0, 0, 0, -1]
   let mood: 'away' | 'wait' | 'run' | 'brake' | 'start' = 'away'
   let rush = 1
   let puffs: Array<{ x: number; y: number; z: number; age: number }> = []
 
-  const lengthen = (toward: Spot) => {
-    const [tail, before] = [path[path.length - 1], path[path.length - 2]]
-    const [hx, hz] = [tail[0] - before[0], tail[1] - before[1]]
-    const long = Math.hypot(hx, hz) || 1
-    const [bx, bz] = [(hx / long) + toward.x * 0.35, (hz / long) + toward.z * 0.35]
-    let best: { score: number; lane: Lane } | undefined
-    for (const lane of lanes()) for (const way of [lane, [...lane].reverse()]) {
-      if (Math.hypot(way[0][0] - tail[0], way[0][1] - tail[1]) > 1) continue
-      const [dx, dz] = [way[6][0] - way[0][0], way[6][1] - way[0][1]]
-      const score = (dx * bx + dz * bz) / (Math.hypot(dx, dz) || 1) - Number(shut(way[12][0], way[12][1])) * 2
-      if ((dx * hx + dz * hz) / long < -0.6 * Math.hypot(dx, dz)) continue
-      if (!best || score > best.score) best = { score, lane: way }
-    }
-    if (best) path = [...path, ...best.lane.slice(1)]
-    return Boolean(best)
-  }
-  const along = (far: number) => {
-    let left = Math.max(0, far)
-    for (let i = 1; i < path.length; i += 1) {
-      const [[ax, az], [bx, bz]] = [path[i - 1], path[i]]
-      const long = Math.hypot(bx - ax, bz - az)
-      if (left <= long || i === path.length - 1) {
-        const [px, pz] = path[Math.min(path.length - 1, i + 1)]
-        const u = Math.min(1, left / (long || 1))
-        const [dx, dz] = [(bx - ax) * (1 - u) + (px === bx && pz === bz ? bx - ax : px - bx) * u, (bz - az) * (1 - u) + (px === bx && pz === bz ? bz - az : pz - bz) * u]
-        const size = Math.hypot(dx, dz) || 1
-        return { x: ax + (bx - ax) * u - (dz / size) * ASIDE, z: az + (bz - az) * u + (dx / size) * ASIDE, yaw: Math.atan2(-dz, dx) }
-      }
-      left -= long
-    }
-    return { x: 0, z: 0, yaw: 0 }
-  }
-  const total = () => path.reduce((sum, [x, z], i) => i ? sum + Math.hypot(x - path[i - 1][0], z - path[i - 1][1]) : 0, 0)
+  const along = (far: number) => trail.along(far, ASIDE)
 
   const meet = (view: View, ahead = 6.4) => {
-    const [fx, fz] = [-Math.sin(view.yaw), -Math.cos(view.yaw)]
-    let best: { gap: number; lane: Lane; at: number } | undefined
-    for (const lane of lanes()) for (const way of [lane, [...lane].reverse()]) way.forEach(([x, z], at) => {
-      const next = way[Math.min(way.length - 1, at + 1)]
-      const last = way[Math.max(0, at - 1)]
-      const [dx, dz] = [next[0] - last[0], next[1] - last[1]]
-      const gap = Math.hypot(x - view.x - fx * ahead, z - view.z - fz * ahead) - ((dx * fx + dz * fz) / (Math.hypot(dx, dz) || 1)) * 5
-      if (!best || gap < best.gap) best = { gap, lane: way, at }
-    })
-    if (!best) return
-    path = best.lane
-    gone = path.slice(1, best.at + 1).reduce((sum, [x, z], i) => sum + Math.hypot(x - path[i][0], z - path[i][1]), 0)
+    const from = trail.start(view, ahead)
+    if (from === undefined) return
+    gone = from
     mood = 'wait'
     since = clock = 0
     drawn = -1
@@ -97,7 +53,7 @@ export const createBoy = (under: (x: number, z: number) => number, shut: (x: num
     rush = haste
     clock += dt * haste
     const speed = PACE * (mood === 'run' ? 1 : mood === 'brake' ? Math.max(0, 1 - since * 5) : mood === 'start' ? since * 3 : 0)
-    if (speed && gone + 9 > total() && !lengthen({ x: -Math.sin(view.yaw), z: -Math.cos(view.yaw) }) && gone + 1 > total() && mood === 'run') change('brake')
+    if (speed && gone + 9 > trail.total() && !trail.lengthen({ x: -Math.sin(view.yaw), z: -Math.cos(view.yaw) }) && gone + 1 > trail.total() && mood === 'run') change('brake')
     gone += speed * haste * dt
 
     const drawing = Math.floor(clock * DRAWINGS + 1e-6)

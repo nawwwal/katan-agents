@@ -8,7 +8,7 @@ import type { RoomConnectionState } from '../game/useGame'
 import { Lineup, Neighbours, Person, useFaces } from './Cast'
 import { Frame } from './Frame'
 import { Scene } from './Scene'
-import { leanAt } from '../painted/stall'
+import { leanAt, rimAt } from '../painted/stall'
 import { Pennant, Slab, Tag, Tailboard } from './Slate'
 
 export type JourneyStage = 'title' | 'create' | 'join' | 'reconnecting' | 'lobby' | 'introduction' | 'match' | 'summary'
@@ -89,10 +89,10 @@ export function Journey(props: JourneyProps) {
     return <Scene name="summary" title={title}>
       <div className="won">
         {winner && faces[winner.id] ? <Person className="winner" who={faces[winner.id]} color={winner.color} /> : null}
-        <Slab title={title}>
+        <Slab title={title} framed>
           <ol className="standings">{standings.map((player) => {
             const extras = [game.longestRoad?.playerId === player.id ? 'longest road' : '', game.largestArmy?.playerId === player.id ? 'largest army' : ''].filter(Boolean).join(', ')
-            return <li key={player.id}><strong><i data-seat={player.color} aria-hidden="true" />{player.id === viewerPlayerId ? 'You' : player.name}</strong><span>{extras}</span><b>{score(player.id)}<span className="sr-only"> points</span></b></li>
+            return <li key={player.id}><i data-seat={player.color} aria-hidden="true" /><strong>{player.id === viewerPlayerId ? 'You' : player.name}{extras ? <span>{extras}</span> : null}</strong><b>{score(player.id)}<span className="sr-only"> points</span></b></li>
           })}</ol>
           {room && !room.isHost ? <p className="quiet">The host can start another.</p> : null}
         </Slab>
@@ -168,21 +168,21 @@ export function Journey(props: JourneyProps) {
     }
     const status = copied === 'code' ? 'Code copied.' : connectionState !== 'connected' ? `${CONNECTION[connectionState]}.` : open ? `${open} seat${open === 1 ? '' : 's'} open. Send the link.` : room.isHost ? 'Everyone is here.' : 'Everyone is here. The host starts the game.'
     return <Scene name="lobby" title="Waiting for the table">
-      <Frame>
+      <Frame>{(side) => <>
         <div className="prop turn coded" data-prop="slate">
           <button type="button" className="code" onClick={() => copy('code', room.code)} aria-label={`Room code ${room.code}. Copy it`}><strong data-testid="room-code">{room.code}</strong></button>
           <p role="status">{status}</p>
           <p><b>Tap a face to be them.</b></p>
           {trouble}
         </div>
-        <Lineup seats={room.seats} viewerPlayerId={room.viewerPlayerId} onPick={onCharacter} />
+        <Lineup side={side} seats={room.seats} viewerPlayerId={room.viewerPlayerId} onPick={onCharacter} />
         <div className="acts">
           {room.isHost && !open && connectionState === 'connected' ? <Tag onClick={onStart}>Start</Tag> : null}
           <Tag onClick={() => copy('link', shareUrl)}>{copied === 'link' ? 'Copied' : 'Copy link'}</Tag>
           <Tag onClick={() => copy('agent', invite)} title="Paste into Claude, Codex, Cursor or any agent that speaks MCP">{copied === 'agent' ? 'Copied' : 'Copy for an agent'}</Tag>
           <Tag onClick={onBack}>Leave</Tag>
         </div>
-      </Frame>
+      </>}</Frame>
     </Scene>
   }
 
@@ -194,7 +194,7 @@ export function Journey(props: JourneyProps) {
         <p>Everyone places two houses, each with a road. The order turns round after the first lap, so the last player goes twice. Your second house brings one good from every field it touches.</p>
       </Slab>
       <Neighbours people={order.map((player) => ({ id: player.id, color: player.color }))} />
-      <ul className="names" aria-label="Turn order">{order.map((player, index) => <li key={player.id} style={{ left: leanAt(index, order.length) }}><Pennant color={player.color}><b>{index + 1}</b> {player.id === viewerPlayerId ? 'You' : player.name}</Pennant></li>)}</ul>
+      <ul className="names" aria-label="Turn order">{order.map((player, index) => <li key={player.id} style={{ left: leanAt(index, order.length), '--rim': `${rimAt(leanAt(index, order.length))}px` } as React.CSSProperties}><Pennant color={player.color}><b>{index + 1}</b> {player.id === viewerPlayerId ? 'You' : player.name}</Pennant></li>)}</ul>
       <div className="acts"><Tag cords={2} className="big" onClick={onEnter}>Move in</Tag></div>
     </Frame>
   </Scene>

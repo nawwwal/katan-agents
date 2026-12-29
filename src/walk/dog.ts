@@ -1,5 +1,6 @@
 import type { Friend } from './boy'
 import type { Lean, Pose } from './cast'
+import { hold, wrap, type Spot } from './trail'
 import { grid, type View } from './view'
 
 const DRAWINGS = 12
@@ -11,12 +12,8 @@ const HOP = 22
 const DIP = 33
 const SNIFF = 35
 const BESIDE = 0.85
-const TWO = Math.PI * 2
-const wrap = (angle: number) => angle - Math.round(angle / TWO) * TWO
-const hold = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value))
 
 type Mood = 'gallop' | 'spin' | 'skid' | 'walk' | 'greet' | 'rest'
-type Spot = { x: number; z: number }
 
 export const createDog = (under: (x: number, z: number) => number) => {
   let [last, here, next]: Spot[] = [{ x: 0, z: 0 }, { x: 0, z: 0 }, { x: 0, z: 0 }]

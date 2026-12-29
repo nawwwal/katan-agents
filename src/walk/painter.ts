@@ -7,6 +7,7 @@ import type { Crook } from './stir'
 import { buildCast, type PartName, type Pose } from './cast'
 import { fetchFigure } from './figure'
 import { CELLS, FIELDS, readHeight, STEP, type Country } from './survey'
+import { seen } from '../painted/frame'
 import { BOARD, frameOf, SUN, sunFrame, type View } from './view'
 
 const NEAR_REACH = 52
@@ -333,7 +334,8 @@ export const createPainter = (canvas: HTMLCanvasElement) => {
     finish.num('drop', drop)
     finish.num('sun', ...SUN)
     finish.num('grade', tear * (1 - Math.min(1, Math.max(0, (view.y - country!.under(view.x, view.z) - 30) / 120))))
-    finish.num('crop', Math.min(1, ratio / 1.5), Math.min(1, 1.5 / ratio), 0)
+    const { across, down } = seen(ratio)
+    finish.num('crop', across, down, 0)
     finish.grid('home', frameOf(BOARD, 1.5).matrix)
     draw(cover)
   }
@@ -346,7 +348,7 @@ export const createPainter = (canvas: HTMLCanvasElement) => {
       shelf.isle = kit.texture(isle)
       shelf.goods = kit.texture(goods, { solid: true })
     },
-    ready: Promise.all([fetchArt('/paint/walk/sky.webp').then((art) => { shelf.sky = kit.texture(art) }), fetchArt('/paint/walk/robber.webp', true).then((art) => { shelf.figure = kit.texture(art) }), fetchFigure('/paint/walk/boy.bin', 'boy').then(enlist), fetchFigure('/paint/walk/dog.bin', 'dog').then(enlist)]),
+    ready: Promise.all([fetchArt('/paint/walk/sky.webp').then((art) => { shelf.sky = kit.texture(art) }), fetchArt('/paint/walk/robber.webp', true).then((art) => { shelf.figure = kit.texture(art) }), ...['boy', 'dog', 'rider', 'bike', 'wheel', 'crank', 'pedal', 'gardener'].map((name) => fetchFigure(`/paint/walk/${name}.bin`, name).then(enlist))]),
     size: kit.size,
     dispose: kit.dispose,
   }

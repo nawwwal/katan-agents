@@ -1,7 +1,7 @@
 import { emptyResources, type GameAction, type GameDisplayState } from '../game/types'
 import type { Trip } from '../walk/trip'
 import type { GamePresentation } from '../game/useGame'
-import { fitFrame, HIGH, WIDE, type Fit, type Point, view } from './frame'
+import { fitFrame, HIGH, WIDE, WING, type Fit, type Point, view } from './frame'
 import { goalsOf, islandPieces, type Goal, type Piece, type PlacementMode } from './pieces'
 import { createShow } from './show'
 import { table } from './table'
@@ -11,6 +11,7 @@ import { voyage } from './voyage'
 import { veilOf } from '../life/air'
 import { anchorOf, type Stride } from '../life/props'
 import { cutout } from '../life/sprites'
+import { mooringsOf, type Mooring } from './quay'
 import { createLife, type Life } from '../life/life'
 import shape from './island.json'
 
@@ -27,6 +28,8 @@ export type StageProps = {
 }
 
 const REACH = 30
+const FOLD = 48
+const SEAT = { coral: '#f0404e', blue: '#3c78f4', amber: '#ffb01f', ivory: '#b9a4d8' }
 const isGoal = (piece: Piece) => piece.kind === 'post' || piece.kind === 'path'
 const isMark = (piece: Piece): piece is Extract<Piece, { kind: 'cut' }> => piece.kind === 'cut' && (piece.art === 'robber' || piece.number !== undefined)
 const whenIdle = (work: () => void) => { if ('requestIdleCallback' in window) requestIdleCallback(work, { timeout: 6000 }); else setTimeout(work, 1500) }
@@ -142,7 +145,7 @@ export const createStage = (host: HTMLElement) => {
       on.save()
       on.lineCap = on.lineJoin = 'round'
       on.setLineDash(piece.whole ? [] : [piece.thick * 2, piece.thick * 2.6])
-      for (const [color, wide, drop] of [['rgba(40, 20, 100, .6)', 1.7, 0.4], ['#fff3dc', 1.5, 0], [{ coral: '#f0404e', blue: '#3c78f4', amber: '#ffb01f', ivory: '#b9a4d8' }[piece.seat], 0.86, 0]] as const) {
+      for (const [color, wide, drop] of [['rgba(40, 20, 100, .6)', 1.7, 0.4], ['#fff3dc', 1.5, 0], [SEAT[piece.seat], 0.86, 0]] as const) {
         on.beginPath()
         piece.points.forEach(([x, y]) => on.lineTo(x, y + drop * piece.thick))
         on.lineWidth = piece.thick * wide
@@ -211,15 +214,17 @@ export const createStage = (host: HTMLElement) => {
   }
   const layLand = (fields: Piece[]) => {
     const grain = Math.min(2, Math.max(0.6, fit.scale * ratio))
-    const key = `${grain}:${fields.map((piece) => piece.kind === 'field' ? piece.id + piece.art : '').join()}`
+    const key = `${fit.left > 0 && Boolean(art('island-wings'))}:${grain}:${fields.map((piece) => piece.kind === 'field' ? piece.id + piece.art : '').join()}`
     if (key === laid) return
     laid = key
-    land.width = Math.round(WIDE * grain)
+    land.width = Math.round((WIDE + 2 * WING) * grain)
     land.height = Math.round(HIGH * grain)
     under.imageSmoothingQuality = 'high'
-    under.setTransform(grain, 0, 0, grain, 0, 0)
+    under.setTransform(grain, 0, 0, grain, WING * grain, 0)
     const frame = plate('island', large())
+    const wings = fit.left > 0 ? art('island-wings') : undefined
     if (frame) under.drawImage(frame, 0, 0, WIDE, HIGH)
+    if (wings) for (const [from, to] of [[0, -WING], [wings.naturalWidth / 2, WIDE - FOLD]]) under.drawImage(wings, from, 0, wings.naturalWidth / 2, wings.naturalHeight, to, 0, WING + FOLD, HIGH)
     paint(under, fields)
     enliven()
   }
@@ -244,11 +249,15 @@ export const createStage = (host: HTMLElement) => {
       still.width = canvas.width
       still.height = canvas.height
       place(quill)
-      if (!life) quill.drawImage(land, 0, 0, WIDE, HIGH)
+      if (!life) quill.drawImage(land, -WING, 0, WIDE + 2 * WING, HIGH)
+      const moorings = mooringsOf(props.game)
+      life?.moor(moorings)
+      if (!life) moorings.forEach((mooring) => berth(quill, mooring))
+      moorings.forEach((mooring) => tether(quill, mooring))
       const upright = pieces.filter((piece) => piece.kind !== 'field' && !(life && isMark(piece)))
       paint(quill, upright.filter((piece) => !isGoal(piece)))
       quill.globalCompositeOperation = life ? 'source-atop' : 'source-over'
-      quill.drawImage(veil, 0, 0, WIDE, HIGH)
+      quill.drawImage(veil, -WING, 0, WIDE + 2 * WING, HIGH)
       quill.globalCompositeOperation = 'source-over'
       paint(quill, upright.filter(isGoal))
       life?.mark(
@@ -271,6 +280,35 @@ export const createStage = (host: HTMLElement) => {
     paint(pen, [...islandPieces(props.game, [], { ages, only: 'moving' }).filter((piece) => !(life && isMark(piece))), ...show.goods(clock)])
     ask()
   }
+
+  const berth = (on: CanvasRenderingContext2D, { sail, x, y, tall }: Mooring) => {
+    const sheet = art('living')
+    if (!sheet) return
+    const [left, top, wide, high] = cutout(sail)
+    on.drawImage(sheet, left, top, wide, high, x - (tall * wide) / high / 2, y - tall, (tall * wide) / high, tall)
+  }
+  const tether = (on: CanvasRenderingContext2D, { x, y, tall, corners }: Mooring) => corners.forEach(({ at: [fromX, fromY], seat }) => {
+    const to = { x: x + Math.max(-0.34, Math.min(0.34, (fromX - x) / 160)) * tall, y: y - tall * 0.16 }
+    const near = tall / 118
+    const sag = Math.max(fromY, to.y) + 13 * near
+    on.save()
+    on.lineCap = 'round'
+    for (const [color, wide, drop] of [['rgba(34, 18, 96, .62)', 6.4, 2], ['#ffe9c4', 3.8, 0], ...(seat ? [[SEAT[seat], 2, 0] as const] : [])] as const) {
+      on.beginPath()
+      on.moveTo(fromX, fromY + drop * near)
+      on.quadraticCurveTo((fromX + to.x) / 2, sag + drop * near, to.x, to.y + drop * near)
+      on.lineWidth = wide * near
+      on.strokeStyle = color
+      on.stroke()
+    }
+    for (const [color, size, drop] of [['rgba(34, 18, 96, .62)', 6.6, 2], ['#ffe9c4', 5, 0], [seat ? SEAT[seat] : '#a8583a', 3.1, 0]] as const) {
+      on.beginPath()
+      on.arc(fromX, fromY + drop * near, size * near, 0, Math.PI * 2)
+      on.fillStyle = color
+      on.fill()
+    }
+    on.restore()
+  })
 
   const stalk = ({ pose, foot, size, face, high }: Stride) => {
     const sheet = art('living')
@@ -310,10 +348,10 @@ export const createStage = (host: HTMLElement) => {
   const page = () => {
     const grain = Math.min(2, Math.max(1, fit.scale * ratio))
     const sheet = document.createElement('canvas')
-    sheet.width = Math.round(WIDE * grain)
+    sheet.width = Math.round((WIDE + 2 * WING) * grain)
     sheet.height = Math.round(HIGH * grain)
     const on = sheet.getContext('2d')!
-    on.scale(grain, grain)
+    on.setTransform(grain, 0, 0, grain, WING * grain, 0)
     on.imageSmoothingQuality = 'high'
     return { sheet, on }
   }
@@ -321,7 +359,7 @@ export const createStage = (host: HTMLElement) => {
     const viewer = props!.game.players.find((player) => player.id === props!.viewerPlayerId)
     const [isle, goods] = [page(), page()]
     if (life) life.portrait(isle.on, isle.sheet.width)
-    else isle.on.drawImage(land, 0, 0, WIDE, HIGH)
+    else isle.on.drawImage(land, -WING, 0, WIDE + 2 * WING, HIGH)
     paint(isle.on, islandPieces(props!.game, [], {}).filter((piece) => piece.kind !== 'field' && !(life && isMark(piece))))
     paint(goods.on, truckPieces(props!.game, viewer?.resources ?? emptyResources()))
     return { isle: isle.sheet, goods: goods.sheet }

@@ -23,6 +23,8 @@ uniform float glows[20];
 uniform float haunted;
 uniform float mood;
 const vec2 PAGE = vec2(1536.0, 1024.0);
+const float WING = 256.0;
+vec3 shore(vec2 p) { return texture(land, vec2((p.x + WING) / (PAGE.x + 2.0 * WING), p.y / PAGE.y)).rgb; }
 ${AIR}
 float carved(vec2 p) { return texture(marks, p / PAGE).r; }
 const vec3 SHADE = vec3(0.7, 0.62, 0.9);
@@ -59,11 +61,11 @@ void main() {
   }
   if (kind > 0.5 && kind < 1.5) from.x -= mask.b * (sin(px.x * 0.05 + px.y * 0.11 - beat * 2.6) * 0.8 + gust * 2.6);
 
-  vec3 colour = texture(land, from / PAGE).rgb;
+  vec3 colour = shore(from);
   float ajar = (1.0 - isle) * smoothstep(560.0, 120.0, px.y) + 0.35 * smoothstep(260.0, 110.0, px.y);
   if (ajar > 0.02) {
-    colour.r = texture(land, (from + vec2(1.7, 0.4) * ajar) / PAGE).r;
-    colour.b = texture(land, (from - vec2(1.7, 0.4) * ajar) / PAGE).b;
+    colour.r = shore(from + vec2(1.7, 0.4) * ajar).r;
+    colour.b = shore(from - vec2(1.7, 0.4) * ajar).b;
   }
   if (px.y < 108.0 && id == 0 && mask.b > 0.02) {
     vec2 away = px - vec2(57.0, 108.0);
@@ -75,7 +77,7 @@ void main() {
       float part = fract(turn);
       vec2 back = px - along * (part - 0.5) * (44.0 + 30.0 * hair) + vec2(0.0, (hash(vec2(floor(turn), float(i))) - 0.5) * 8.0);
       vec4 there = vec4(texture(map, back / PAGE).rgb, 1.0);
-      vec3 shard = texture(land, back / PAGE).rgb;
+      vec3 shard = shore(back);
       if (back.y > 104.0 || back.y < 1.0 || there.b < 0.6) shard = colour;
       if (i == 0) colour = mix(colour, shard, mask.b);
       else { float w = 1.0 - abs(part * 2.0 - 1.0); colour = mix(colour, shard, mask.b * smoothstep(hair - 0.07, hair + 0.07, w * 1.3 - 0.15)); }
@@ -94,7 +96,7 @@ void main() {
     float dab = smoothstep(0.0, 0.14, ends * (0.45 + 0.75 * rough) - abs(inner.y - 0.5) * (2.6 + deep * 0.004));
     float path = exp(-abs(px.x - 58.0) / (46.0 + deep * 0.32));
     float pulse = smoothstep(0.7, 1.0, sin(fract(life) * 3.14159)) * step(0.6, hash(cell + floor(life)));
-    vec3 away = texture(land, at + vec2((hash(cell + 2.0) - 0.5) * 0.024, (hash(cell + 7.0) - 0.5) * 0.008)).rgb;
+    vec3 away = shore(px + vec2((hash(cell + 2.0) - 0.5) * 36.9, (hash(cell + 7.0) - 0.5) * 8.2));
     colour = mix(colour, away, wet * smoothstep(0.4, 0.95, sin(fract(life * 0.7) * 3.14159)) * 0.6 * dab);
     vec3 spark = mix(vec3(0.5, 0.82, 1.0), vec3(1.0, 0.9, 0.62), clamp(path * 1.6, 0.0, 1.0));
     colour = mix(colour, spark, wet * pulse * dab * (0.24 + 0.7 * path));

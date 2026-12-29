@@ -57,7 +57,7 @@ const PARTS = {
   shirt: cloth('coral', 0.8, 0.85),
 } satisfies Record<string, Part>
 
-export type PartName = keyof typeof PARTS | `boy${number}` | `dog${number}`
+export type PartName = keyof typeof PARTS | `${'boy' | 'dog' | 'rider' | 'gardener' | 'bike' | 'wheel' | 'crank' | 'pedal'}${number}`
 export type Lean = [number, number, number, number]
 export type Pose = { part: PartName; at: Float32Array; shade?: boolean; lean?: Lean; rise?: number }
 

@@ -9,6 +9,7 @@ import { useGame } from './game/useGame'
 import { Arrival } from './drive/Arrival'
 import { Painted } from './painted/Painted'
 import type { PlacementMode } from './painted/pieces'
+import { harbourAt } from './painted/quay'
 import { table } from './painted/table'
 import { useVoyage } from './painted/voyage'
 import { Lane } from './ui/Lane'
@@ -16,6 +17,7 @@ import { Faces } from './ui/Cast'
 import { Dialogs } from './ui/Dialogs'
 import { Hud, type DialogName } from './ui/Hud'
 import { Journey, type JourneyStage } from './ui/Journey'
+import { describeHarbour } from './ui/gameVisuals'
 import { usePreview } from './preview'
 
 const freshBoardSeed = () => Math.floor(Math.random() * 0x1_00_00_00_00)
@@ -155,8 +157,10 @@ export default function App() {
     if (!game.legalActions.some((action) => sameTarget(action, pendingAction))) setPendingAction(undefined)
   }, [game?.revision])
 
+  const offered = previewLive || (stage === 'match' && connectionState === 'connected' && game?.phase === 'trade-response' && game.legalActions.length > 0)
+
   const act = (action: GameAction) => {
-    if (!interactive) return false
+    if (!interactive && !(offered && !submitting)) return false
     if (boardActionTypes.has(action.type)) {
       setPendingAction(action)
       return true
@@ -183,7 +187,8 @@ export default function App() {
     if ('vertexId' in action) {
       const vertex = game.board.vertices[action.vertexId]
       point = vertex
-      description = `${description} beside ${describeHexes(vertex?.hexes ?? [])}`
+      const harbour = harbourAt(game, action.vertexId)
+      description = `${description} beside ${describeHexes(vertex?.hexes ?? [])}${harbour ? `, on a harbour: ${describeHarbour(harbour)}` : ''}`
     }
     if ('edgeId' in action) {
       const edge = game.board.edges[action.edgeId]

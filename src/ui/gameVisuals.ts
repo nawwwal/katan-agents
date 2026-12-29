@@ -1,4 +1,4 @@
-import type { DevelopmentCard, Resource, Resources } from '../game/types'
+import type { DevelopmentCard, Harbor, Resource, Resources } from '../game/types'
 import { RESOURCES } from '../game/types'
 
 export const RESOURCE_IMAGE: Record<Resource, string> = {
@@ -87,3 +87,5 @@ export const BUILD_COSTS: Record<BuildKind, Partial<Resources>> = {
   development: { ore: 1, grain: 1, wool: 1 },
 }
 
+
+export const describeHarbour = ({ ratio, resource }: Harbor) => `${ratio} ${resource ? RESOURCE_LABEL[resource].toLowerCase() : 'of one good'} for any 1`

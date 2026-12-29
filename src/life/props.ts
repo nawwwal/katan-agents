@@ -2,6 +2,7 @@ import { nearness } from '../painted/frame'
 import art from './art.json'
 import digs from './digs.json'
 import { cutout, type Put } from './sprites'
+import type { Mooring } from '../painted/quay'
 
 const soft = (from: number, to: number, t: number) => { const u = Math.max(0, Math.min(1, (t - from) / (to - from))); return u * u * (3 - 2 * u) }
 type Spot = { x: number; y: number }
@@ -11,7 +12,6 @@ const FLEET = [
   { art: 1, x: 262, y: 188, reach: 54, size: 0.21, every: 104, lag: 2.6 },
   { art: 0, x: 1396, y: 254, reach: 88, size: 0.4, every: 96, lag: 4.1 },
   { art: 1, x: 1316, y: 158, reach: 60, size: 0.2, every: 120, lag: 1.2 },
-  { art: 2, x: 1284, y: 742, reach: 26, size: 0.45, every: 76, lag: 0.2 },
   { art: 2, x: 1346, y: 706, reach: 0, size: 0.34, every: 60, lag: 1 },
 ]
 
@@ -33,6 +33,22 @@ export const drawBoats = (put: Put, clock: number) => FLEET.forEach(({ art, x, y
     put('chalk', [span / 400, 0, 0, size * 0.16], [back - span / 2, py - size * 5 + u * size * 16], [0.92, 0.97, 1, 0.62 * Math.sin(u * Math.PI)], 1, true)
   }
   put(`boat${art}`, [cos * head, sin * head, -sin, cos], [px - (cos * head * wide) / 2 + sin * tall, py - (sin * head * wide) / 2 - cos * tall], [1, 1, 1, 1])
+})
+
+export const drawQuay = (put: Put, moorings: Mooring[], clock: number) => moorings.forEach(({ sail, x, y, tall }, index) => {
+  const [, , wide, high] = cutout(sail)
+  const size = tall / high
+  const at = y + Math.sin(clock * 0.95 + index * 1.7) * 0.02 * tall
+  const heel = Math.sin(clock * 0.8 + index * 2.1) * 0.035
+  const [cos, sin] = [Math.cos(heel) * size, Math.sin(heel) * size]
+  const lap = Math.floor(clock * 6) / 6
+  put(sail, [size, 0, Math.sin(lap * 1.7 + index) * 0.03 * size, -size * 0.4], [x - (size * wide) / 2, at + tall * 0.37], [0.3, 0.2, 0.62, 0.42], 1, true)
+  for (let i = 0; i < 3; i += 1) {
+    const u = (clock * 0.32 + i / 3 + index * 0.2) % 1
+    const span = size * wide * (0.5 + u * 0.75)
+    put('chalk', [span / 400, 0, 0, size * 0.16], [x - span / 2, at - size * 5 + u * size * 16], [0.92, 0.97, 1, 0.62 * Math.sin(u * Math.PI)], 1, true)
+  }
+  put(sail, [cos, sin, -sin, cos], [x - (cos * wide) / 2 + sin * high, at - (sin * wide) / 2 - cos * high], [1, 1, 1, 1], 1, 'clear')
 })
 
 export const drawDiggers = (put: Put, fields: number[], blocked: number, beat: number) => fields.forEach((field) => {

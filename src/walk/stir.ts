@@ -2,19 +2,14 @@ import { createBoy } from './boy'
 import type { PartName, Pose } from './cast'
 import { createDog } from './dog'
 import { readHeight, SPAN, WALLS, type Country } from './survey'
-import { grid, type View } from './view'
+import { createGardener } from './gardener'
+import { createRider } from './rider'
+import { TWO, wrap } from './trail'
+import { grid, on, type View } from './view'
 
 export type Actor = { kind: 'sheep' | 'digger' | 'tractor' | 'turbine' | 'washing' | 'chimney' | 'stack'; x: number; y: number; z: number; yaw: number; size: number; seed: number }
 
-const TWO = Math.PI * 2
 const soft = (from: number, to: number, t: number) => { const u = Math.min(1, Math.max(0, (t - from) / (to - from))); return u * u * (3 - 2 * u) }
-const wrap = (angle: number) => angle - Math.round(angle / TWO) * TWO
-
-const on = (m: Float32Array, n: Float32Array) => {
-  const out = new Float32Array(16)
-  for (let c = 0; c < 4; c += 1) for (let r = 0; r < 4; r += 1) out[c * 4 + r] = m[r] * n[c * 4] + m[4 + r] * n[c * 4 + 1] + m[8 + r] * n[c * 4 + 2] + m[12 + r] * n[c * 4 + 3]
-  return out
-}
 
 export type Crook = { x: number; y: number; z: number; tall: number; pose: number }
 const LURK: Array<[number, number]> = [[0, 1.8], [1, 1.2], [0, 0.6], [2, 1.3], [0, 1.4], [4, 1.6], [2, 0.7], [3, 1.6], [0, 1.1], [5, 0.9], [6, 2.2], [1, 0.8]]
@@ -38,6 +33,8 @@ export const createStir = (first: Country) => {
   let flock = flockOf()
   const boy = createBoy(under, shut, () => country.lanes)
   const dog = createDog(under)
+  const gardener = createGardener(under, shut, () => country.lanes)
+  const rider = createRider(under, shut, () => country.lanes)
   let robber: { x: number; z: number } | undefined
   const nest = { x: 0, z: 0 }
 
@@ -159,14 +156,14 @@ export const createStir = (first: Country) => {
       const [pose] = met ? [7] : LURK.find(([, long]) => { left -= long; return left < 0 }) ?? LURK[0]
       return { ...robber, y: under(robber.x, robber.z), tall: 15 * (1 + Math.sin(Math.floor(beat * 6) * 0.42) * 0.006), pose }
     },
-    meet: (end: View) => { boy.meet(end); dog.meet(end, boy.now()) },
+    meet: (end: View) => { boy.meet(end); dog.meet(end, boy.now()); gardener.meet(end); rider.meet(end) },
     haunt: (spot?: { x: number; z: number }) => { robber = spot },
     step: (dt: number, beat: number, view: View) => {
       flocks(dt, view)
       const pull = 1 - Math.exp(-dt * 0.35)
       const [gx, gz] = [view.x - Math.sin(view.yaw) * 34, view.z - Math.cos(view.yaw) * 34]
       if (Math.hypot(gx - nest.x, gz - nest.z) > 160) { nest.x = gx; nest.z = gz } else { nest.x += (gx - nest.x) * pull; nest.z += (gz - nest.z) * pull }
-      return [...play(beat, view), ...boy.step(dt, view), ...dog.step(dt, view, boy.now())]
+      return [...play(beat, view), ...boy.step(dt, view), ...dog.step(dt, view, boy.now()), ...gardener.step(dt, view), ...rider.step(dt, view, [boy.now(), gardener.now()])]
     },
   }
 }

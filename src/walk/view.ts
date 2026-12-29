@@ -1,3 +1,5 @@
+import { seen } from '../painted/frame'
+
 export type View = { x: number; y: number; z: number; yaw: number; pitch: number; roll: number; fov: number; shift?: number }
 export type Frame = { matrix: Float32Array<ArrayBuffer>; right: number[]; up: number[]; ahead: number[]; tan: number; ratio: number; shift: number }
 
@@ -24,9 +26,15 @@ export const frameOf = ({ x, y, z, yaw, pitch, roll, fov, shift = 0 }: View, rat
   return { matrix: new Float32Array([0, 1, 2, 3].flatMap((column) => rows.map((row) => row[column]))), right, up, ahead, tan, ratio, shift }
 }
 
+export const on = (m: Float32Array, n: Float32Array) => {
+  const out = new Float32Array(16)
+  for (let c = 0; c < 4; c += 1) for (let r = 0; r < 4; r += 1) out[c * 4 + r] = m[r] * n[c * 4] + m[4 + r] * n[c * 4 + 1] + m[8 + r] * n[c * 4 + 2] + m[12 + r] * n[c * 4 + 3]
+  return out
+}
+
 export const BOARD: View = { x: 16.1, y: 812.8, z: 1246.9, yaw: 0.0202, pitch: -0.60315, roll: 0, fov: 0.35632 }
 export const boardView = (ratio: number): View => {
-  const part = Math.min(1, 1.5 / ratio)
+  const part = seen(ratio).down
   return { ...BOARD, fov: 2 * Math.atan(Math.tan(BOARD.fov / 2) * part), shift: -(1 - part) / part }
 }
 

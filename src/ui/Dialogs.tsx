@@ -118,7 +118,7 @@ function RulesDialog({ game, humanId, muted, onMuted, onLeave, onDialog, onClose
         <dt>Card</dt><dd>{describeResources(BUILD_COSTS.development)}</dd>
       </dl></section>
       <section className="prop" data-prop="sheet" data-tint="bright"><h3>Seven</h3><p>Nobody gets paid. Anyone holding more than seven puts half back. You send the robber to a new field, which stops paying, and take a card from someone living beside it.</p></section>
-      <section className="prop" data-prop="sheet" data-tint="bright"><h3>Building</h3><p>Houses need two empty lanes between them and one of your roads. Roads start from your own roads or houses.</p></section>
+      <section className="prop" data-prop="sheet" data-tint="bright"><h3>Building</h3><p>Houses need two empty lanes between them and one of your roads. Roads start from your own roads or houses.</p><p>A house on a corner roped to a boat trades there: 2 or 3 of a good for any 1. Everyone else pays 4.</p></section>
       <section className="prop" data-prop="sheet" data-tint="bright"><h3>Getting around</h3><p>Drag to move, scroll or pinch to go closer, double tap to walk in. Keys: arrows move, plus and minus go closer or back, comma and full stop turn, 0 shows the whole island.</p></section>
     </div>
   </Place>
@@ -148,7 +148,7 @@ export function Dialogs(props: DialogProps) {
   const mine = currentActorId(game) === humanId
   const owed = game.discardRemaining[humanId] ?? 0
   if (mine && game.phase === 'discard') return <DiscardDialog key={owed} game={game} humanId={humanId} required={owed} onAction={onAction} />
-  if (mine && game.phase === 'trade-response') return <TradeResponse key={`${game.pendingTrade?.fromPlayerId}-${game.tradeOffer?.id}`} game={game} humanId={humanId} onAction={onAction} />
+  if (game.phase === 'trade-response' && game.legalActions.some((action) => action.type === 'decline-trade')) return <TradeResponse key={`${game.pendingTrade?.fromPlayerId}-${game.tradeOffer?.id}`} game={game} humanId={humanId} onAction={onAction} />
   if (mine && game.phase === 'choose-victim') return <VictimDialog game={game} onAction={onAction} />
   if (mine && game.phase === 'year-of-plenty') return <PlentyDialog key={game.revision} game={game} onAction={onAction} />
   if (mine && game.phase === 'monopoly') return <MonopolyDialog game={game} humanId={humanId} onAction={onAction} />

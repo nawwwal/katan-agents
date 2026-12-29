@@ -99,16 +99,16 @@
 .person { display: block; height: 100%; width: auto; max-width: none; transform-origin: 50% 100%; animation: breathe 4.6s steps(9, end) var(--phase, 0s) infinite alternate; pointer-events: none; user-select: none; -webkit-user-select: none; }
 @keyframes breathe { 0% { transform: rotate(-.5deg) scale(1); } 45% { transform: rotate(.35deg) scale(1.004, 1.012); } 100% { transform: rotate(.7deg) scale(1.002, .998); } }
 .leaner, .stood button { position: absolute; padding: 0; border: 0; background: none; translate: -50% 0; transform-origin: 50% 100%; transition: transform .16s var(--settle), filter .2s ease-out; }
-.leaner { bottom: 226px; height: 268px; }
+.leaner { height: 268px; }
 .lineup { position: absolute; inset: 0; }
 .stood { position: absolute; top: 0; bottom: 0; width: 0; }
-.stood button { bottom: 218px; height: 206px; }
+.stood button { bottom: calc(1012px - var(--rim)); height: 206px; }
 .stood button[data-mood="bright"] { transform: scale(1.12); }
 .leaner[data-mood="dusk"], .stood button[data-mood="dusk"] { filter: brightness(.68) saturate(.72) hue-rotate(-12deg); }
 .leaner[data-mood="no"] { filter: brightness(.42) saturate(.3); transform: translateY(26px) rotate(2deg); }
 .leaner:not(:disabled):hover, .stood button[data-mood="dusk"]:hover, .stood button[data-mood="dusk"]:focus-visible { filter: none; transform: translateY(-9px) scale(1.04); }
 .leaner:not(:disabled):active, .stood button[data-mood="dusk"]:active { transform: translateY(0) scale(1.01); }
-.stood .pennant, .names .pennant { position: absolute; top: 812px; left: 0; translate: -50% 0; min-width: 132px; max-width: 158px; padding: 12px 10px 24px; font-size: 21px; line-height: 1.1; text-align: center; overflow-wrap: anywhere; animation: unfurl .34s var(--settle); }
+.stood .pennant, .names .pennant { position: absolute; top: calc(var(--rim) + 26px); left: 0; translate: -50% 0; min-width: 132px; max-width: 158px; padding: 12px 10px 24px; font-size: 21px; line-height: 1.1; text-align: center; overflow-wrap: anywhere; animation: unfurl .34s var(--settle); }
 .names li { position: absolute; top: 0; width: 0; }
 .names .pennant { min-width: 168px; max-width: 220px; white-space: nowrap; }
 .pennant small { display: block; font-size: 15px; font-weight: 600; }

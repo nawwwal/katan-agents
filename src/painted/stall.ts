@@ -4,6 +4,7 @@ import { LOAD } from './truck'
 
 const CLOTH = { left: [46, 532], right: [818, 1304] }
 export const RIM = 806
+export const rimAt = (x: number) => 784 + Math.max(0, Math.min(1282, x) - 155) * 0.032
 
 export const slotAt = (side: 'left' | 'right', resource: Resource) => {
   const from = Math.max(CLOTH[side][0], view.side + 8)

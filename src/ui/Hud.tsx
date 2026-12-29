@@ -5,13 +5,14 @@ import type { AgentStatus, GameAction, GameDisplayState, Resource } from '../gam
 import type { GamePresentation } from '../game/useGame'
 import { RESOURCES, emptyResources } from '../game/types'
 import type { PlacementMode } from '../painted/pieces'
+import { harbourAt } from '../painted/quay'
 import { table } from '../painted/table'
 import { bedAt, lipAt, pilesOf } from '../painted/truck'
 import { voyage } from '../painted/voyage'
 import { Person, useFaces } from './Cast'
 import { Frame } from './Frame'
 import { Tag } from './Slate'
-import { BUILD_COSTS, DEVELOPMENT_ART, DEVELOPMENT_NAME, DEVELOPMENT_SHORT, RESOURCE_LABEL, describeResources, resourceTotal } from './gameVisuals'
+import { BUILD_COSTS, DEVELOPMENT_ART, DEVELOPMENT_NAME, DEVELOPMENT_SHORT, RESOURCE_LABEL, describeHarbour, describeResources, resourceTotal } from './gameVisuals'
 import { useControlSound } from './uiSound'
 
 export type DialogName = 'trade' | 'cards' | 'rules' | 'history' | null
@@ -56,12 +57,17 @@ const PLACING: Record<'road' | 'settlement' | 'city', string> = {
 const name = (game: GameDisplayState, id?: string) => game.players.find((player) => player.id === id)?.name ?? 'someone'
 
 const headline = (props: HudProps) => {
-  const { game, humanId, placementMode, thinkingPlayerId, agentStatuses } = props
+  const { game, humanId, placementMode, pendingAction, thinkingPlayerId, agentStatuses } = props
   const actorId = currentActorId(game)
   const actor = game.players.find((player) => player.id === actorId)
   if (game.phase === 'trade-response' && game.pendingTrade?.fromPlayerId === humanId) return { who: 'Your offer is out', what: `Waiting for ${actor?.name ?? 'an answer'}.` }
   const trade = game.phase === 'trade-response' ? game.pendingTrade : undefined
+  if (trade && game.legalActions.some((action) => action.type === 'decline-trade')) return { who: `${name(game, trade.fromPlayerId)} asks`, what: ASK['trade-response']! }
   if (trade && actorId !== humanId) return { who: `${name(game, trade.fromPlayerId)} asks ${name(game, trade.toPlayerId)}`, what: `${describeResources(trade.give)} for ${describeResources(trade.receive)}.` }
+  if (pendingAction && 'vertexId' in pendingAction) {
+    const harbour = harbourAt(game, pendingAction.vertexId)
+    if (harbour) return { who: 'On a harbour', what: `${describeHarbour(harbour)}.` }
+  }
   if (actorId !== humanId) return { who: `${actor?.name ?? 'Someone'}’s turn`, what: thinkingPlayerId === actorId && agentStatuses[actorId ?? '']?.state === 'thinking' ? 'Thinking it over.' : 'Have a look around.' }
   if (placementMode && game.phase === 'action') return { who: 'Your turn', what: PLACING[placementMode] }
   return { who: 'Your turn', what: ASK[game.phase] ?? 'Your move.' }
@@ -168,7 +174,7 @@ export function Hud(props: HudProps) {
         ...place('road', 'Road', 'No free lane touches your roads.'), ...place('settlement', 'House', 'No free corner on your roads. Lay a road first.'), ...place('city', 'Town', 'You need a house to grow into a town.'),
         ...priced('Card', BUILD_COSTS.development, buy ? () => onAction(buy) : undefined, 'No cards left in the deck.'),
         ...(inAction && resourceTotal(held) ? [{ name: 'Trade', run: () => onDialog(dialog === 'trade' ? null : 'trade') }] : []),
-        ...(find('play-development') ? [{ name: 'Play a card', run: () => onDialog('cards') }] : []),
+        ...(find('play-development') || viewer?.development?.length ? [{ name: find('play-development') ? 'Play a card' : 'Your cards', run: () => onDialog('cards') }] : []),
       ]
   const point = (act?: Act) => { setAbout(act?.about); table.spend = act?.run && act.spend }
   const quiet = Boolean(pendingAction || (placementMode && inAction))

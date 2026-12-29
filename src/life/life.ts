@@ -1,13 +1,14 @@
 import { createKit, fetchArt } from '../dive/kit'
 import { drive } from '../drive/store'
 import type { Terrain } from '../game/types'
-import { HIGH, WIDE, type Point } from '../painted/frame'
+import { HIGH, WIDE, WING, type Point } from '../painted/frame'
 import { voyage } from '../painted/voyage'
 import { BEAT, createFlock, type Hill } from './flock'
 import { LAND_FRAGMENT, LAND_VERTEX } from './paint'
 import { createMarks, type Mark } from './marks'
 import { drawClouds, drawGulls, drawMotes, drawSmoke, type Home } from './sky'
-import { createRobber, drawBoats, drawDiggers } from './props'
+import type { Mooring } from '../painted/quay'
+import { createRobber, drawBoats, drawDiggers, drawQuay } from './props'
 import { createSprites } from './sprites'
 
 const KINDS: Partial<Record<Terrain, number>> = { grain: 1, wool: 2, lumber: 3, ore: 4, brick: 5 }
@@ -37,6 +38,7 @@ export const createLife = async (canvas: HTMLCanvasElement, groundAt: (at: Point
   let clock = 40
   const robber = createRobber()
   let homes: Home[] = []
+  let moorings: Mooring[] = []
   let glows = new Float32Array(20)
   let [mood, wanted] = [0, 0]
   let blocked = -1
@@ -64,6 +66,7 @@ export const createLife = async (canvas: HTMLCanvasElement, groundAt: (at: Point
     kit.draw(page)
     sprites.clear()
     drawBoats(sprites.put, clock)
+    drawQuay(sprites.put, moorings, clock)
     drawDiggers(sprites.put, country.terrains.flatMap((terrain, index) => terrain === 'brick' ? [index] : []), blocked, Math.floor(clock * 12))
     flock.draw(sprites.put)
     drawSmoke(sprites.put, homes, clock)
@@ -110,15 +113,16 @@ export const createLife = async (canvas: HTMLCanvasElement, groundAt: (at: Point
     size: (wide: number, high: number, left: number, top: number, scale: number) => { full = { wide, high, view: [left, top, scale] }; fitted() },
     look: (at?: Point) => { flock.look(at); robber.look(at) },
     mark: (next: Mark[], smoking: Home[], tense: boolean) => { homes = smoking; wanted = Number(tense); marks.lay(next); dirty = true },
+    moor: (next: Mooring[]) => { moorings = next; dirty = true },
     glow: (next: number[]) => { glows = new Float32Array([0, ...next]); dirty = true },
     haunt: (hill: Hill | undefined) => { blocked = hill?.index ?? -1; robber.haunt(hill && { x: hill.at[0], y: hill.at[1] }, calm.matches); dirty = true },
     get stride() { return robber.stride },
     portrait: (on: CanvasRenderingContext2D, wide: number) => {
-      const scale = wide / WIDE
-      view = [0, 0, scale]
+      const scale = wide / (WIDE + 2 * WING)
+      view = [WING * scale, 0, scale]
       kit.size(wide, Math.round(HIGH * scale))
       paint()
-      on.drawImage(canvas, 0, 0, WIDE, HIGH)
+      on.drawImage(canvas, -WING, 0, WIDE + 2 * WING, HIGH)
       fitted()
     },
     dispose: () => { cancelAnimationFrame(turn); kit.dispose() },
